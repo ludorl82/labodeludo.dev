@@ -1,23 +1,24 @@
 {
   "curated": [
-    "Pourquoi tu as débranché le NAS exprès ?",
     "Comment tes postes de jeu et ton cluster se partagent les cartes graphiques ?",
     "Qu'est-ce qui arrive au cluster quand tu commences une partie ?",
-    "What is the last thing still running when everything else is down?",
+    "Pourquoi tu as séparé le bastion de la console ?",
+    "C'est quoi la dernière chose qui reste en vie quand tout tombe chez toi ?",
     "How do you publish your infrastructure without leaking secrets?",
     "Why did the cheapest model score like the biggest one?",
-    "How does Bob pick which parts of your articles to quote?"
+    "How does Bob pick which parts of your articles to quote?",
+    "What broke on a Thursday night with MongoDB?"
   ],
-  "generated": "2026-11-28T09:33:44Z",
+  "generated": "2026-11-29T09:33:51Z",
   "openers": [
-    "Tu as installé quoi comme serveurs MCP ?",
-    "Pourquoi tu as débranché le NAS exprès ?",
     "Comment tes postes de jeu et ton cluster se partagent les cartes graphiques ?",
     "Qu'est-ce qui arrive au cluster quand tu commences une partie ?",
-    "What is the last thing still running when everything else is down?",
+    "Pourquoi tu as séparé le bastion de la console ?",
+    "C'est quoi la dernière chose qui reste en vie quand tout tombe chez toi ?",
     "How do you publish your infrastructure without leaking secrets?",
     "Why did the cheapest model score like the biggest one?",
-    "How does Bob pick which parts of your articles to quote?"
+    "How does Bob pick which parts of your articles to quote?",
+    "What broke on a Thursday night with MongoDB?"
   ],
   "written": []
 }

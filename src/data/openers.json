@@ -1,24 +1,24 @@
 {
   "curated": [
-    "Qu'est-ce qui arrive au cluster quand tu commences une partie ?",
     "Pourquoi tu as séparé le bastion de la console ?",
     "C'est quoi la dernière chose qui reste en vie quand tout tombe chez toi ?",
     "Comment tu publies ton infrastructure sans donner tes secrets ?",
-    "Why did the cheapest model score like the biggest one?",
+    "D'où vient le nom de Bob ?",
     "How does Bob pick which parts of your articles to quote?",
     "What broke on a Thursday night with MongoDB?",
-    "Why is renumbering a k3s cluster harder than it looks?"
+    "Why is renumbering a k3s cluster harder than it looks?",
+    "How do your diagrams redraw themselves every night?"
   ],
-  "generated": "2026-11-30T17:51:38Z",
+  "generated": "2026-12-01T09:33:46Z",
   "openers": [
-    "Qu'est-ce qui arrive au cluster quand tu commences une partie ?",
     "Pourquoi tu as séparé le bastion de la console ?",
     "C'est quoi la dernière chose qui reste en vie quand tout tombe chez toi ?",
     "Comment tu publies ton infrastructure sans donner tes secrets ?",
-    "Why did the cheapest model score like the biggest one?",
+    "D'où vient le nom de Bob ?",
     "How does Bob pick which parts of your articles to quote?",
     "What broke on a Thursday night with MongoDB?",
-    "Why is renumbering a k3s cluster harder than it looks?"
+    "Why is renumbering a k3s cluster harder than it looks?",
+    "How do your diagrams redraw themselves every night?"
   ],
   "written": []
 }

@@ -731,7 +731,7 @@
       "to": "app:unifi"
     }
   ],
-  "generated": "2026-12-01T10:12:19+00:00",
+  "generated": "2026-12-02T09:32:58+00:00",
   "nodes": [
     {
       "id": "access:cronicle",

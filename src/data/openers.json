@@ -1,24 +1,24 @@
 {
   "curated": [
-    "Comment tu publies ton infrastructure sans donner tes secrets ?",
     "D'où vient le nom de Bob ?",
     "Pourquoi le modèle le moins cher a fait le même score que le plus gros ?",
     "Qu'est-ce qui a cassé un jeudi soir avec MongoDB ?",
-    "Why is renumbering a k3s cluster harder than it looks?",
+    "Pourquoi renuméroter les adresses IP d'un cluster k3s est plus dur qu'il en a l'air ?",
     "How do your diagrams redraw themselves every night?",
     "What did you learn moving your NFS shares to an SSD?",
-    "Why did you unplug the NAS on purpose?"
+    "Why did you unplug the NAS on purpose?",
+    "How do your gaming rigs and your cluster share the graphics cards?"
   ],
-  "generated": "2026-12-03T09:33:55Z",
+  "generated": "2026-12-04T09:33:49Z",
   "openers": [
-    "Comment tu publies ton infrastructure sans donner tes secrets ?",
     "D'où vient le nom de Bob ?",
     "Pourquoi le modèle le moins cher a fait le même score que le plus gros ?",
     "Qu'est-ce qui a cassé un jeudi soir avec MongoDB ?",
-    "Why is renumbering a k3s cluster harder than it looks?",
+    "Pourquoi renuméroter les adresses IP d'un cluster k3s est plus dur qu'il en a l'air ?",
     "How do your diagrams redraw themselves every night?",
     "What did you learn moving your NFS shares to an SSD?",
-    "Why did you unplug the NAS on purpose?"
+    "Why did you unplug the NAS on purpose?",
+    "How do your gaming rigs and your cluster share the graphics cards?"
   ],
   "written": []
 }

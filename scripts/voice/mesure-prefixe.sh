@@ -33,7 +33,7 @@ set -euo pipefail
 OU=${1:-haut}
 case $OU in top) OU=haut ;; end) OU=bas ;; esac
 OLLAMA=${OLLAMA:-http://localhost:11434}
-MODELE=${MODELE:-qwen38-27b:latest}
+MODELE=${MODELE:-qwen4:latest}
 ICI=$(cd "$(dirname "$0")" && pwd)
 EN=$([ "${MESURE_LANGUE:-fr}" = en ] && echo 1 || true)
 

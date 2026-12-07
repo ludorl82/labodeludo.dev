@@ -58,7 +58,7 @@ const PROJECTS = arg("projects", join(homedir(), ".claude/projects"));
 const SOCKET = arg("socket", "console");
 const SESSION = arg("session", "claude");
 const OLLAMA = arg("ollama", "http://bob:11434");
-const MODEL = arg("model", "qwen38-27b");
+const MODEL = arg("model", "qwen4");
 const CACHE = arg("cache", join(homedir(), ".cache/console-instantane"));
 const SANS_RELECTURE = flag("sans-relecture");
 // Les chats de claude.ai déposés par chat_deposer (labo/conversations/), extraits du labo par le

@@ -33,7 +33,7 @@ set -euo pipefail
 OU=${1:-haut}
 case $OU in top) OU=haut ;; end) OU=bas ;; esac
 OLLAMA=${OLLAMA:-http://localhost:11434}
-MODELE=${MODELE:-qwen38-27b:latest}
+MODELE=${MODELE:-qwen4:latest}
 ICI=$(cd "$(dirname "$0")" && pwd)
 EN=$([ "${MESURE_LANGUE:-fr}" = en ] && echo 1 || true)
 
@@ -62,7 +62,7 @@ question() {
   esac
   jq -n --arg m "$MODELE" --arg s "$systeme" --arg q "$demande" '{
       model: $m, stream: false, think: false, keep_alive: -1,
-      options: { num_ctx: 65536, num_predict: 1 },
+      options: { num_ctx: 131072, num_predict: 1 },
       messages: [ { role: "system", content: $s },
                   { role: "user",   content: $q } ] }' |
     curl -sf "$OLLAMA/api/chat" -d @-

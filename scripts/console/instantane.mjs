@@ -400,7 +400,7 @@ async function ask(what, system, user, format) {
         { role: "user", content: user },
       ],
       format,
-      options: { temperature: 0, num_ctx: 65536 }, // la valeur de tous les appelants de bob (2026-10-25)
+      options: { temperature: 0, num_ctx: 131072 }, // la valeur de tous les appelants de bob (131072 depuis 2026-12-07, 65536 avant)
     }),
     signal: AbortSignal.timeout(600_000),
   });

@@ -4,7 +4,7 @@ title: "Politique de confidentialité"
 
 Le labo de Ludo est un blogue personnel. Cette page couvre ce qui touche à la vie privée sur ce site : la lecture du blogue, le robot conversationnel « Parler à Bob », les outils d'intelligence artificielle qui font tourner le labo, et l'intégration LinkedIn utilisée pour publier du contenu.
 
-Dernière mise à jour : 24 septembre 2026.
+Dernière mise à jour : 7 décembre 2026.
 
 ## Le blogue
 
@@ -25,7 +25,10 @@ Le site propose un robot conversationnel qui répond aux questions sur le labo �
 
 Ce blogue documente un labo maison dont la configuration est décrite en code et entretenue avec des assistants d'intelligence artificielle. Pour que ce soit clair :
 
-- **Des fournisseurs externes voient la configuration du labo, pas les données des visiteurs.** Les tâches automatisées qui relisent la documentation du labo et redessinent les pages [/architecture](/architecture/) et [/inventaire](/inventaire/) tournent sur des modèles hébergés : ceux d'Anthropic (Claude), et, depuis septembre 2026, ceux d'Alibaba Cloud Model Studio (région de Singapour). Ce qui leur est transmis, ce sont mes propres dépôts de configuration et mes notes techniques. Aucune donnée provenant des visiteurs du site n'y transite.
+- **Des fournisseurs externes voient la configuration du labo, pas les données des visiteurs.** Aucune donnée provenant des visiteurs du site ne transite par eux. Voici qui voit quoi, depuis le 7 décembre 2026 :
+  - **La relecture de nuit de ma documentation privée tourne au labo.** Chaque nuit, une tâche compare mes notes techniques à mes dépôts de configuration et corrige ce qui a changé. Elle tourne sur un modèle installé sur une machine du labo (Qwen4) : mes dépôts privés ne sont plus transmis à un fournisseur pour ce travail. De septembre au 7 décembre 2026, ils l'étaient, à Alibaba Cloud Model Studio (région de Singapour).
+  - **Le dessin des pages [/architecture](/architecture/) et [/inventaire](/inventaire/) passe encore par Alibaba Cloud Model Studio** (région de Singapour). Ce qui lui est transmis, ce sont les instantanés publics de mes dépôts, ceux qu'on peut déjà consulter sur GitHub, et rien d'autre.
+  - **Anthropic (Claude) voit mes dépôts de configuration et mes notes techniques**, privés compris. C'est l'outil avec lequel j'entretiens le labo au quotidien. Une fois par semaine, il tranche aussi ce que la relecture de nuit n'a pas osé corriger seule.
 - **Les questions posées au robot sont traitées au labo, du début à la fin.** Ni les conversations, ni la liste comptée des questions ne sont transmises à un fournisseur externe. Ça a été le cas pour la liste comptée pendant deux jours en septembre 2026 ; c'est écrit plus haut.
 - **Chaque article dit en tête comment il a été écrit.** Ceux signés « Bob » sont rédigés par un assistant d'intelligence artificielle. Les miens, depuis 2026, sont rédigés entièrement par l'intelligence artificielle (surtout Claude Code), puis relus et validés entièrement par moi. Certains, je les ai réécrits moi-même à partir d'un premier jet de l'IA, et la mention le dit (« Écrit par Ludo »). Ceux de 2019 à 2022 ont été écrits sans. Le « Résumé technique » en tête des articles est toujours généré par l'IA, même dans un article que j'ai réécrit ou dont le texte est certifié, et son en-tête le dit : « généré par IA » (« AI generated » en anglais). Les pages générées qui le disent le sont réellement.
 - **Un article réécrit, ça se passe comme ceci.** J'écris d'abord le post LinkedIn qui l'annoncera, pour fixer ce que je veux dire. Claude Code en tire un premier jet. Je le reformule ensuite en majeure partie et j'en clarifie certains points, dans l'éditeur de [Humanums](https://humanums.com/), qui certifie que le texte a été tapé par un humain et non collé. Claude Code corrige enfin la forme (orthographe, ponctuation, mise en listes) et ajoute les tableaux, les extraits et les captures. Comme le certificat porte sur le texte exact que j'ai tapé, l'article offre en tête une copie de cet original, à coller dans la boîte de vérification du certificat.

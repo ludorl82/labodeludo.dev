@@ -44,9 +44,29 @@ for (const file of htmlFiles(root)) {
   }
 }
 
+// The other way Astro eats a space: a `{…}` expression followed by text on
+// the next line. In RackDiagram's caption, `{… "…du matériel."}` then
+// `Sur une rangée` rendered as « matériel.Sur ». The tag check above cannot
+// see it (no tag between the two), so captions — the nightly job rewrites
+// them, prose and expressions mixed — are also read as text for a sentence
+// end glued to the next sentence's capital.
+const GLUED_SENTENCE = /[a-zà-ÿ)»][.!?][A-ZÀ-Ý][a-zà-ÿ]/g;
+for (const file of htmlFiles(root)) {
+  const html = readFileSync(file, "utf8");
+  for (const [, inner] of html.matchAll(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/g)) {
+    const text = inner.replace(/<[^>]*>/g, "");
+    for (const m of text.matchAll(GLUED_SENTENCE)) {
+      const around = text.slice(Math.max(0, m.index - 45), m.index + 25);
+      console.error(`${file}: figcaption: ${around.replace(/\s+/g, " ")}`);
+      bad++;
+    }
+  }
+}
+
 if (bad) {
   console.error(`\ncheck-prose-spacing: ${bad} glued spot(s) — a newline ` +
-    `before an inline tag is not a space. Keep the tag on its word's line.`);
+    `before an inline tag, or after a {…} expression, is not a space. Keep ` +
+    `the tag on its word's line; put {" "} after the expression.`);
   process.exit(1);
 }
 console.log("check-prose-spacing: no glued prose");

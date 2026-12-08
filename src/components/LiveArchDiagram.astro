@@ -204,7 +204,17 @@ const originIds = new Set(
 const originOnHost: Record<string, string> = {
   "external:ollama": "host:bob",
 };
-const extBoxes = externals.map((n, i) => {
+// Les origines de tunnel passent EN TÊTE de la rangée. Le rail vert part de
+// la gauche et descend à 16 px au-dessus de sa rangée : pour une origine de
+// la deuxième rangée, ces 16 px tombent dans les cases de la première, et le
+// trait barrait « origine de tunnel » sur automatron. Mettre les origines
+// d'abord les garde sur la première rangée tant qu'elles tiennent dans une
+// ligne ; l'ordre de la graine est conservé à l'intérieur de chaque groupe.
+const extOrdered = [
+  ...externals.filter((n) => originIds.has(n.id)),
+  ...externals.filter((n) => !originIds.has(n.id)),
+];
+const extBoxes = extOrdered.map((n, i) => {
   const c = cell(i, EXT_Y0);
   const uses = usesCount(n.id);
   const hostId = originOnHost[n.id];

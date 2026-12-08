@@ -53,6 +53,12 @@ volumes, a UPS module). Draw them dashed and muted, never as first-class
 boxes, and never invent one the data does not contain — their absence is
 part of the story the page tells.
 
+Inside their row, the boxes the tunnel connector dials (tunnel origins) come
+FIRST, before the ones the IaC merely references (`extOrdered` in the
+component). The green origin rail runs 16px above its row, so an origin
+pushed to a second row gets a rail drawn straight through the boxes of the
+first one. Keep that ordering when you touch this row.
+
 ## Interactivity contract
 
 The diagram participates in the page's click-highlight. Every box that

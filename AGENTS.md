@@ -75,12 +75,13 @@ not rewrite the file when nothing changed, so a build never produces a spurious
 Run `npm run embed` (no `--soft`) by hand when you want it to FAIL on a broken
 embedding service, and commit the result so the fallback copy stays current.
 
-The model (`bge-m3`) runs in the cluster (`embeddings` namespace, on the GPU
-card reserved for Kubernetes), so the build reaches it by Service name from the
-in-cluster runner. From a laptop, forward the port first:
+The model (`bge-m3`) runs in the cluster on vega's RTX 3050 (k3s-iac `bge-m3/`,
+llama.cpp, OpenAI API at `/v1/embeddings`). The build reaches it at
+`https://embed.tptpt.in` from the in-cluster runner or any machine on the LAN.
+From elsewhere, forward the port first:
 
 ```
-kubectl port-forward -n embeddings svc/embeddings 11435:11434
+kubectl port-forward -n bge-m3 svc/bge-m3 11435:80
 npm run embed -- --host http://127.0.0.1:11435
 ```
 

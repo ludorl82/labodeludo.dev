@@ -14,31 +14,33 @@
 # au début du message de l'utilisateur, ou 4 et 4 + n_ubatch jetons avant la
 # fin du prompt (1 028, avec le n_ubatch de 1 024 que règle Ollama).
 #
-# Le temps affiché vient de l'API (prompt_eval_duration). Le NOMBRE de jetons
-# relus, lui, n'y est pas : Ollama 0.34 renvoie toujours la taille complète du
-# prompt dans prompt_eval_count. Le mode « journal » le lit à la source, dans le
-# journal de llama-server : à lancer dans un autre terminal, sur l'hôte
-# d'Ollama, ou d'ailleurs avec OLLAMA_HOTE=<hôte> (par ssh).
+# L'appel passe par l'API OpenAI (/v1/chat/completions), que parlent Ollama et
+# llama-server. Avec llama-server, la réponse porte ses mesures (timings) : le
+# temps de lecture ET le nombre de jetons vraiment relus. Ollama /v1 n'en donne
+# aucune : on affiche alors la durée de la requête (un seul jeton généré, donc
+# presque toute de lecture). Le mode « journal » lit le journal du serveur, à
+# lancer dans un autre terminal, sur l'hôte, ou d'ailleurs avec
+# OLLAMA_HOTE=<hôte> (par ssh) ; MESURE_UNITE nomme l'unité systemd (ollama
+# par défaut).
 #
 # MESURE_LANGUE=en affiche les messages en anglais (le prompt reste le même).
 #
 # Le prompt est fait des parties publiques de celui de la voix : la persona de
 # Bob et les règles vocales. Le vrai ajoute la liste des appareils de la maison.
 #
-# Les options reprennent celles de la prod (même num_ctx, keep_alive -1) : une
-# autre valeur ferait recharger le modèle, ou réarmerait son minuteur de
-# déchargement, pour tout le monde.
+# Pas de num_ctx ni de keep_alive : le serveur règle le contexte pour tout le
+# monde (131072) ; en envoyer un autre ferait recharger le modèle sous Ollama.
 set -euo pipefail
 
 OU=${1:-haut}
 case $OU in top) OU=haut ;; end) OU=bas ;; esac
 OLLAMA=${OLLAMA:-http://localhost:11434}
-MODELE=${MODELE:-qwen4:latest}
+MODELE=${MODELE:-qwen4}
 ICI=$(cd "$(dirname "$0")" && pwd)
 EN=$([ "${MESURE_LANGUE:-fr}" = en ] && echo 1 || true)
 
 if [ "$OU" = journal ]; then
-  suivre=(journalctl -u ollama -f -n 0 -o cat)
+  suivre=(journalctl -u "${MESURE_UNITE:-ollama}" -f -n 0 -o cat)
   [ -n "${OLLAMA_HOTE:-}" ] && suivre=(ssh -n "$OLLAMA_HOTE" "${suivre[@]}")
   relus=$([ -n "$EN" ] && echo 'tokens re-read' || echo 'jetons relus')
   "${suivre[@]}" |
@@ -61,11 +63,11 @@ question() {
     *)        echo "usage : $0 haut|bas|question|journal (top|end en anglais)" >&2; exit 2 ;;
   esac
   jq -n --arg m "$MODELE" --arg s "$systeme" --arg q "$demande" '{
-      model: $m, stream: false, think: false, keep_alive: -1,
-      options: { num_ctx: 131072, num_predict: 1 },
+      model: $m, stream: false, reasoning_effort: "none", max_tokens: 1,
       messages: [ { role: "system", content: $s },
                   { role: "user",   content: $q } ] }' |
-    curl -sf "$OLLAMA/api/chat" -d @-
+    curl -sf -w '\n%{time_total}\n' -H 'content-type: application/json' \
+      "$OLLAMA/v1/chat/completions" -d @-
 }
 
 if [ -n "$EN" ]; then
@@ -82,9 +84,19 @@ else
   esac
 fi
 for i in 1 2 3; do
-  ns=$(question | jq '.prompt_eval_duration')
-  s=$(awk -v ns="$ns" 'BEGIN { printf "%.2f", ns / 1e9 }')
-  if [ -n "$EN" ]; then echo "  question $i: prompt read in $s s"
-  else echo "  question $i : prompt lu en ${s/./,} s"; fi
+  rep=$(question)
+  corps=$(head -n -1 <<<"$rep") total=$(tail -1 <<<"$rep")
+  # llama-server : timings.prompt_ms et prompt_n ; Ollama /v1 : rien, la durée totale.
+  ms=$(jq -r '.timings.prompt_ms // empty' <<<"$corps")
+  n=$(jq -r '.timings.prompt_n // empty' <<<"$corps")
+  if [ -n "$ms" ]; then
+    s=$(awk -v ms="$ms" 'BEGIN { printf "%.2f", ms / 1e3 }')
+    if [ -n "$EN" ]; then echo "  question $i: prompt read in $s s ($n tokens re-read)"
+    else echo "  question $i : prompt lu en ${s/./,} s ($n jetons relus)"; fi
+  else
+    s=$(awk -v t="$total" 'BEGIN { printf "%.2f", t }')
+    if [ -n "$EN" ]; then echo "  question $i: answered in $s s (whole request)"
+    else echo "  question $i : réponse en ${s/./,} s (requête entière)"; fi
+  fi
   sleep 2
 done

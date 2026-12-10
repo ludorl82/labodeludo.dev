@@ -181,7 +181,12 @@ function chatWindow(dir) {
     if (meta.publiable !== "oui" || meta.sensible !== "non" || !/^\d{4}-\d{2}-\d{2}$/.test(meta.date ?? "")) continue;
     const at = `${meta.date}T12:00:00.000Z`;
     // « ## Écartés » : les échanges que la nuit a jugés sensibles. Ils ne sortent jamais du fichier.
-    const body = text.slice(head[0].length).replace(/^## Écartés[^\n]*\n[\s\S]*$/m, "").replace(/^[\s\S]*?^## Échanges[^\n]*\n/m, "");
+    const body = text.slice(head[0].length).replace(/^## Écartés[^\n]*\n[\s\S]*$/m, "").replace(/^[\s\S]*?^## Échanges[^\n]*\n/m, "")
+      // Les repères d'échange (« ### 3 · 14:35 ») et le verdict inscrit dessous (« > nuit : gardé »,
+      // « > dépôt : sensible ») sont du classement, pas des paroles : ils ne rejoignent pas le message
+      // d'avant (labo-mcp les écrit depuis 2026-12, la nuit y inscrit son verdict).
+      .replace(/^### \d+ · \d{2}:\d{2}[^\n]*\n?/gm, "")
+      .replace(/^> (?:nuit|dépôt) : [^\n]*\n?/gm, "");
     for (const block of body.split(/^(?=(?:Ludo|Claude)(?: \(vocal\))? :)/m)) {
       const m = block.match(/^(Ludo|Claude)(?: \(vocal\))? : ([\s\S]*)$/);
       if (m && m[2].trim()) entries.push({ r: m[1] === "Ludo" ? "u" : "a", t: m[2].trim().slice(0, MAX_CHARS), at });

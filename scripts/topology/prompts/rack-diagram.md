@@ -110,7 +110,12 @@ ne pas mélanger les deux.
 5. The caption links « Un tiroir 1U pour mes trois Raspberry Pi », which
    shows this rack in photographs. Keep that link: a drawing of a rack is
    worth more when the reader can see the real thing beside it.
-6. Do not commit; the driver gates and commits.
+6. Astro drops the whitespace between a `{…}` expression and the text or
+   tag on the next line: `{cond ? "…matériel." : "…"}` followed by a line
+   starting `Sur une rangée` renders « matériel.Sur ». Put `{" "}` right
+   after any expression that is followed by prose. The build fails on a
+   glued sentence in a caption.
+7. Do not commit; the driver gates and commits.
 
 Report at the end, in one short paragraph: what changed in the fleet, what
 you redrew, and anything in the data that looked wrong rather than merely

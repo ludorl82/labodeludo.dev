@@ -4,6 +4,7 @@ pubDate: 2026-07-21
 description: "Coquille, worker1, and worker2 each lived in their own case, stacked on a shelf in the wall rack. One GeeekPi 1U mount for Raspberry Pi 5 later, all three nodes are properly mounted, labeled, and reachable without untangling a cable nest."
 tags: ["Labo", "Maison", "ludo"]
 ia: "assistee"
+modele: "claude-sonnet-5"
 iaOutils: "Claude Code"
 ---
 

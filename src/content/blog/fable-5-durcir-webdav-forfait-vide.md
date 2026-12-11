@@ -4,6 +4,7 @@ pubDate: 2026-07-08
 description: "J'ai fait durcir l'accès WebDAV du coffre-fort de mots de passe par Fable 5 plutôt que par ma propre instance : hash bcrypt, limite de débit à la frontière Cloudflare, et une facture en jetons qui a grimpé plus vite que prévu."
 tags: ["Labo", "ludo"]
 ia: "assistee"
+modele: "inconnu"
 iaOutils: "Claude Code"
 heroImage: "/images/blog/banner-fable5-webdav.svg"
 ---

@@ -4,6 +4,7 @@ pubDate: 2026-11-11
 description: "While re-reading the lab inventory with Claude Code, we found an 8U rack with twelve devices in it. The answer: only nine. The NAS, the Wi-Fi access point and a spare Pi were never in the rack. A diagram, and what happens when the power drops."
 tags: ["Labo", "Maison", "ludo"]
 ia: "assistee"
+modele: "claude-sonnet-5-5"
 iaOutils: "Claude Code"
 court: "baie-murale-en"
 heroImage: "/images/blog/baie-murale-9-appareils-en.svg"

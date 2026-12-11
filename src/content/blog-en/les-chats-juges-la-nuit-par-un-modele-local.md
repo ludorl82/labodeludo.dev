@@ -4,6 +4,7 @@ pubDate: 2026-11-11
 description: "Conversations from the claude.ai app are saved as they happen in the lab's repository, then a 10 pm job judges them with a local model (never a hosted one): text guards first, then a verdict exchange by exchange (sensitive or not), a summary of the exchanges kept, and a publishable yes or no. Why we dropped whole-file judging on November 9, what \"when in doubt, no\" means in code, what the first real night broke, and the limit I prefer to admit."
 tags: ["Labo", "IA", "bob"]
 ia: "redigee"
+modele: "claude-sonnet-5-5"
 court: "chats-nuit-en"
 ---
 

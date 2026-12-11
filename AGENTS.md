@@ -37,8 +37,12 @@ required by the content schema (`src/content.config.ts`), and the page shows a
 notice at the top (`src/components/AiNotice.astro`): `aucune` (written without
 AI, the 2019–2022 posts), `assistee` (Ludo, with `iaOutils` naming the tool,
 e.g. `"Claude Code"`), or `redigee` (Bob, always). A missing field fails the
-build, in both languages. The notice does not replace the credit in the text:
-a Ludo article about session work still names Claude Code and the models in
+build, in both languages. Unless `ia` is `aucune`, `modele` is required too:
+the model that wrote the text (Bob's brain of the day, or the first draft), a
+key of `src/data/modeles.json` (add a new model there first); `inconnu` only
+for old posts where it was never recorded. `modeleRelecture` (optional) names
+a model that checked the facts without rewriting. The notice shows both.
+The notice does not replace the credit in the text: a Ludo article about session work still names Claude Code and the models in
 its opening.
 
 A third skill, `cast`, is not a voice: it is the procedure for recording a

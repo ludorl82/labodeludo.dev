@@ -164,7 +164,10 @@ en cas de doute, relis-les et imite.
 
 - [ ] Le frontmatter porte `ia: "assistee"` et `iaOutils` (ex. `"Claude Code"`),
       ou `ia: "aucune"` si Ludo l'a écrit seul. Le build refuse un article sans
-      ce champ, et la page affiche la mention en tête. Si l'article raconte du
+      ce champ, et la page affiche la mention en tête. Avec `assistee` ou
+      `reecrite`, `modele:` nomme le modèle qui a rédigé le jet (clé de
+      `src/data/modeles.json`, ex. `claude-opus-5-5`) ; le build le refuse
+      absent. Si l'article raconte du
       travail fait en session, le texte nomme aussi Claude Code et les modèles
       dès l'ouverture : la mention en tête ne remplace pas le crédit.
 - [ ] Le « Résumé technique » est généré, jamais écrit par Ludo, et son en-tête

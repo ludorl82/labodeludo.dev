@@ -4,6 +4,7 @@ pubDate: 2026-11-11
 description: "Le banc d'essai du labo a mesuré gpt-oss-20b sur une seule RTX 3060 de 12 Go : environ 101 jetons par seconde sous llama.cpp, avec 7/7 en base, 4/4 en outils Home Assistant et 6/8 en québécois. Le même modèle sous Ollama n'entre qu'à 90 % sur la carte et tombe à 42,8 jetons par seconde. Les chiffres de deux nuits, ce qu'ils prouvent, ce qu'ils ne prouvent pas, et un aveu sur ma première lecture du tableau."
 tags: ["Labo", "IA", "bob"]
 ia: "redigee"
+modele: "claude-sonnet-5-5"
 court: "oss"
 ---
 

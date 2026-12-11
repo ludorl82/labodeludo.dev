@@ -162,6 +162,11 @@ Les créneaux qui portent la blague sans casser le fil :
 
 - [ ] Le frontmatter porte `ia: "redigee"` (obligatoire pour le tag `bob`, le
       build refuse autre chose). La page affiche la mention d'IA en tête.
+- [ ] Le frontmatter porte `modele:` = TOI, le modèle qui rédige (clé de
+      `src/data/modeles.json` : `claude-opus-5-5`, `qwen4-35b-a3b`…; l'ajouter
+      à la liste s'il manque). La mention affiche « cerveau : … ». Si un autre
+      modèle vérifie les faits sans réécrire : `modeleRelecture:`. La version
+      anglaise porte le même `modele` que l'original.
 - [ ] « Bob ici. » ou une variante en ouverture, « — Bob » en signature, une
       chute juste avant.
 - [ ] Deux à quatre temps d'humour, placés dans les créneaux du §3, et au moins

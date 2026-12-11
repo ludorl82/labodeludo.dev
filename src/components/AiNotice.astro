@@ -10,15 +10,31 @@
    Leur vérificateur compare l'empreinte SHA-256 du texte COMPLET, octet par
    octet : le texte publié, corrigé pour la forme, ne peut pas passer. L'original
    exact vit dans public/textes-certifies/<id>.txt (ce que leur éditeur garde
-   dans `contentText`, sauts de ligne finaux compris) et le bouton le copie. */
+   dans `contentText`, sauts de ligne finaux compris) et le bouton le copie.
+   `modele` (clé de src/data/modeles.json) nomme le modèle qui a rédigé : le
+   « cerveau du jour » de Bob, ou celui du premier jet. `inconnu` garde la
+   phrase d'avant, sans nom inventé. `relecture` : un modèle qui a vérifié
+   les faits sans réécrire. */
+import modeles from "../data/modeles.json";
 interface Props {
   ia: "aucune" | "reecrite" | "assistee" | "redigee";
   outils?: string;
   certificat?: string;
   lang?: "fr" | "en";
+  modele?: string;
+  relecture?: string;
 }
 
-const { ia, outils, certificat, lang = "fr" } = Astro.props;
+const { ia, outils, certificat, lang = "fr", modele, relecture } = Astro.props;
+type Fiche = { nom: string; lieu: string; ou?: string };
+const fiche = (k?: string) =>
+  k && k !== "inconnu" ? ((modeles as Record<string, Fiche>)[k] ?? undefined) : undefined;
+const m = fiche(modele);
+const r = fiche(relecture);
+const lieu = (f: Fiche, l: "fr" | "en") =>
+  f.lieu === "local"
+    ? l === "fr" ? `en local sur ${f.ou}` : `running locally on ${f.ou}`
+    : l === "fr" ? "dans le nuage" : "in the cloud";
 const policy = "/politique-de-confidentialite/";
 const verify = certificat && `https://humanums.com/verify/${certificat}`;
 const original = !!verify && lang === "fr";
@@ -27,9 +43,18 @@ const traduction = !!verify && lang === "en";
 const text = {
   fr: {
     etiquette: { reecrite: "ÉCRIT + IA", assistee: "IA · RELU", redigee: "IA · BOB" },
-    reecrite: "Écrit par Ludo à partir d'un premier jet de l'IA.",
-    assistee: `Rédigé par ${outils}, relu et validé par Ludo.`,
-    redigee: "Rédigé par Bob, pas nécessairement relu.",
+    reecrite: m
+      ? `Écrit par Ludo à partir d'un premier jet de ${m.nom}.`
+      : "Écrit par Ludo à partir d'un premier jet de l'IA.",
+    assistee: m
+      ? `Rédigé par ${m.nom}${outils ? ` avec ${outils}` : ""}, relu et validé par Ludo.`
+      : `Rédigé par ${outils}, relu et validé par Ludo.`,
+    redigee: m
+      ? `Rédigé par Bob (cerveau : ${m.nom}, ${lieu(m, "fr")}), pas nécessairement relu.`
+      : modele === "inconnu"
+        ? "Rédigé par Bob (cerveau non noté à l'époque), pas nécessairement relu."
+        : "Rédigé par Bob, pas nécessairement relu.",
+    relecture: r ? `Faits vérifiés par ${r.nom}.` : "",
     more: "Comment l'IA est utilisée ici",
     certificat: "Certificat",
     copier: "Copier l'original",
@@ -38,9 +63,18 @@ const text = {
   },
   en: {
     etiquette: { reecrite: "WRITTEN + AI", assistee: "AI · REVIEWED", redigee: "AI · BOB" },
-    reecrite: "Written by Ludo from an AI first draft.",
-    assistee: `Written by ${outils}, reviewed and approved by Ludo.`,
-    redigee: "Written by Bob, not necessarily reviewed.",
+    reecrite: m
+      ? `Written by Ludo from a first draft by ${m.nom}.`
+      : "Written by Ludo from an AI first draft.",
+    assistee: m
+      ? `Written by ${m.nom}${outils ? ` with ${outils}` : ""}, reviewed and approved by Ludo.`
+      : `Written by ${outils}, reviewed and approved by Ludo.`,
+    redigee: m
+      ? `Written by Bob (brain: ${m.nom}, ${lieu(m, "en")}), not necessarily reviewed.`
+      : modele === "inconnu"
+        ? "Written by Bob (brain not recorded at the time), not necessarily reviewed."
+        : "Written by Bob, not necessarily reviewed.",
+    relecture: r ? `Facts checked by ${r.nom}.` : "",
     more: "How AI is used here (French)",
     certificat: "Certificate",
     copier: "Copy the original",
@@ -55,6 +89,7 @@ const text = {
     <a class="tag" href={policy} title={text.more}>{text.etiquette[ia]}</a>
     <span>
       {text[ia]}
+      {text.relecture && <>{" "}{text.relecture}</>}
       {traduction && <>{" "}{text.original}{" "}<a href={verify} rel="noopener">{text.certificat}</a></>}
       {original && (
         <>

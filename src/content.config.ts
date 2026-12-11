@@ -1,5 +1,8 @@
 import { defineCollection, z } from "astro:content";
 import { glob } from "astro/loaders";
+import modeles from "./data/modeles.json";
+
+const MODELES = Object.keys(modeles).filter((k) => !k.startsWith("_")) as [string, ...string[]];
 
 /* La mention d'IA est obligatoire : sans champ `ia`, le build échoue, donc un
    article ne peut pas être publié en l'oubliant. La page l'affiche en tête
@@ -10,6 +13,12 @@ import { glob } from "astro/loaders";
      assistee — rédigé par l'IA, relu et validé entièrement par Ludo ; `iaOutils` nomme l'outil
      redigee  — rédigé par Bob, de bout en bout
    Un article tagué `bob` est forcément `redigee`.
+   `modele` nomme le modèle qui a RÉDIGÉ le texte (Bob, ou le premier jet
+   pour `assistee`/`reecrite`) : une clé de src/data/modeles.json, obligatoire
+   dès que `ia` n'est pas `aucune` (Ludo, 2026-12-11). `iaOutils` reste l'outil
+   (Claude Code, OpenCode). `modeleRelecture`, facultatif, nomme un modèle qui
+   a vérifié les faits sans réécrire (ex. qwen4 rédige, Opus vérifie).
+   `inconnu` = pas noté à l'époque (imports WordPress) : ne pas deviner.
    `certificatHumain` porte l'identifiant d'un certificat Humanums
    (humanums.com/verify/<id>) : le texte a été tapé par Ludo dans leur éditeur,
    qui signe une empreinte du texte exact. L'original français offre le texte
@@ -33,6 +42,10 @@ const postSchema = z
         "champ `ia` manquant : aucune | reecrite | assistee | redigee (voir src/content.config.ts)",
     }),
     iaOutils: z.string().optional(),
+    modele: z.enum(MODELES, {
+      error: `modele : une clé de src/data/modeles.json (${MODELES.join(", ")})`,
+    }).optional(),
+    modeleRelecture: z.enum(MODELES).optional(),
     certificatHumain: z
       .string()
       .regex(/^HM-[A-Z0-9]{4}-[A-Z0-9]{4}$/, "certificatHumain : HM-XXXX-XXXX")
@@ -49,6 +62,14 @@ const postSchema = z
   .refine((d) => (d.ia !== "assistee" && d.ia !== "reecrite") || !!d.iaOutils, {
     message: "ia: \"assistee\" ou \"reecrite\" exige iaOutils (ex. \"Claude Code\")",
     path: ["iaOutils"],
+  })
+  .refine((d) => d.ia === "aucune" || !!d.modele, {
+    message: "modele manquant : quel modèle a rédigé ? (clé de src/data/modeles.json, ou \"inconnu\")",
+    path: ["modele"],
+  })
+  .refine((d) => d.ia !== "aucune" || (!d.modele && !d.modeleRelecture), {
+    message: "ia: \"aucune\" ne nomme pas de modèle",
+    path: ["modele"],
   })
   .refine((d) => !d.certificatHumain || d.ia !== "redigee", {
     message: "un certificat d'écriture humaine ne va pas sur un article rédigé par Bob",

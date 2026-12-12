@@ -155,15 +155,15 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
   ordonnancement: {
     name: "Ordonnancement et automatisation",
     description:
-      "Ce qui décide QUAND les choses arrivent. Un seul ordonnanceur pour tout le parc — sauvegardes, vérifications de dérive, mises à jour hebdomadaires, redessin de ces pages — plutôt qu'une crontab par machine que personne ne relit; et un moteur de workflows pour ce qui se déclenche sur un évènement plutôt que sur une heure. Les deux tournent dans la grappe et sont décrits en git comme le reste.",
+      "Ce qui décide QUAND les choses arrivent. Un seul ordonnanceur pour tout le parc — sauvegardes, vérifications de dérive, mises à jour hebdomadaires, redessin de ces pages — plutôt qu'une crontab par machine que personne ne relit. Il tourne dans la grappe et est décrit en git comme le reste. (Un moteur de workflows, n8n, y a aussi vécu; il a été retiré en décembre 2026, vide.)",
     articles: [
       "un-pod-qui-voyage-leger",
       "debrancher-le-nas-pour-la-science",
     ],
-    // Both were sitting in « pas encore rattaché » — a scheduler and a
-    // workflow engine are the same family (something else decides when the
-    // work runs), so they get one role rather than two thin pages.
-    nodes: ["app:cronicle", "app:n8n"],
+    // app:n8n sat here beside the scheduler until it was retired on
+    // 2026-12-12 (k3s-iac#376). A claim on a node that left the topology
+    // fails check-diagram-highlight, so it had to go with it.
+    nodes: ["app:cronicle"],
   },
   stockage: {
     name: "Stockage (NAS)",

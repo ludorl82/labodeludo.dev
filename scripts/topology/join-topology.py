@@ -141,6 +141,7 @@ def app_for_service(svc, ns):
 
 
 n_ingress = 0
+n_unpublished = 0
 for n in list(nodes.values()):
     if n["kind"] != "dns":
         continue
@@ -152,6 +153,17 @@ for n in list(nodes.values()):
     if target:
         edges.append({"from": n["id"], "to": target, "kind": "routes-to"})
         n_ingress += 1
+    elif not any(x.get("meta", {}).get("namespace") == m.group(2)
+                 for x in nodes.values()):
+        # The origin is an in-cluster service whose namespace is not in the
+        # public k3s copy AT ALL: the MCP servers are kept out of it on purpose
+        # (k3s-iac sanitize-public.sh, 2026-10-24), while their public names
+        # stay in the cloudflare copy. Said in the data rather than guessed
+        # around: the path really does stop at the cluster for a reader of
+        # the public copies, and check-diagram-highlight reads this flag
+        # instead of calling the name stranded.
+        n.setdefault("meta", {})["originUnpublished"] = True
+        n_unpublished += 1
 
 # cluster↔cloud storage join: an app's manifests may name S3 buckets
 # (meta.s3Refs, captured by the k3s emitter) — promoted to a `uses` edge
@@ -192,4 +204,5 @@ with open(out_path, "w", encoding="utf-8") as f:
 print(f"join-topology: {len(result['nodes'])} nodes, "
       f"{len(result['edges'])} edges ({n_serves} cross-layer serves, "
       f"{n_ingress} dns→ingress routes-to, "
+      f"{n_unpublished} name(s) served from outside the public copy, "
       f"{n_s3} app→bucket uses) -> {out_path}")

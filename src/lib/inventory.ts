@@ -92,6 +92,14 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       "app:ntfy",
       "app:logging",
       "app:access-audit",
+      // Radar (2026-11): the read-only view of the cluster the Claude app
+      // consults (k3s_* tools), and its chart. Looking at the cluster without
+      // touching it is this role's job, not the cluster's own machinery.
+      "app:radar",
+      "app:radar-chart",
+      // Visit counters for the tools site, read from Cloudflare's own
+      // analytics once a night and kept in Loki: a measurement, not a site.
+      "app:visites-outils",
     ],
   },
   alimentation: {
@@ -228,6 +236,11 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       "host:bob",
       "host:stella",
       "external:ollama",
+      // The nightly model bench (one 3060, then all three) and the embedding
+      // service the site's chatbot and the night chain use since 2026-12: both
+      // are local inference, the work this role names.
+      "app:banc-modeles",
+      "app:bge-m3",
     ],
   },
   "hote-conteneurs": {
@@ -271,12 +284,9 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       // cluster's own GitOps machinery rather than a workload it hosts for
       // somebody else.
       "app:iac-gate",
-      // A read-only service account for Qwen Code (k3s-iac qwen-readonly/:
-      // namespace + RBAC, cluster-scoped reads of nodes, volumes and Argo CD
-      // applications) — how the local agents look at the cluster without
-      // being able to touch it. The cluster's own machinery, like the two
-      // above, not a workload it hosts for somebody else.
-      "app:qwen-readonly",
+      // app:qwen-readonly (the read-only service account for Qwen Code) left
+      // k3s-iac, and the topology with it; check-diagram-highlight caught the
+      // ghost claim on 2026-12-12.
     ],
   },
   domotique: {
@@ -289,6 +299,14 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
     ],
     nodes: [
       "external:automatron",
+      // Bob's voice and ears, added to the topology when the public copies
+      // resumed (2026-12-11): the Let's Encrypt renewal for Home Assistant,
+      // the wake-word trainer, Bob's speaker (nova, a Pi 5) and his phone
+      // line (robin, the Asterisk VM).
+      "app:automatron-cert",
+      "app:mots-eveil",
+      "host:nova",
+      "host:robin",
     ],
   },
   "postes-personnels": {

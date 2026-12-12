@@ -60,6 +60,9 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       "host:aws",
       "instance:aws_node",
       "app:cluster-dns",
+      // The certificate the in-house Home Assistant serves (Let's Encrypt,
+      // renewed nightly): same family as cert-manager and tls above.
+      "app:automatron-cert",
     ],
   },
   "site-web": {
@@ -71,7 +74,9 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       "deux-sources-pour-une-seule-image",
       "je-redessine-ces-pages-chaque-nuit",
     ],
-    nodes: ["bucket:labodeludo.dev", "app:labodeludo"],
+    // visites-outils: the visit counter's tooling, which only exists for the
+    // sites above.
+    nodes: ["bucket:labodeludo.dev", "app:labodeludo", "app:visites-outils"],
   },
   surveillance: {
     name: "Surveillance + alertes",
@@ -228,6 +233,10 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       "host:bob",
       "host:stella",
       "external:ollama",
+      // The embedding model (bge-m3, on vega) and the nightly model bench
+      // (banc-modeles, on bob) are local-model work, same family as above.
+      "app:bge-m3",
+      "app:banc-modeles",
     ],
   },
   "hote-conteneurs": {
@@ -271,12 +280,11 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       // cluster's own GitOps machinery rather than a workload it hosts for
       // somebody else.
       "app:iac-gate",
-      // A read-only service account for Qwen Code (k3s-iac qwen-readonly/:
-      // namespace + RBAC, cluster-scoped reads of nodes, volumes and Argo CD
-      // applications) — how the local agents look at the cluster without
-      // being able to touch it. The cluster's own machinery, like the two
-      // above, not a workload it hosts for somebody else.
-      "app:qwen-readonly",
+      // Radar (the cluster explorer) and its chart: the cluster's own tooling,
+      // like the two above. app:qwen-readonly sat here too until it left the
+      // topology; a claim on a node that is gone fails check-diagram-highlight.
+      "app:radar",
+      "app:radar-chart",
     ],
   },
   domotique: {
@@ -289,6 +297,11 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
     ],
     nodes: [
       "external:automatron",
+      // The wake-word trainer, and the two machines the voice side runs on:
+      // robin (Asterisk, Bob's phone line) and nova (the wake-word device).
+      "app:mots-eveil",
+      "host:robin",
+      "host:nova",
     ],
   },
   "postes-personnels": {

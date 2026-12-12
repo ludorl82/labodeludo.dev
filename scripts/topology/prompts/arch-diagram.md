@@ -59,6 +59,16 @@ component). The green origin rail runs 16px above its row, so an origin
 pushed to a second row gets a rail drawn straight through the boxes of the
 first one. Keep that ordering when you touch this row.
 
+Not every dashed box in that row is hardware: an origin listed in
+`originOnHost` (today `external:ollama`) is a service declared on a machine
+already drawn in the host grid. The legend under the row says « pointillés :
+matériel non déclaré… », so it carries a third line, derived from
+`hostedOrigins`, naming those boxes as the exception (« sauf … : un service
+déclaré sur … — pas une machine »), and `SITE_BOTTOM` grows to fit it. Keep
+that line while `hostedOrigins` is non-empty; it disappears on its own when
+the list is empty. Do not fold it back into the legend line: that line is
+already as wide as the maison frame allows.
+
 ## Interactivity contract
 
 The diagram participates in the page's click-highlight. Every box that

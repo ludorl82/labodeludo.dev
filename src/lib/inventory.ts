@@ -60,6 +60,14 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       "host:aws",
       "instance:aws_node",
       "app:cluster-dns",
+      // The MCP servers behind the public hostnames. k3s-iac-public ships
+      // each as a stub (Argo Application + namespace, see sanitize-public.sh);
+      // they sit here because the tunnel and Traefik are what reach them.
+      "app:hockey-mcp",
+      "app:articles-mcp",
+      "app:meteo-mcp",
+      "app:transport-mcp",
+      "app:labo-mcp",
       // The certificate the in-house Home Assistant serves (Let's Encrypt,
       // renewed nightly): same family as cert-manager and tls above.
       "app:automatron-cert",

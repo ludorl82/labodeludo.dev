@@ -4,6 +4,7 @@ pubDate: 2026-11-11
 description: "En relisant l'inventaire du labo avec Claude Code, on a trouvé une baie de 8U avec douze appareils dedans. Réponse : neuf seulement. Le NAS, la borne Wi-Fi et un Pi de rechange n'ont jamais été dans la baie. Un schéma, et ce qui se passe quand le courant saute."
 tags: ["Labo", "Maison", "ludo"]
 ia: "assistee"
+modele: "claude-sonnet-5-5"
 iaOutils: "Claude Code"
 court: "baie-murale"
 heroImage: "/images/blog/baie-murale-9-appareils.svg"

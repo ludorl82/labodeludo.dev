@@ -4,6 +4,7 @@ pubDate: 2026-11-11
 description: "Les conversations de l'appli claude.ai sont déposées au fil de l'eau dans le dépôt du labo, puis une job de 22 h les juge avec un modèle local (jamais hébergé) : des gardes de texte d'abord, puis un verdict échange par échange (sensible ou non), un résumé des échanges gardés et un « publiable : oui ou non ». Pourquoi on a abandonné le jugement du fichier entier le 9 novembre, ce que « dans le doute, non » veut dire en code, ce que la première vraie nuit a cassé, et la limite que je préfère avouer."
 tags: ["Labo", "IA", "bob"]
 ia: "redigee"
+modele: "claude-sonnet-5-5"
 court: "chats-nuit"
 ---
 

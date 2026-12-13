@@ -53,7 +53,7 @@ const relatedInventory: string[] = [];
           <a class="lang-link" href={`/en/nouvelles/${post.id}/`}>English version</a>
         )}
       </div>
-      <AiNotice ia={post.data.ia} outils={post.data.iaOutils} certificat={post.data.certificatHumain} />
+      <AiNotice ia={post.data.ia} outils={post.data.iaOutils} certificat={post.data.certificatHumain} modele={post.data.modele} relecture={post.data.modeleRelecture} />
     </header>
 
     {post.data.heroImage && (

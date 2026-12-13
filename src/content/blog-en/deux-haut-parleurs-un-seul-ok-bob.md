@@ -4,6 +4,7 @@ pubDate: 2026-11-11
 description: "The office and the dining room woke up together on the same \"Ok Bob\". How to pick a single answerer when one of the two devices gives no score, why the office took the dining room's model, how a wake-word threshold is computed in bytes, and the home-made tool we use to record our own wake words."
 tags: ["Maison", "IA", "bob"]
 ia: "redigee"
+modele: "claude-sonnet-5-5"
 court: "deux-micros-en"
 ---
 

@@ -58,7 +58,7 @@ const PROJECTS = arg("projects", join(homedir(), ".claude/projects"));
 const SOCKET = arg("socket", "console");
 const SESSION = arg("session", "claude");
 const OLLAMA = arg("ollama", "http://bob:11434");
-const MODEL = arg("model", "qwen38-27b");
+const MODEL = arg("model", "qwen4");
 const CACHE = arg("cache", join(homedir(), ".cache/console-instantane"));
 const SANS_RELECTURE = flag("sans-relecture");
 // Les chats de claude.ai déposés par chat_deposer (labo/conversations/), extraits du labo par le
@@ -181,7 +181,12 @@ function chatWindow(dir) {
     if (meta.publiable !== "oui" || meta.sensible !== "non" || !/^\d{4}-\d{2}-\d{2}$/.test(meta.date ?? "")) continue;
     const at = `${meta.date}T12:00:00.000Z`;
     // « ## Écartés » : les échanges que la nuit a jugés sensibles. Ils ne sortent jamais du fichier.
-    const body = text.slice(head[0].length).replace(/^## Écartés[^\n]*\n[\s\S]*$/m, "").replace(/^[\s\S]*?^## Échanges[^\n]*\n/m, "");
+    const body = text.slice(head[0].length).replace(/^## Écartés[^\n]*\n[\s\S]*$/m, "").replace(/^[\s\S]*?^## Échanges[^\n]*\n/m, "")
+      // Les repères d'échange (« ### 3 · 14:35 ») et le verdict inscrit dessous (« > nuit : gardé »,
+      // « > dépôt : sensible ») sont du classement, pas des paroles : ils ne rejoignent pas le message
+      // d'avant (labo-mcp les écrit depuis 2026-12, la nuit y inscrit son verdict).
+      .replace(/^### \d+ · \d{2}:\d{2}[^\n]*\n?/gm, "")
+      .replace(/^> (?:nuit|dépôt) : [^\n]*\n?/gm, "");
     for (const block of body.split(/^(?=(?:Ludo|Claude)(?: \(vocal\))? :)/m)) {
       const m = block.match(/^(Ludo|Claude)(?: \(vocal\))? : ([\s\S]*)$/);
       if (m && m[2].trim()) entries.push({ r: m[1] === "Ludo" ? "u" : "a", t: m[2].trim().slice(0, MAX_CHARS), at });
@@ -386,26 +391,33 @@ function cachePut(key, v) {
   writeFileSync(join(CACHE, `${key}.json`), JSON.stringify(v));
 }
 
-/** Un appel au modèle local, réponse JSON selon `format`. */
+/** Un appel au modèle local, réponse JSON selon le schéma `format`.
+ *
+ *  API OpenAI (/v1/chat/completions), que parlent l'Ollama de bob et
+ *  llama-server : le moteur peut changer sans toucher ce script.
+ *  `reasoning_effort: "none"` coupe la réflexion sur les deux (Ollama /v1
+ *  ignore `think`, et refuse « off » ; llama.cpp traduit « none » en
+ *  enable_thinking=false). Plus de num_ctx : le contexte est réglé par le
+ *  serveur (131072, comme tous les appelants de bob). */
 async function ask(what, system, user, format) {
-  const res = await fetch(`${OLLAMA}/api/chat`, {
+  const res = await fetch(`${OLLAMA}/v1/chat/completions`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       model: MODEL,
       stream: false,
-      think: false,
+      reasoning_effort: "none",
+      temperature: 0,
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },
       ],
-      format,
-      options: { temperature: 0, num_ctx: 65536 }, // la valeur de tous les appelants de bob (2026-10-25)
+      response_format: { type: "json_schema", json_schema: { name: what.replace(/\W+/g, "_"), schema: format } },
     }),
     signal: AbortSignal.timeout(600_000),
   });
   if (!res.ok) throw new Error(`${what} : HTTP ${res.status}`);
-  return JSON.parse((await res.json()).message.content);
+  return JSON.parse((await res.json()).choices[0].message.content);
 }
 
 /** Les numéros de passage que le modèle signale dans une tranche. */

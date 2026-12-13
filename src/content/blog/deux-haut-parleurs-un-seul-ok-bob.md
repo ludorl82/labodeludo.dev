@@ -4,6 +4,7 @@ pubDate: 2026-11-11
 description: "Le bureau et la salle à manger se réveillaient en même temps sur le même « Ok Bob ». Comment on choisit un seul répondeur quand un des deux appareils ne donne pas de score, pourquoi le bureau a pris le modèle de la salle à manger, comment un seuil de mot d'éveil se calcule en octets, et l'outil maison qui sert à enregistrer nos propres mots d'éveil."
 tags: ["Maison", "IA", "bob"]
 ia: "redigee"
+modele: "claude-sonnet-5-5"
 court: "deux-micros"
 ---
 

@@ -68,9 +68,6 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       "app:meteo-mcp",
       "app:transport-mcp",
       "app:labo-mcp",
-      // The certificate the in-house Home Assistant serves (Let's Encrypt,
-      // renewed nightly): same family as cert-manager and tls above.
-      "app:automatron-cert",
     ],
   },
   "site-web": {
@@ -82,9 +79,7 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       "deux-sources-pour-une-seule-image",
       "je-redessine-ces-pages-chaque-nuit",
     ],
-    // visites-outils: the visit counter's tooling, which only exists for the
-    // sites above.
-    nodes: ["bucket:labodeludo.dev", "app:labodeludo", "app:visites-outils"],
+    nodes: ["bucket:labodeludo.dev", "app:labodeludo"],
   },
   surveillance: {
     name: "Surveillance + alertes",
@@ -105,6 +100,14 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       "app:ntfy",
       "app:logging",
       "app:access-audit",
+      // Radar (2026-11): the read-only view of the cluster the Claude app
+      // consults (k3s_* tools), and its chart. Looking at the cluster without
+      // touching it is this role's job, not the cluster's own machinery.
+      "app:radar",
+      "app:radar-chart",
+      // Visit counters for the tools site, read from Cloudflare's own
+      // analytics once a night and kept in Loki: a measurement, not a site.
+      "app:visites-outils",
     ],
   },
   alimentation: {
@@ -168,14 +171,13 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
   ordonnancement: {
     name: "Ordonnancement et automatisation",
     description:
-      "Ce qui décide QUAND les choses arrivent. Un seul ordonnanceur pour tout le parc — sauvegardes, vérifications de dérive, mises à jour hebdomadaires, redessin de ces pages — plutôt qu'une crontab par machine que personne ne relit. Il tourne dans la grappe et est décrit en git comme le reste. (Un moteur de workflows, n8n, y a aussi vécu; il a été retiré en décembre 2026, vide.)",
+      "Ce qui décide QUAND les choses arrivent. Un seul ordonnanceur pour tout le parc — sauvegardes, vérifications de dérive, mises à jour hebdomadaires, redessin de ces pages — plutôt qu'une crontab par machine que personne ne relit. Il tourne dans la grappe et ses événements sont décrits en git comme le reste.",
     articles: [
       "un-pod-qui-voyage-leger",
       "debrancher-le-nas-pour-la-science",
     ],
-    // app:n8n sat here beside the scheduler until it was retired on
-    // 2026-12-12 (k3s-iac#376). A claim on a node that left the topology
-    // fails check-diagram-highlight, so it had to go with it.
+    // n8n (the workflow engine) shared this role until 2026-12-12, when it
+    // left k3s-iac: LinkedIn's own scheduler had replaced it since 2026-09-07.
     nodes: ["app:cronicle"],
   },
   stockage: {
@@ -241,10 +243,11 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       "host:bob",
       "host:stella",
       "external:ollama",
-      // The embedding model (bge-m3, on vega) and the nightly model bench
-      // (banc-modeles, on bob) are local-model work, same family as above.
-      "app:bge-m3",
+      // The nightly model bench (one 3060, then all three) and the embedding
+      // service the site's chatbot and the night chain use since 2026-12: both
+      // are local inference, the work this role names.
       "app:banc-modeles",
+      "app:bge-m3",
     ],
   },
   "hote-conteneurs": {
@@ -288,11 +291,9 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       // cluster's own GitOps machinery rather than a workload it hosts for
       // somebody else.
       "app:iac-gate",
-      // Radar (the cluster explorer) and its chart: the cluster's own tooling,
-      // like the two above. app:qwen-readonly sat here too until it left the
-      // topology; a claim on a node that is gone fails check-diagram-highlight.
-      "app:radar",
-      "app:radar-chart",
+      // app:qwen-readonly (the read-only service account for Qwen Code) left
+      // k3s-iac, and the topology with it; check-diagram-highlight caught the
+      // ghost claim on 2026-12-12.
     ],
   },
   domotique: {
@@ -305,11 +306,14 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
     ],
     nodes: [
       "external:automatron",
-      // The wake-word trainer, and the two machines the voice side runs on:
-      // robin (Asterisk, Bob's phone line) and nova (the wake-word device).
+      // Bob's voice and ears, added to the topology when the public copies
+      // resumed (2026-12-11): the Let's Encrypt renewal for Home Assistant,
+      // the wake-word trainer, Bob's speaker (nova, a Pi 5) and his phone
+      // line (robin, the Asterisk VM).
+      "app:automatron-cert",
       "app:mots-eveil",
-      "host:robin",
       "host:nova",
+      "host:robin",
     ],
   },
   "postes-personnels": {

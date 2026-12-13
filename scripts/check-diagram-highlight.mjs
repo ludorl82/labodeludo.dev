@@ -103,8 +103,16 @@ const withOrigin = new Set(
     .filter((e) => e.kind === "routes-to" && e.from.startsWith("dns:"))
     .map((e) => e.from),
 );
+// A name whose origin the join marked `originUnpublished` is served by a
+// namespace kept out of the public k3s copy on purpose (the MCP servers): its
+// path stops at the cluster for every reader of the public data, and that is
+// the truth, not a defect. Only that flag excuses a name — an origin that IS
+// published and still reaches nothing fails as before.
+const unpublished = new Set(
+  arch.nodes.filter((n) => n.meta?.originUnpublished).map((n) => n.id),
+);
 const stranded = dnsNodes.filter((id) => {
-  if (!withOrigin.has(id)) return false;
+  if (!withOrigin.has(id) || unpublished.has(id)) return false;
   const kinds = new Set([...pathThrough(g, id)].map(ns));
   return !(kinds.has("app") || kinds.has("external") || kinds.has("bucket"));
 });

@@ -1,11 +1,11 @@
 {
   "counts": {
-    "added": 16,
-    "edgesAdded": 24,
-    "edgesRemoved": 23,
-    "removed": 14,
+    "added": 35,
+    "edgesAdded": 48,
+    "edgesRemoved": 15,
+    "removed": 11,
     "renamed": 0
   },
-  "dispatch": "Le parc a été remanié : les anciennes machines comme ha-01, cloud-01 et pi-01 sont parties, remplacées par des nouveaux noms comme luna, stella, vega et les workers. Y'a aussi un nouveau dns automatron.family.example qui pointe vers l'externe, et les câblages ont été recalés en conséquence.",
-  "generated": "2026-10-20T08:32:43Z"
+  "dispatch": "Grosse nuit côté parc : 35 ajouts dont mots-eveil, hockey-mcp, meteo-mcp et banc-modeles, plus les hôtes nova et robin, et n8n est parti. 48 liens de plus, 15 de moins. Le câblage a pas mal bougé.",
+  "generated": "2026-12-13T02:49:43Z"
 }

@@ -6,7 +6,14 @@ scenes are always the same, so two tests compare at a glance, and only the
 data file changes.
 
     python3 scripts/mkcast-essai.py scripts/essais/<id>.json
-        -> public/casts/essai-<id>.cast  and  public/casts/essai-<id>-en.cast
+        -> public/casts/essai-<id>[-en].cast          80 columns
+           public/casts/essai-<id>[-en]-narrow.cast   44 columns, for a phone
+
+Two widths, because a terminal does not reflow: 80 columns scaled down to a
+phone leaves 4-pixel letters. The narrow cast is the same test with the same
+timing, laid out again for 44 columns; the player (AsciiCast.astro) picks it
+on a small screen. Each scene starts with a marker ("m" event), which the
+page turns into a button a finger can hit.
 
 What is real, and what is staging (the cast's type is `mesure`):
 
@@ -27,9 +34,10 @@ import json
 import re
 import sys
 
-COLS, ROWS = 96, 24
-WRAP = 90
-BAR = 34
+# cols, wrap width of the running text, bar width, file suffix
+WIDE = {"cols": 80, "wrap": 74, "bar": 28, "narrow": False, "suffix": ""}
+NARROW = {"cols": 44, "wrap": 42, "bar": 20, "narrow": True, "suffix": "-narrow"}
+MIN_ROWS = 24
 
 # Palette per labo/asciicast-style.md (sampled from the real terminal).
 FG = "\x1b[38;5;253m"
@@ -49,7 +57,7 @@ T = {
         "model": "modèle", "engine": "moteur", "hw": "matériel", "ctx": "contexte",
         "slot": "un créneau",
         "s2": "# 2. La mémoire vidéo, modèle chargé",
-        "card": "carte", "total": "total", "of": "sur",
+        "card": "carte", "total": "total", "of": "sur", "each": "cartes de {} Mio",
         "s3": "# 3. Une question, à la vitesse mesurée",
         "measured": "mesuré, rejoué tel quel",
         "paced": "cadence médiane du banc, pas une réponse",
@@ -72,7 +80,7 @@ T = {
         "model": "model", "engine": "engine", "hw": "hardware", "ctx": "context",
         "slot": "one slot",
         "s2": "# 2. Video memory, model loaded",
-        "card": "card", "total": "total", "of": "of",
+        "card": "card", "total": "total", "of": "of", "each": "{} MiB cards",
         "s3": "# 3. One question, at the measured speed",
         "measured": "measured, replayed as is",
         "paced": "the bench's median pace, not an answer",
@@ -134,22 +142,56 @@ def layout(text, width):
     return pos
 
 
-def bar(done, total):
-    full = round(BAR * done / total) if total else 0
-    return "█" * full + "░" * (BAR - full)
+def wrap(text, width):
+    """The same wrap, as a list of lines."""
+    lines = {}
+    for ch, p in zip(text, layout(text, width)):
+        if p:
+            lines[p[0]] = lines.get(p[0], "").ljust(p[1]) + ch
+    return [lines[k] for k in sorted(lines)]
 
 
-def build(d, lang):
+def bar(done, total, width):
+    full = round(width * done / total) if total else 0
+    return "█" * full + "░" * (width - full)
+
+
+def build(d, lang, P):
     s = T[lang]
+    cols, width, bw, narrow = P["cols"], P["wrap"], P["bar"], P["narrow"]
     ev, t = [], 0.0
+    banc, ref = d["banc"], d["reference"]
+    hw = d["materiel_en"] if lang == "en" else d["materiel"]
+    mib = "MiB" if lang == "en" else "Mio"
+    kw = 16
+
+    # Scene 3 decides the height: question, answer, and the two bars.
+    flux = d["flux"][lang]
+    events = [(ts, clean(x)) for ts, x in flux["events"]]
+    text = "".join(x for _, x in events)
+    pos = layout(text, width)
+    q = layout(flux["question"], width)
+    top = 3 + max(p[0] for p in q if p) + 2
+    n_lines = max(p[0] for p in pos if p) + 1
+    bar_rows = 6 if narrow else 4
+    rows = max(MIN_ROWS, top + n_lines + 1 + bar_rows - 1)
 
     def out(x):
         ev.append([round(t, 3), "o", x])
+
+    def mark(key):
+        ev.append([round(t, 3), "m", s[key].lstrip("# ")])
 
     def line(x="", pause=0.5):
         nonlocal t
         out(x + "\r\n")
         t += pause
+
+    def para(x, color, pause=0.5, indent=2):
+        """A sentence, wrapped to the screen; the pause comes after its last line."""
+        ls = wrap(x, cols - indent - 1)
+        for k, l in enumerate(ls):
+            line(f"{' ' * indent}{color}{l}{R}", pause if k == len(ls) - 1 else 0.05)
 
     def at(row, col, x):
         out(f"\x1b[{row};{col}H{x}")
@@ -160,63 +202,71 @@ def build(d, lang):
         t += 0.4
 
     def kv(k, v, pause=0.45):
-        line(f"  {DIM}{k:<16}{R}{FG}{v}{R}", pause)
-
-    banc, ref = d["banc"], d["reference"]
-    hw = d["materiel_en"] if lang == "en" else d["materiel"]
+        line(f"  {DIM}{k:<{kw}}{R}{FG}{v}{R}", pause)
 
     # --- what this is ---------------------------------------------------
-    line(f"{YELLOW}  {s['warn']}{R}", 0.25)
-    line(f"{DIM}     {s['warn2']}{R}", 2.2)
+    para(s["warn"], YELLOW, 0.25)
+    para(s["warn2"], DIM, 2.0, indent=5)
     line()
 
     # --- 1. what is being tested ----------------------------------------
+    mark("s1")
     line(f"{DIM}{s['s1']}{R}", 1.0)
-    kv(s["model"], f"{BOLD}{d['modele']}{R}{FG} · {d['quant']}")
+    if narrow:
+        kv(s["model"], f"{BOLD}{d['modele']}{R}")
+        kv("", d["quant"])
+    else:
+        kv(s["model"], f"{BOLD}{d['modele']}{R}{FG} · {d['quant']}")
     kv(s["engine"], f"{d['moteur']} {d['version']}")
     kv(s["ctx"], f"{d['contexte']} · {s['slot']}")
     kv(s["hw"], hw, 1.8)
     line()
 
     # --- 2. video memory -------------------------------------------------
+    mark("s2")
     line(f"{DIM}{s['s2']}{R}", 1.0)
     used_all = 0
     for i, (used, total) in enumerate(d["vram_mio"]):
         used_all += used
-        line(f"  {DIM}{s['card']} {i}{R}   {CYAN}{bar(used, total)}{R}  "
-             f"{FG}{num(used, lang):>6}{R} {DIM}{s['of']} {num(total, lang)} {'MiB' if lang == 'en' else 'Mio'}{R}", 0.6)
-    line(f"  {DIM}{s['total']:<9}{R}{' ' * BAR}  {BOLD}{FG}{num(used_all, lang):>6}{R} "
-         f"{DIM}{'MiB' if lang == 'en' else 'Mio'}{R}", 3.0)
+        tail = f" {mib}" if narrow else f" {s['of']} {num(total, lang)} {mib}"
+        line(f"  {DIM}{s['card']} {i}{R}   {CYAN}{bar(used, total, bw)}{R}  "
+             f"{FG}{num(used, lang):>6}{R}{DIM}{tail}{R}", 0.6)
+    line(f"  {DIM}{s['total']:<{len(s['card']) + 5}}{R}{' ' * bw}  {BOLD}{FG}{num(used_all, lang):>6}{R} "
+         f"{DIM}{mib}{R}", 0.3 if narrow else 2.0)
+    if narrow:
+        line(f"  {DIM}{s['each'].format(num(d['vram_mio'][0][1], lang))}{R}", 2.0)
 
     # --- 3. the answer, at its real pace ---------------------------------
     clear()
-    flux = d["flux"][lang]
-    events = [(ts, clean(x)) for ts, x in flux["events"]]
-    text = "".join(x for _, x in events)
-    pos = layout(text, WRAP)
+    mark("s3")
     n_tok = flux["jetons"]
     ref_tps, ref_ttft = ref["decode_jps"], ref["ttft_court_s"]
 
     at(1, 1, f"{DIM}{s['s3']}{R}")
-    q = layout(flux["question"], WRAP)
     for ch, p in zip(flux["question"], q):
         if p:
             at(3 + p[0], 3 + p[1], f"{FG}{ch}{R}")
     at(3, 1, f"{GREEN}❯{R}")
-    top = 3 + max(p[0] for p in q if p) + 2
     at(top, 1, f"{FG}●{R}")
 
-    row_a, row_b = ROWS - 3, ROWS - 1
-    label_a = f"{d['modele']}"
-    label_b = f"{d['reference_nom']}"
+    row_a = rows - bar_rows + 1
+    label_a, label_b = d["modele"], d["reference_nom"]
 
     def bars(n_a, n_b, tps_a):
-        at(row_a, 1, f"  {GREEN}{bar(n_a, n_tok)}{R} {FG}{n_a:>3}/{n_tok} {s['tok']}{R}  "
-                     f"{BOLD}{FG}{label_a}{R}  {FG}{tps_a} {s['tps']}{R}\x1b[K")
-        at(row_a + 1, 1, f"  {DIM}{' ' * BAR} {s['measured']}{R}\x1b[K")
-        at(row_b, 1, f"  {SPIN}{bar(n_b, n_tok)}{R} {DIM}{n_b:>3}/{n_tok} {s['tok']}  "
-                     f"{label_b}  {num(ref_tps, lang)} {s['tps']}{R}\x1b[K")
-        at(row_b + 1, 1, f"  {DIM}{' ' * BAR} {s['paced']}{R}\x1b[K")
+        a = f"  {GREEN}{bar(n_a, n_tok, bw)}{R} {FG}{n_a:>3}/{n_tok} {s['tok']}{R}"
+        b = f"  {SPIN}{bar(n_b, n_tok, bw)}{R} {DIM}{n_b:>3}/{n_tok} {s['tok']}{R}"
+        if narrow:
+            at(row_a, 1, a + "\x1b[K")
+            at(row_a + 1, 1, f"  {BOLD}{FG}{label_a}{R}{FG} · {tps_a} {s['tps']}{R}\x1b[K")
+            at(row_a + 2, 1, f"  {DIM}{s['measured']}{R}\x1b[K")
+            at(row_a + 3, 1, b + "\x1b[K")
+            at(row_a + 4, 1, f"  {DIM}{label_b} · {num(ref_tps, lang)} {s['tps']}{R}\x1b[K")
+            at(row_a + 5, 1, f"  {DIM}{s['paced']}{R}\x1b[K")
+        else:
+            at(row_a, 1, f"{a}  {BOLD}{FG}{label_a}{R}  {FG}{tps_a} {s['tps']}{R}\x1b[K")
+            at(row_a + 1, 1, f"  {DIM}{' ' * bw} {s['measured']}{R}\x1b[K")
+            at(row_a + 2, 1, f"{b}  {DIM}{label_b}  {num(ref_tps, lang)} {s['tps']}{R}\x1b[K")
+            at(row_a + 3, 1, f"  {DIM}{' ' * bw} {s['paced']}{R}\x1b[K")
 
     def ghost(elapsed):
         return max(0, min(n_tok, int((elapsed - ref_ttft) * ref_tps)))
@@ -251,43 +301,51 @@ def build(d, lang):
         tick += 0.25
         t = t0 + tick
         bars(n_tok, ghost(tick), final_tps)
-    t += 3.0
+    t += 2.0
 
     # --- 4. the bench ----------------------------------------------------
     clear()
+    mark("s4")
     line(f"{DIM}{s['s4']}{R}", 0.3)
-    line(f"  {DIM}{s['bench_of']} {banc['date']} · {d['moteur']} {banc['version']} · {banc['config']}{R}", 1.0)
+    para(f"{s['bench_of']} {banc['date']} · {d['moteur']} {banc['version']} · {banc['config']}", DIM, 1.0)
     line()
-    mib = "MiB" if lang == "en" else "Mio"
     kv(s["write"], f"{BOLD}{num(banc['decode_jps'], lang)}{R}{FG} {s['tps']}")
     kv(s["read"], f"{num(banc['prefill_jps'], lang)} {s['tps']}")
     kv(s["first"], f"{num(banc['ttft_court_s'], lang, 2)} s")
     kv(s["peak"], f"{num(banc['vram_pic_total_mio'], lang)} {mib}", 1.2)
     line()
     ql = banc["qualite"]
-    line(f"  {DIM}{s['quality']:<16}{R}{FG}{s['q_base']} {GREEN}{ql['base']}{R}{FG}   "
-         f"{s['q_tools']} {GREEN}{ql['outils-ha']}{R}{FG}   {s['q_qc']} {GREEN}{ql['quebecois']}{R}", 3.0)
+    if narrow:
+        line(f"  {DIM}{s['quality']}{R}", 0.3)
+        kv("  " + s["q_base"], f"{GREEN}{ql['base']}", 0.3)
+        kv("  " + s["q_tools"], f"{GREEN}{ql['outils-ha']}", 0.3)
+        kv("  " + s["q_qc"], f"{GREEN}{ql['quebecois']}", 2.0)
+    else:
+        line(f"  {DIM}{s['quality']:<{kw}}{R}{FG}{s['q_base']} {GREEN}{ql['base']}{R}{FG}   "
+             f"{s['q_tools']} {GREEN}{ql['outils-ha']}{R}{FG}   {s['q_qc']} {GREEN}{ql['quebecois']}{R}", 2.0)
     line()
 
     # --- 5. verdict ------------------------------------------------------
+    mark("s5")
     line(f"{DIM}{s['s5']}{R}", 1.0)
     line(f"  {FG}{s['three']:<24}{R}{GREEN}{BOLD}{s['yes']}{R}", 0.9)
-    line(f"  {FG}{s['one']:<24}{R}{SPIN}{BOLD}{s['no']}{R}  "
-         f"{DIM}{s['why_no'].format(num(banc['vram_pic_total_mio'], lang))}{R}", 1.4)
-    ratio = num(banc["decode_jps"] / ref_tps, lang)
-    line(f"  {FG}{s['versus'].format(ratio, d['reference_nom'])}{R}", 1.6)
+    line(f"  {FG}{s['one']:<24}{R}{SPIN}{BOLD}{s['no']}{R}", 0.4)
+    para(s["why_no"].format(num(banc["vram_pic_total_mio"], lang)), DIM, 1.4, indent=4)
     line()
-    line(f"  {DIM}{s['more']}{R}", 4.0)
+    ratio = num(banc["decode_jps"] / ref_tps, lang)
+    para(s["versus"].format(ratio, d["reference_nom"]), FG, 1.6)
+    line()
+    line(f"  {DIM}{s['more']}{R}", 2.0)
 
-    header = {"version": 2, "width": COLS, "height": ROWS,
+    header = {"version": 2, "width": cols, "height": rows,
               "title": f"Essai : {d['modele']}" if lang == "fr" else f"Test: {d['modele']}",
               "env": {"TERM": "xterm-256color", "SHELL": "/bin/zsh"}}
-    path = f"public/casts/essai-{d['id']}{'' if lang == 'fr' else '-en'}.cast"
+    path = f"public/casts/essai-{d['id']}{'' if lang == 'fr' else '-en'}{P['suffix']}.cast"
     with open(path, "w", encoding="utf-8") as f:
         f.write(json.dumps(header, ensure_ascii=False) + "\n")
         for e in ev:
             f.write(json.dumps(e, ensure_ascii=False) + "\n")
-    print(f"{path}: {len(ev)} events, {t:.0f} s")
+    print(f"{path}: {cols}x{rows}, {len(ev)} events, {t:.0f} s")
 
 
 if __name__ == "__main__":
@@ -295,4 +353,5 @@ if __name__ == "__main__":
         sys.exit(__doc__)
     data = json.load(open(sys.argv[1], encoding="utf-8"))
     for lang in ("fr", "en"):
-        build(data, lang)
+        for profile in (WIDE, NARROW):
+            build(data, lang, profile)

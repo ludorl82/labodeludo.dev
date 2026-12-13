@@ -14,6 +14,10 @@ The first recording of a new type, "measurement": a bench test shown rather
 than told. A single generator (`scripts/mkcast-essai.py`) builds it from a
 measurements file; the same file gives the same recording, byte for byte.
 
+The recording comes in two widths, 80 and 44 columns: on a phone the page
+takes the narrow one, so the text stays readable. The buttons under the
+player lead to the five scenes.
+
 ## What was measured
 
 | | |

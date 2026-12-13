@@ -15,6 +15,10 @@ montré plutôt que raconté. Un générateur unique
 (`scripts/mkcast-essai.py`) le produit à partir d'un fichier de mesures ; le
 même fichier redonne le même enregistrement, octet pour octet.
 
+L'enregistrement existe en deux largeurs, 80 et 44 colonnes : sur un
+téléphone, la page prend la version étroite, pour que le texte reste lisible.
+Les boutons sous le lecteur mènent aux cinq scènes.
+
 ## Ce qui a été mesuré
 
 | | |

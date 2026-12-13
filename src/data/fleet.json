@@ -52,6 +52,7 @@
       "class": "cloud-vm",
       "iacDeclared": true,
       "location": "off-site",
+      "model": "Amazon EC2 t3a.medium",
       "name": "aws",
       "network": "aws",
       "role": "unique nœud control-plane/etcd du cluster k3s"
@@ -227,7 +228,7 @@
       "model": "Raspberry Pi 5",
       "name": "worker2",
       "network": "vlan10",
-      "power": "ups-01",
+      "power": "ups-02",
       "rackOrder": 4,
       "role": "agent k3s, bastion, registre de conteneurs privé",
       "spec": "arm64, NVMe"
@@ -502,7 +503,7 @@
     }
   ],
   "fleetVersion": 1,
-  "generated": "2026-12-09T19:57:35Z",
+  "generated": "2026-12-13T03:00:43Z",
   "racks": {
     "rolling-rack": {
       "kind": "sur roulettes, 2 montants",

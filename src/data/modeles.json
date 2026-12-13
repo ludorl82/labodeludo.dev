@@ -1,0 +1,14 @@
+{
+  "_doc": "Les modèles qui rédigent ou relisent les articles (champ `modele` et `modeleRelecture` du frontmatter, src/content.config.ts). lieu = nuage | local ; ou = l'hôte du labo pour un modèle local. « inconnu » = le modèle n'a pas été noté à l'époque (articles importés de WordPress, commits sans signature) : on ne le devine pas.",
+  "claude-opus-4-8": { "nom": "Claude Opus 4.8", "lieu": "nuage" },
+  "claude-opus-5": { "nom": "Claude Opus 5", "lieu": "nuage" },
+  "claude-opus-5-5": { "nom": "Claude Opus 5.5", "lieu": "nuage" },
+  "claude-sonnet-5": { "nom": "Claude Sonnet 5", "lieu": "nuage" },
+  "claude-sonnet-5-5": { "nom": "Claude Sonnet 5.5", "lieu": "nuage" },
+  "claude-haiku-5-5": { "nom": "Claude Haiku 5.5", "lieu": "nuage" },
+  "claude-fable-5": { "nom": "Claude Fable 5", "lieu": "nuage" },
+  "claude-fable-5-1": { "nom": "Claude Fable 5.1", "lieu": "nuage" },
+  "claude-fable-5-2": { "nom": "Claude Fable 5.2", "lieu": "nuage" },
+  "qwen4-35b-a3b": { "nom": "Qwen4-35B-A3B", "lieu": "local", "ou": "bob" },
+  "inconnu": { "nom": "", "lieu": "" }
+}

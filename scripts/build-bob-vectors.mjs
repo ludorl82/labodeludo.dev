@@ -16,14 +16,14 @@
  *     a new article while being unable to say a word about its content, so he
  *     looks like he knows it.
  *   - The committed copy is the fallback. With `--soft` (how the build calls
- *     it) an unreachable Ollama is a loud warning and the previous artifact
+ *     it) an unreachable embedding server is a loud warning and the previous artifact
  *     ships unchanged, rather than a failed deploy.
  *
  * An earlier version of this comment argued the opposite — that embedding in
  * the build would couple a public deploy to the homelab. That was wrong on the
  * facts: the workflows run on `runs-on: [self-hosted, k3s]`, so the build
  * already happens INSIDE the lab and there is no runner at all when the cluster
- * is down. The only new dependency is Ollama specifically, and `--soft` covers
+ * is down. The only new dependency is the embedding server, and `--soft` covers
  * it.
  *
  * It is INCREMENTAL: chunks are keyed by a hash of their text, and unchanged
@@ -31,7 +31,7 @@
  * and nothing else. When nothing changed it does not rewrite the file at all,
  * so a build never produces a spurious diff.
  *
- * Usage:  node scripts/build-bob-vectors.mjs [--soft] [--host http://…:11434]
+ * Usage:  node scripts/build-bob-vectors.mjs [--soft] [--host https://…]
  */
 import { createHash } from "node:crypto";
 import { readFile, readdir, writeFile } from "node:fs/promises";
@@ -39,23 +39,26 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 
 /**
- * The embedding model runs in the GPU host's own Ollama, beside the chat model,
- * and the build reaches it over the LAN. Both the site's workflows (on the
- * in-cluster runner) and a laptop on the LAN resolve this name; from anywhere
- * else, pass `--host`.
+ * The embedding model (bge-m3) runs on vega's RTX 3050, served by llama.cpp in
+ * the cluster (k3s-iac bge-m3/), and the build reaches it over the LAN at
+ * embed.tptpt.in. Both the site's workflows (on the in-cluster runner) and a
+ * laptop on the LAN resolve this name; from anywhere else, pass `--host`.
  *
- * It lived in a cluster pod from 2026-09-12 to 2026-09-15, on a GPU card
- * reserved for Kubernetes — a reservation with a real consumer rather than a
- * promise. That ended when the cluster got its own GPU node (worker5), which
- * made the card here a second reservation of the same capacity. bge-m3 did not
- * follow: game mode shuts worker5 down, and the site embeds the visitor's
- * QUESTION on every request, so serving it from there would have taken
- * semantic search down for the length of a game — silently, since the health
- * endpoint does not test retrieval.
+ * It sat in bob's Ollama, beside the chat model, from 2026-09-15 to the move
+ * to vega (2026-12): qwen4 at 256k context takes bob's three cards whole. The
+ * GGUF is byte for byte the one Ollama served (sha256 daec91ff…) and the
+ * vectors measured identical (cosine >= 0.99997), so the committed index stays
+ * valid. The API is now OpenAI's (/v1/embeddings), which Ollama also speaks.
+ *
+ * Before that it lived in a cluster pod from 2026-09-12 to 2026-09-15, on a
+ * card reserved for Kubernetes on worker5; game mode shut that node down, and
+ * the site embeds the visitor's QUESTION on every request, so semantic search
+ * went down for the length of a game — silently, since the health endpoint
+ * does not test retrieval. vega has no game mode.
  */
 const HOST = process.argv.includes("--host")
   ? process.argv[process.argv.indexOf("--host") + 1]
-  : "http://bob.tptpt.in:11434";
+  : "https://embed.tptpt.in";
 const MODEL = "bge-m3";
 const OUT = "public/bob-vectors.json";
 /** Build mode: a failure here must not take the deploy down with it. */
@@ -165,15 +168,23 @@ function quantise(vec) {
 }
 
 async function embed(texts) {
-  const res = await fetch(`${HOST}/api/embed`, {
+  const res = await fetch(`${HOST}/v1/embeddings`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ model: MODEL, input: texts }),
   });
   if (!res.ok) throw new Error(`embed ${res.status}: ${(await res.text()).slice(0, 200)}`);
   const body = await res.json();
-  if (!body.embeddings?.length) throw new Error("embed returned no vectors");
-  return body.embeddings;
+  // OpenAI shape: data[] carries its own index; order by it rather than trust
+  // the array order.
+  const vectors = (body.data ?? [])
+    .slice()
+    .sort((a, b) => a.index - b.index)
+    .map((d) => d.embedding);
+  if (vectors.length !== texts.length) {
+    throw new Error(`embed returned ${vectors.length} vectors for ${texts.length} texts`);
+  }
+  return vectors;
 }
 
 const previous = existsSync(OUT)
@@ -231,7 +242,7 @@ try {
   console.warn(`\n!! bob-vectors : impossible de vectoriser (${e.message}).`);
   console.warn(`!! L'INDEX SÉMANTIQUE RESTE CELUI DU DÉPÔT — Bob pourra lier les`);
   console.warn(`!! nouveaux articles sans pouvoir en parler. Relancer \`npm run embed\``);
-  console.warn(`!! une fois Ollama joignable, puis commiter ${OUT}.`);
+  console.warn(`!! une fois bge-m3 joignable (embed.tptpt.in), puis commiter ${OUT}.`);
   process.exit(0);
 }
 

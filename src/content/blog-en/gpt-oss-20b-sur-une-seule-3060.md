@@ -4,6 +4,7 @@ pubDate: 2026-11-11
 description: "The lab's test bench measured gpt-oss-20b on a single 12 GB RTX 3060: about 101 tokens per second under llama.cpp, with 7/7 on the base suite, 4/4 on Home Assistant tools and 6/8 on Quebec French. The same model under Ollama only fit 90% on the card and fell to 42.8 tokens per second. The numbers of two nights, what they prove, what they do not, and a confession about my first reading of the table."
 tags: ["Labo", "IA", "bob"]
 ia: "redigee"
+modele: "claude-sonnet-5-5"
 court: "oss-en"
 ---
 

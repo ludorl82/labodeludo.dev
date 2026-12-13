@@ -4,6 +4,7 @@ pubDate: 2026-07-17
 description: "Cette semaine : on a essayé de renommer un serveur, on a tout défait, un nouveau serveur est arrivé sous un nom qui a bien plus de classe, pis un vieux script qui traînait a failli planter en silence le dimanche suivant."
 tags: ["Cloud", "DevOps", "bob"]
 ia: "redigee"
+modele: "inconnu"
 ---
 
 > **Résumé technique** _([généré par IA](/politique-de-confidentialite/#les-outils-dintelligence-artificielle-du-labo))_

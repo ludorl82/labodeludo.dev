@@ -1,22 +1,22 @@
 {
   "curated": [
-    "Comment tes postes de jeu et ton cluster se partagent les cartes graphiques ?",
     "Qu'est-ce qui arrive au cluster quand tu commences une partie ?",
-    "Why did the cheapest model score like the biggest one?",
+    "Pourquoi tu as séparé le bastion de la console ?",
     "How does Bob pick which parts of your articles to quote?",
     "What broke on a Thursday night with MongoDB?",
-    "Why is renumbering a k3s cluster harder than it looks?"
+    "Why is renumbering a k3s cluster harder than it looks?",
+    "How do your diagrams redraw themselves every night?"
   ],
-  "generated": "2026-12-13T02:50:02Z",
+  "generated": "2026-12-13T09:34:13Z",
   "openers": [
     "Sur quelle carte graphique tourne Frigate ?",
     "Tu roules sur quel modèle?",
-    "Comment tes postes de jeu et ton cluster se partagent les cartes graphiques ?",
     "Qu'est-ce qui arrive au cluster quand tu commences une partie ?",
-    "Why did the cheapest model score like the biggest one?",
+    "Pourquoi tu as séparé le bastion de la console ?",
     "How does Bob pick which parts of your articles to quote?",
     "What broke on a Thursday night with MongoDB?",
-    "Why is renumbering a k3s cluster harder than it looks?"
+    "Why is renumbering a k3s cluster harder than it looks?",
+    "How do your diagrams redraw themselves every night?"
   ],
   "written": []
 }

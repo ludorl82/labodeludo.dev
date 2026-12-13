@@ -36,9 +36,9 @@
       "to": "dns:labodeludo-dev.pages.dev"
     },
     {
-      "from": "access:n8n",
+      "from": "access:mots_eveil",
       "kind": "protects",
-      "to": "dns:n8n.pub.example.com"
+      "to": "dns:eveil.pub.example.com"
     },
     {
       "from": "access:pfsense_router",
@@ -61,6 +61,36 @@
       "to": "cluster:k3s"
     },
     {
+      "from": "app:articles-mcp",
+      "kind": "part-of",
+      "to": "cluster:k3s"
+    },
+    {
+      "from": "app:automatron-cert",
+      "kind": "part-of",
+      "to": "cluster:k3s"
+    },
+    {
+      "from": "app:banc-modeles",
+      "kind": "uses",
+      "to": "bucket:banc-modeles-example-com"
+    },
+    {
+      "from": "app:banc-modeles",
+      "kind": "uses",
+      "to": "bucket:labodeludo.dev"
+    },
+    {
+      "from": "app:banc-modeles",
+      "kind": "part-of",
+      "to": "cluster:k3s"
+    },
+    {
+      "from": "app:bge-m3",
+      "kind": "part-of",
+      "to": "cluster:k3s"
+    },
+    {
       "from": "app:cert-manager",
       "kind": "part-of",
       "to": "cluster:k3s"
@@ -78,6 +108,11 @@
     {
       "from": "app:cronicle",
       "kind": "uses",
+      "to": "bucket:banc-modeles-example-com"
+    },
+    {
+      "from": "app:cronicle",
+      "kind": "uses",
       "to": "bucket:cronicle-data-example-com"
     },
     {
@@ -87,6 +122,11 @@
     },
     {
       "from": "app:frigate",
+      "kind": "part-of",
+      "to": "cluster:k3s"
+    },
+    {
+      "from": "app:hockey-mcp",
       "kind": "part-of",
       "to": "cluster:k3s"
     },
@@ -116,6 +156,11 @@
       "to": "cluster:k3s"
     },
     {
+      "from": "app:labo-mcp",
+      "kind": "part-of",
+      "to": "cluster:k3s"
+    },
+    {
       "from": "app:labodeludo",
       "kind": "part-of",
       "to": "cluster:k3s"
@@ -141,17 +186,17 @@
       "to": "external:nas"
     },
     {
-      "from": "app:n8n",
-      "kind": "uses",
-      "to": "bucket:homelab-backups-example-com"
-    },
-    {
-      "from": "app:n8n",
+      "from": "app:meteo-mcp",
       "kind": "part-of",
       "to": "cluster:k3s"
     },
     {
-      "from": "app:n8n",
+      "from": "app:mots-eveil",
+      "kind": "part-of",
+      "to": "cluster:k3s"
+    },
+    {
+      "from": "app:mots-eveil",
       "kind": "uses",
       "to": "external:nas"
     },
@@ -186,7 +231,12 @@
       "to": "external:nas"
     },
     {
-      "from": "app:qwen-readonly",
+      "from": "app:radar",
+      "kind": "part-of",
+      "to": "cluster:k3s"
+    },
+    {
+      "from": "app:radar-chart",
       "kind": "part-of",
       "to": "cluster:k3s"
     },
@@ -197,6 +247,11 @@
     },
     {
       "from": "app:traefik",
+      "kind": "part-of",
+      "to": "cluster:k3s"
+    },
+    {
+      "from": "app:transport-mcp",
       "kind": "part-of",
       "to": "cluster:k3s"
     },
@@ -214,6 +269,31 @@
       "from": "app:unifi",
       "kind": "uses",
       "to": "external:nas"
+    },
+    {
+      "from": "app:visites-outils",
+      "kind": "part-of",
+      "to": "cluster:k3s"
+    },
+    {
+      "from": "dns:articles.labodeludo.dev",
+      "kind": "routes-to",
+      "to": "app:articles-mcp"
+    },
+    {
+      "from": "dns:articles.labodeludo.dev",
+      "kind": "routes-to",
+      "to": "tunnel:k3s"
+    },
+    {
+      "from": "dns:articles.pub.example.com",
+      "kind": "routes-to",
+      "to": "app:articles-mcp"
+    },
+    {
+      "from": "dns:articles.pub.example.com",
+      "kind": "routes-to",
+      "to": "tunnel:k3s"
     },
     {
       "from": "dns:automatron.family.example",
@@ -236,6 +316,16 @@
       "to": "tunnel:k3s"
     },
     {
+      "from": "dns:eveil.pub.example.com",
+      "kind": "routes-to",
+      "to": "app:traefik"
+    },
+    {
+      "from": "dns:eveil.pub.example.com",
+      "kind": "routes-to",
+      "to": "tunnel:k3s"
+    },
+    {
       "from": "dns:frigate.pub.example.com",
       "kind": "routes-to",
       "to": "app:traefik"
@@ -252,6 +342,16 @@
     },
     {
       "from": "dns:grafana.pub.example.com",
+      "kind": "routes-to",
+      "to": "tunnel:k3s"
+    },
+    {
+      "from": "dns:hockey.pub.example.com",
+      "kind": "routes-to",
+      "to": "app:hockey-mcp"
+    },
+    {
+      "from": "dns:hockey.pub.example.com",
       "kind": "routes-to",
       "to": "tunnel:k3s"
     },
@@ -266,17 +366,27 @@
       "to": "tunnel:k3s"
     },
     {
+      "from": "dns:labo.pub.example.com",
+      "kind": "routes-to",
+      "to": "app:labo-mcp"
+    },
+    {
+      "from": "dns:labo.pub.example.com",
+      "kind": "routes-to",
+      "to": "tunnel:k3s"
+    },
+    {
       "from": "dns:labodeludo.dev",
       "kind": "routes-to",
       "to": "bucket:labodeludo.dev"
     },
     {
-      "from": "dns:n8n.pub.example.com",
+      "from": "dns:meteo.pub.example.com",
       "kind": "routes-to",
-      "to": "app:traefik"
+      "to": "app:meteo-mcp"
     },
     {
-      "from": "dns:n8n.pub.example.com",
+      "from": "dns:meteo.pub.example.com",
       "kind": "routes-to",
       "to": "tunnel:k3s"
     },
@@ -321,6 +431,16 @@
       "to": "tunnel:k3s"
     },
     {
+      "from": "dns:transport.pub.example.com",
+      "kind": "routes-to",
+      "to": "app:transport-mcp"
+    },
+    {
+      "from": "dns:transport.pub.example.com",
+      "kind": "routes-to",
+      "to": "tunnel:k3s"
+    },
+    {
       "from": "dns:unifi.pub.example.com",
       "kind": "routes-to",
       "to": "app:unifi"
@@ -359,6 +479,11 @@
       "from": "host:stella",
       "kind": "member-of",
       "to": "cluster:k3s"
+    },
+    {
+      "from": "host:stella",
+      "kind": "uses",
+      "to": "external:nas"
     },
     {
       "from": "host:vega",
@@ -409,6 +534,11 @@
       "from": "route:argocd/argocd-tls",
       "kind": "part-of",
       "to": "app:argocd"
+    },
+    {
+      "from": "route:bge-m3/bge-m3",
+      "kind": "part-of",
+      "to": "app:bge-m3"
     },
     {
       "from": "route:cronicle/cronicle",
@@ -506,24 +636,19 @@
       "to": "app:logging"
     },
     {
-      "from": "route:n8n/n8n",
+      "from": "route:mots-eveil/captation",
       "kind": "part-of",
-      "to": "app:n8n"
+      "to": "app:mots-eveil"
     },
     {
-      "from": "route:n8n/n8n",
+      "from": "route:mots-eveil/captation",
       "kind": "serves",
-      "to": "dns:n8n.pub.example.com"
+      "to": "dns:eveil.pub.example.com"
     },
     {
-      "from": "route:n8n/n8n-secure",
+      "from": "route:mots-eveil/captation-depot",
       "kind": "part-of",
-      "to": "app:n8n"
-    },
-    {
-      "from": "route:n8n/n8n-secure",
-      "kind": "serves",
-      "to": "dns:n8n.pub.example.com"
+      "to": "app:mots-eveil"
     },
     {
       "from": "route:ntfy/ntfy",
@@ -586,6 +711,26 @@
       "to": "app:access-audit"
     },
     {
+      "from": "workload:automatron-cert/automatron-cert",
+      "kind": "part-of",
+      "to": "app:automatron-cert"
+    },
+    {
+      "from": "workload:banc-modeles/banc-veille",
+      "kind": "part-of",
+      "to": "app:banc-modeles"
+    },
+    {
+      "from": "workload:bge-m3/bge-m3",
+      "kind": "part-of",
+      "to": "app:bge-m3"
+    },
+    {
+      "from": "workload:bge-m3/bge-m3",
+      "kind": "pinned-to",
+      "to": "host:vega"
+    },
+    {
       "from": "workload:cloudflared/cloudflared",
       "kind": "part-of",
       "to": "app:cloudflared"
@@ -611,9 +756,14 @@
       "to": "app:frigate"
     },
     {
-      "from": "workload:frigate/frigate",
-      "kind": "pinned-to",
-      "to": "host:luna"
+      "from": "workload:frigate/lowres-watchdog",
+      "kind": "part-of",
+      "to": "app:frigate"
+    },
+    {
+      "from": "workload:frigate/recording-watchdog",
+      "kind": "part-of",
+      "to": "app:frigate"
     },
     {
       "from": "workload:iac-gate/iac-gate",
@@ -681,14 +831,29 @@
       "to": "app:logging"
     },
     {
-      "from": "workload:n8n/n8n",
+      "from": "workload:mots-eveil/captation",
       "kind": "part-of",
-      "to": "app:n8n"
+      "to": "app:mots-eveil"
     },
     {
-      "from": "workload:n8n/n8n-backup",
+      "from": "workload:mots-eveil/mots-eveil-entrainer",
       "kind": "part-of",
-      "to": "app:n8n"
+      "to": "app:mots-eveil"
+    },
+    {
+      "from": "workload:mots-eveil/mots-eveil-entrainer",
+      "kind": "pinned-to",
+      "to": "host:bob"
+    },
+    {
+      "from": "workload:mots-eveil/repas",
+      "kind": "part-of",
+      "to": "app:mots-eveil"
+    },
+    {
+      "from": "workload:mots-eveil/repas",
+      "kind": "pinned-to",
+      "to": "host:bob"
     },
     {
       "from": "workload:ntfy/ntfy",
@@ -721,17 +886,17 @@
       "to": "app:unifi"
     },
     {
-      "from": "workload:unifi/unifi",
-      "kind": "pinned-to",
-      "to": "host:bob"
-    },
-    {
       "from": "workload:unifi/unifi-mongo-backup",
       "kind": "part-of",
       "to": "app:unifi"
+    },
+    {
+      "from": "workload:visites-outils/visites-outils",
+      "kind": "part-of",
+      "to": "app:visites-outils"
     }
   ],
-  "generated": "2026-12-11T11:02:47+00:00",
+  "generated": "2026-12-13T02:49:33+00:00",
   "nodes": [
     {
       "id": "access:cronicle",
@@ -811,12 +976,12 @@
       "source": "live/access-apps.tf"
     },
     {
-      "id": "access:n8n",
+      "id": "access:mots_eveil",
       "kind": "access",
-      "label": "n8n",
+      "label": "Mots d'\u00e9veil",
       "layer": "edge",
       "meta": {
-        "domain": "n8n.pub.example.com"
+        "domain": "eveil.pub.example.com"
       },
       "repo": "cloudflare-iac-public",
       "source": "live/access-apps.tf"
@@ -868,6 +1033,58 @@
       "source": "argocd/apps/argocd.yaml"
     },
     {
+      "id": "app:articles-mcp",
+      "kind": "app",
+      "label": "articles-mcp",
+      "layer": "cluster",
+      "meta": {
+        "namespace": "articles-mcp",
+        "path": "articles-mcp"
+      },
+      "repo": "k3s-iac-public",
+      "source": "argocd/apps/articles-mcp.yaml"
+    },
+    {
+      "id": "app:automatron-cert",
+      "kind": "app",
+      "label": "automatron-cert",
+      "layer": "cluster",
+      "meta": {
+        "namespace": "automatron-cert",
+        "path": "automatron-cert"
+      },
+      "repo": "k3s-iac-public",
+      "source": "argocd/apps/automatron-cert.yaml"
+    },
+    {
+      "id": "app:banc-modeles",
+      "kind": "app",
+      "label": "banc-modeles",
+      "layer": "cluster",
+      "meta": {
+        "namespace": "banc-modeles",
+        "path": "banc-modeles",
+        "s3Refs": [
+          "banc-modeles-example-com",
+          "labodeludo.dev"
+        ]
+      },
+      "repo": "k3s-iac-public",
+      "source": "argocd/apps/banc-modeles.yaml"
+    },
+    {
+      "id": "app:bge-m3",
+      "kind": "app",
+      "label": "bge-m3",
+      "layer": "cluster",
+      "meta": {
+        "namespace": "bge-m3",
+        "path": "bge-m3"
+      },
+      "repo": "k3s-iac-public",
+      "source": "argocd/apps/bge-m3.yaml"
+    },
+    {
       "id": "app:cert-manager",
       "kind": "app",
       "label": "cert-manager",
@@ -912,6 +1129,7 @@
         "namespace": "cronicle",
         "path": "cronicle",
         "s3Refs": [
+          "banc-modeles-example-com",
           "cronicle-data-example-com"
         ]
       },
@@ -929,6 +1147,18 @@
       },
       "repo": "k3s-iac-public",
       "source": "argocd/apps/frigate.yaml"
+    },
+    {
+      "id": "app:hockey-mcp",
+      "kind": "app",
+      "label": "hockey-mcp",
+      "layer": "cluster",
+      "meta": {
+        "namespace": "hockey-mcp",
+        "path": "hockey-mcp"
+      },
+      "repo": "k3s-iac-public",
+      "source": "argocd/apps/hockey-mcp.yaml"
     },
     {
       "id": "app:iac-gate",
@@ -971,6 +1201,18 @@
       "source": "argocd/apps/kuma.yaml"
     },
     {
+      "id": "app:labo-mcp",
+      "kind": "app",
+      "label": "labo-mcp",
+      "layer": "cluster",
+      "meta": {
+        "namespace": "labo-mcp",
+        "path": "labo-mcp"
+      },
+      "repo": "k3s-iac-public",
+      "source": "argocd/apps/labo-mcp.yaml"
+    },
+    {
       "id": "app:labodeludo",
       "kind": "app",
       "label": "labodeludo",
@@ -999,19 +1241,28 @@
       "source": "argocd/apps/logging.yaml"
     },
     {
-      "id": "app:n8n",
+      "id": "app:meteo-mcp",
       "kind": "app",
-      "label": "n8n",
+      "label": "meteo-mcp",
       "layer": "cluster",
       "meta": {
-        "namespace": "n8n",
-        "path": "n8n",
-        "s3Refs": [
-          "homelab-backups-example-com"
-        ]
+        "namespace": "meteo-mcp",
+        "path": "meteo-mcp"
       },
       "repo": "k3s-iac-public",
-      "source": "argocd/apps/n8n.yaml"
+      "source": "argocd/apps/meteo-mcp.yaml"
+    },
+    {
+      "id": "app:mots-eveil",
+      "kind": "app",
+      "label": "mots-eveil",
+      "layer": "cluster",
+      "meta": {
+        "namespace": "mots-eveil",
+        "path": "mots-eveil"
+      },
+      "repo": "k3s-iac-public",
+      "source": "argocd/apps/mots-eveil.yaml"
     },
     {
       "id": "app:ntfy",
@@ -1056,16 +1307,28 @@
       "source": "argocd/apps/plex.yaml"
     },
     {
-      "id": "app:qwen-readonly",
+      "id": "app:radar",
       "kind": "app",
-      "label": "qwen-readonly",
+      "label": "radar",
       "layer": "cluster",
       "meta": {
-        "namespace": "qwen-readonly",
-        "path": "qwen-readonly"
+        "namespace": "radar",
+        "path": "radar"
       },
       "repo": "k3s-iac-public",
-      "source": "argocd/apps/qwen-readonly.yaml"
+      "source": "argocd/apps/radar.yaml"
+    },
+    {
+      "id": "app:radar-chart",
+      "kind": "app",
+      "label": "radar-chart",
+      "layer": "cluster",
+      "meta": {
+        "chart": "radar@1.17.0",
+        "namespace": "radar"
+      },
+      "repo": "k3s-iac-public",
+      "source": "argocd/apps/radar-chart.yaml"
     },
     {
       "id": "app:tls",
@@ -1092,6 +1355,18 @@
       "source": "argocd/apps/traefik.yaml"
     },
     {
+      "id": "app:transport-mcp",
+      "kind": "app",
+      "label": "transport-mcp",
+      "layer": "cluster",
+      "meta": {
+        "namespace": "transport-mcp",
+        "path": "transport-mcp"
+      },
+      "repo": "k3s-iac-public",
+      "source": "argocd/apps/transport-mcp.yaml"
+    },
+    {
       "id": "app:unifi",
       "kind": "app",
       "label": "unifi",
@@ -1107,9 +1382,30 @@
       "source": "argocd/apps/unifi.yaml"
     },
     {
+      "id": "app:visites-outils",
+      "kind": "app",
+      "label": "visites-outils",
+      "layer": "cluster",
+      "meta": {
+        "namespace": "visites-outils",
+        "path": "visites-outils"
+      },
+      "repo": "k3s-iac-public",
+      "source": "argocd/apps/visites-outils.yaml"
+    },
+    {
       "id": "bucket:backups-portecles-example-com",
       "kind": "bucket",
       "label": "backups-portecles-example-com",
+      "layer": "cloud",
+      "meta": {},
+      "repo": "aws-iac-public",
+      "source": "live/s3.tf"
+    },
+    {
+      "id": "bucket:banc-modeles-example-com",
+      "kind": "bucket",
+      "label": "banc-modeles-example-com",
       "layer": "cloud",
       "meta": {},
       "repo": "aws-iac-public",
@@ -1206,6 +1502,28 @@
       "source": "argocd/README.md"
     },
     {
+      "id": "dns:articles.labodeludo.dev",
+      "kind": "dns",
+      "label": "articles.labodeludo.dev",
+      "layer": "edge",
+      "meta": {
+        "origin": "http://articles-mcp.articles-mcp.svc.cluster.local:80"
+      },
+      "repo": "cloudflare-iac-public",
+      "source": "live/tunnels.tf"
+    },
+    {
+      "id": "dns:articles.pub.example.com",
+      "kind": "dns",
+      "label": "articles.pub.example.com",
+      "layer": "edge",
+      "meta": {
+        "origin": "http://articles-mcp.articles-mcp.svc.cluster.local:80"
+      },
+      "repo": "cloudflare-iac-public",
+      "source": "live/tunnels.tf"
+    },
+    {
       "id": "dns:automatron.family.example",
       "kind": "dns",
       "label": "automatron.family.example",
@@ -1237,6 +1555,17 @@
       "source": "live/access-apps.tf"
     },
     {
+      "id": "dns:eveil.pub.example.com",
+      "kind": "dns",
+      "label": "eveil.pub.example.com",
+      "layer": "edge",
+      "meta": {
+        "origin": "https://traefik.kube-system.svc.cluster.local:443"
+      },
+      "repo": "cloudflare-iac-public",
+      "source": "live/tunnels.tf"
+    },
+    {
       "id": "dns:frigate.pub.example.com",
       "kind": "dns",
       "label": "frigate.pub.example.com",
@@ -1259,12 +1588,34 @@
       "source": "live/tunnels.tf"
     },
     {
+      "id": "dns:hockey.pub.example.com",
+      "kind": "dns",
+      "label": "hockey.pub.example.com",
+      "layer": "edge",
+      "meta": {
+        "origin": "http://hockey-mcp.hockey-mcp.svc.cluster.local:80"
+      },
+      "repo": "cloudflare-iac-public",
+      "source": "live/tunnels.tf"
+    },
+    {
       "id": "dns:kuma.pub.example.com",
       "kind": "dns",
       "label": "kuma.pub.example.com",
       "layer": "edge",
       "meta": {
         "origin": "http://uptime-kuma.kuma.svc.cluster.local:80"
+      },
+      "repo": "cloudflare-iac-public",
+      "source": "live/tunnels.tf"
+    },
+    {
+      "id": "dns:labo.pub.example.com",
+      "kind": "dns",
+      "label": "labo.pub.example.com",
+      "layer": "edge",
+      "meta": {
+        "origin": "http://labo-mcp.labo-mcp.svc.cluster.local:80"
       },
       "repo": "cloudflare-iac-public",
       "source": "live/tunnels.tf"
@@ -1290,12 +1641,12 @@
       "source": "live/dns-labodeludo-dev.tf"
     },
     {
-      "id": "dns:n8n.pub.example.com",
+      "id": "dns:meteo.pub.example.com",
       "kind": "dns",
-      "label": "n8n.pub.example.com",
+      "label": "meteo.pub.example.com",
       "layer": "edge",
       "meta": {
-        "origin": "https://traefik.kube-system.svc.cluster.local:443"
+        "origin": "http://meteo-mcp.meteo-mcp.svc.cluster.local:80"
       },
       "repo": "cloudflare-iac-public",
       "source": "live/tunnels.tf"
@@ -1340,6 +1691,17 @@
       "layer": "edge",
       "meta": {
         "origin": "https://192.0.2.254:443"
+      },
+      "repo": "cloudflare-iac-public",
+      "source": "live/tunnels.tf"
+    },
+    {
+      "id": "dns:transport.pub.example.com",
+      "kind": "dns",
+      "label": "transport.pub.example.com",
+      "layer": "edge",
+      "meta": {
+        "origin": "http://transport-mcp.transport-mcp.svc.cluster.local:80"
       },
       "repo": "cloudflare-iac-public",
       "source": "live/tunnels.tf"
@@ -1481,10 +1843,13 @@
         "class": "server",
         "k3sRole": "agent",
         "modules": [
+          "bob-livekit-host",
           "caps-ctrl",
           "dual-homed-routing",
+          "frigate-host",
           "k3s-agent",
           "kiosk",
+          "mots-eveil-repas-host",
           "nvidia-driver",
           "private-ca",
           "rack-wake",
@@ -1529,7 +1894,6 @@
         "modules": [
           "caps-ctrl",
           "kiosk",
-          "kiosk-capture",
           "private-ca"
         ],
         "networks": [
@@ -1549,6 +1913,7 @@
         "class": "server",
         "k3sRole": "agent",
         "modules": [
+          "bob-livekit-host",
           "caps-ctrl",
           "drift-check",
           "dual-homed-routing",
@@ -1569,6 +1934,47 @@
       "source": "hosts/luna/configuration.nix"
     },
     {
+      "id": "host:nova",
+      "kind": "host",
+      "label": "nova",
+      "layer": "hardware",
+      "meta": {
+        "arch": "aarch64-linux",
+        "class": "sbc",
+        "modules": [
+          "journal-loki",
+          "private-ca",
+          "wifi-veille"
+        ],
+        "networks": [
+          "vlan10",
+          "vlan50"
+        ]
+      },
+      "repo": "nixos-iac-public",
+      "source": "hosts/nova/configuration.nix"
+    },
+    {
+      "id": "host:robin",
+      "kind": "host",
+      "label": "robin",
+      "layer": "hardware",
+      "meta": {
+        "arch": "x86_64-linux",
+        "class": "server",
+        "modules": [
+          "asterisk-bob",
+          "private-ca",
+          "robin-log-shipping",
+          "vm-guest",
+          "vm-host"
+        ],
+        "networks": []
+      },
+      "repo": "nixos-iac-public",
+      "source": "hosts/robin/configuration.nix"
+    },
+    {
       "id": "host:stella",
       "kind": "host",
       "label": "stella",
@@ -1578,13 +1984,16 @@
         "class": "server",
         "k3sRole": "agent",
         "modules": [
+          "bob-livekit-host",
           "caps-ctrl",
+          "direct-link",
           "dual-homed-routing",
           "frigate-host",
           "k3s-agent",
           "nvidia-driver",
           "private-ca",
-          "ups-client"
+          "ups-client",
+          "vm-host"
         ],
         "networks": [
           "vlan10"
@@ -1603,11 +2012,16 @@
         "class": "server",
         "k3sRole": "agent",
         "modules": [
+          "bob-livekit-host",
           "caps-ctrl",
+          "direct-link",
           "dual-homed-routing",
+          "frigate-host",
           "k3s-agent",
+          "nvidia-driver",
           "private-ca",
-          "ups-client"
+          "ups-client",
+          "vm-host"
         ],
         "networks": [
           "vlan10"
@@ -1650,7 +2064,6 @@
         "class": "sbc",
         "k3sRole": "agent",
         "modules": [
-          "bob-voice-warm",
           "console-container",
           "dual-homed-routing",
           "ha-backup",
@@ -1682,7 +2095,8 @@
           "comin",
           "dual-homed-routing",
           "k3s-agent",
-          "private-ca"
+          "private-ca",
+          "vm-guest"
         ],
         "networks": []
       },
@@ -1702,7 +2116,8 @@
           "comin",
           "dual-homed-routing",
           "k3s-agent",
-          "private-ca"
+          "private-ca",
+          "vm-guest"
         ],
         "networks": []
       },
@@ -1721,6 +2136,7 @@
         "modules": [
           "k3s-agent",
           "private-ca",
+          "vm-guest",
           "vm-host"
         ],
         "networks": []
@@ -1741,28 +2157,6 @@
       "source": "live/ec2.tf"
     },
     {
-      "id": "lambda:AjouterIpsCloudfront",
-      "kind": "lambda",
-      "label": "AjouterIpsCloudfront",
-      "layer": "cloud",
-      "meta": {
-        "runtime": "python3.10"
-      },
-      "repo": "aws-iac-public",
-      "source": "live/lambdas.tf"
-    },
-    {
-      "id": "lambda:add_object_url",
-      "kind": "lambda",
-      "label": "add_object_url",
-      "layer": "cloud",
-      "meta": {
-        "runtime": "python3.7"
-      },
-      "repo": "aws-iac-public",
-      "source": "live/lambdas.tf"
-    },
-    {
       "id": "lambda:deadman-switch",
       "kind": "lambda",
       "label": "deadman-switch",
@@ -1772,17 +2166,6 @@
       },
       "repo": "aws-iac-public",
       "source": "live/deadman.tf"
-    },
-    {
-      "id": "lambda:del_object_url",
-      "kind": "lambda",
-      "label": "del_object_url",
-      "layer": "cloud",
-      "meta": {
-        "runtime": "python3.7"
-      },
-      "repo": "aws-iac-public",
-      "source": "live/lambdas.tf"
     },
     {
       "id": "lambda:numeriseur-processor",
@@ -1820,6 +2203,19 @@
       },
       "repo": "k3s-iac-public",
       "source": "argocd/install/ingressroute.yaml"
+    },
+    {
+      "id": "route:bge-m3/bge-m3",
+      "kind": "route",
+      "label": "bge-m3",
+      "layer": "cluster",
+      "meta": {
+        "hosts": [
+          "embed.lab.example"
+        ]
+      },
+      "repo": "k3s-iac-public",
+      "source": "bge-m3/deployment.yaml"
     },
     {
       "id": "route:cronicle/cronicle",
@@ -1960,32 +2356,30 @@
       "source": "logging/loki.yaml"
     },
     {
-      "id": "route:n8n/n8n",
+      "id": "route:mots-eveil/captation",
       "kind": "route",
-      "label": "n8n",
+      "label": "captation",
       "layer": "cluster",
       "meta": {
         "hosts": [
-          "n8n.lab.example",
-          "n8n.pub.example.com"
+          "eveil.pub.example.com"
         ]
       },
       "repo": "k3s-iac-public",
-      "source": "n8n/ingressroute.yaml"
+      "source": "mots-eveil/captation.yaml"
     },
     {
-      "id": "route:n8n/n8n-secure",
+      "id": "route:mots-eveil/captation-depot",
       "kind": "route",
-      "label": "n8n-secure",
+      "label": "captation-depot",
       "layer": "cluster",
       "meta": {
         "hosts": [
-          "n8n.lab.example",
-          "n8n.pub.example.com"
+          "eveil-depot.lab.example"
         ]
       },
       "repo": "k3s-iac-public",
-      "source": "n8n/ingressroute.yaml"
+      "source": "mots-eveil/captation.yaml"
     },
     {
       "id": "route:ntfy/ntfy",
@@ -2090,6 +2484,39 @@
       "source": "access-audit/cronjob.yaml"
     },
     {
+      "id": "workload:automatron-cert/automatron-cert",
+      "kind": "workload",
+      "label": "automatron-cert",
+      "layer": "cluster",
+      "meta": {
+        "kind": "CronJob"
+      },
+      "repo": "k3s-iac-public",
+      "source": "automatron-cert/cronjob.yaml"
+    },
+    {
+      "id": "workload:banc-modeles/banc-veille",
+      "kind": "workload",
+      "label": "banc-veille",
+      "layer": "cluster",
+      "meta": {
+        "kind": "CronJob"
+      },
+      "repo": "k3s-iac-public",
+      "source": "banc-modeles/cronjob.yaml"
+    },
+    {
+      "id": "workload:bge-m3/bge-m3",
+      "kind": "workload",
+      "label": "bge-m3",
+      "layer": "cluster",
+      "meta": {
+        "kind": "Deployment"
+      },
+      "repo": "k3s-iac-public",
+      "source": "bge-m3/deployment.yaml"
+    },
+    {
       "id": "workload:cloudflared/cloudflared",
       "kind": "workload",
       "label": "cloudflared",
@@ -2133,6 +2560,28 @@
       },
       "repo": "k3s-iac-public",
       "source": "frigate/deployment.yaml"
+    },
+    {
+      "id": "workload:frigate/lowres-watchdog",
+      "kind": "workload",
+      "label": "lowres-watchdog",
+      "layer": "cluster",
+      "meta": {
+        "kind": "CronJob"
+      },
+      "repo": "k3s-iac-public",
+      "source": "frigate/watchdogs.yaml"
+    },
+    {
+      "id": "workload:frigate/recording-watchdog",
+      "kind": "workload",
+      "label": "recording-watchdog",
+      "layer": "cluster",
+      "meta": {
+        "kind": "CronJob"
+      },
+      "repo": "k3s-iac-public",
+      "source": "frigate/watchdogs.yaml"
     },
     {
       "id": "workload:iac-gate/iac-gate",
@@ -2245,26 +2694,38 @@
       "source": "logging/loki.yaml"
     },
     {
-      "id": "workload:n8n/n8n",
+      "id": "workload:mots-eveil/captation",
       "kind": "workload",
-      "label": "n8n",
+      "label": "captation",
       "layer": "cluster",
       "meta": {
         "kind": "Deployment"
       },
       "repo": "k3s-iac-public",
-      "source": "n8n/deployment.yaml"
+      "source": "mots-eveil/captation.yaml"
     },
     {
-      "id": "workload:n8n/n8n-backup",
+      "id": "workload:mots-eveil/mots-eveil-entrainer",
       "kind": "workload",
-      "label": "n8n-backup",
+      "label": "mots-eveil-entrainer",
       "layer": "cluster",
       "meta": {
         "kind": "CronJob"
       },
       "repo": "k3s-iac-public",
-      "source": "n8n/backup-cronjob.yaml"
+      "source": "mots-eveil/entraineur.yaml"
+    },
+    {
+      "id": "workload:mots-eveil/repas",
+      "kind": "workload",
+      "label": "repas",
+      "layer": "cluster",
+      "meta": {
+        "hostNetwork": true,
+        "kind": "Deployment"
+      },
+      "repo": "k3s-iac-public",
+      "source": "mots-eveil/repas.yaml"
     },
     {
       "id": "workload:ntfy/ntfy",
@@ -2322,24 +2783,35 @@
       },
       "repo": "k3s-iac-public",
       "source": "unifi/mongo-backup-cronjob.yaml"
+    },
+    {
+      "id": "workload:visites-outils/visites-outils",
+      "kind": "workload",
+      "label": "visites-outils",
+      "layer": "cluster",
+      "meta": {
+        "kind": "CronJob"
+      },
+      "repo": "k3s-iac-public",
+      "source": "visites-outils/cronjob.yaml"
     }
   ],
   "sources": {
     "aws-iac-public": {
-      "commit": "3441751",
-      "date": "2026-10-19T11:42:52-04:00"
+      "commit": "696e6cb",
+      "date": "2026-12-12T09:47:29-05:00"
     },
     "cloudflare-iac-public": {
-      "commit": "bcdcba3",
-      "date": "2026-10-19T11:43:01-04:00"
+      "commit": "8fe1c1b",
+      "date": "2026-12-12T09:47:32-05:00"
     },
     "k3s-iac-public": {
-      "commit": "0c7f62a",
-      "date": "2026-10-19T11:42:48-04:00"
+      "commit": "bcc386c",
+      "date": "2026-12-12T13:56:47-05:00"
     },
     "nixos-iac-public": {
-      "commit": "a98793d",
-      "date": "2026-10-19T11:42:44-04:00"
+      "commit": "aea6d46",
+      "date": "2026-12-12T13:56:44-05:00"
     }
   },
   "topologyVersion": 1

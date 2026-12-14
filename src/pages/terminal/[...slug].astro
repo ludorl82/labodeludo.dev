@@ -1,0 +1,23 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import LaboTerminal from "../../components/LaboTerminal.astro";
+import { tmuxWindows } from "../../lib/tmux";
+
+// Part of the tmux redesign: the page exists only where SHOW_TMUX builds it
+// (staging for now), so production cannot grow it by accident.
+export function getStaticPaths() {
+  return process.env.SHOW_TMUX === "1" ? [{ params: { slug: undefined } }] : [];
+}
+---
+
+<BaseLayout title="Terminal — Le labo de Ludo" description="Le terminal du labo : les chiffres du banc, les essais de Bob, les machines et Bob lui-même, par des commandes." lang="fr" translations={{ fr: "/terminal/", en: "/en/terminal/" }}>
+  <h1>Terminal</h1>
+  <LaboTerminal lang="fr" windows={tmuxWindows("fr")} />
+</BaseLayout>
+
+<style>
+  h1 {
+    margin: 0 0 1rem;
+    font-size: 1.25rem;
+  }
+</style>

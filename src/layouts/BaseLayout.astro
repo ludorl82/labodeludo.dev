@@ -5,6 +5,7 @@ import EasterEggs from "../components/EasterEggs.astro";
 import CommandPalette from "../components/CommandPalette.astro";
 import BobStatusLine from "../components/BobStatusLine.astro";
 import TmuxBar from "../components/TmuxBar.astro";
+import { tmuxWindows as windowsFor } from "../lib/tmux";
 import { resolveOgImage, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "../lib/ogImage";
 
 interface Props {
@@ -112,23 +113,7 @@ navItems.push({ href: "https://github.com/ludorl82", label: "GitHub" });
 // it too, or the bar disappears every morning (the trap SHOW_BOB_CHAT fell
 // into, see deploy.yml).
 const showTmux = process.env.SHOW_TMUX === "1";
-// Only pages that exist in the language. The order is the numbering, and the
-// numbering is the keyboard: `g` then the number (EasterEggs).
-const tmuxWindows =
-  lang === "en"
-    ? [
-        { href: "/en/", label: "home" },
-        { href: "/en/banc/", label: "bench" },
-        { href: "/en/casts/", label: "casts" },
-      ]
-    : [
-        { href: "/", label: "accueil" },
-        { href: "/banc/", label: "banc" },
-        { href: "/casts/", label: "casts" },
-        { href: "/architecture/", label: "archi" },
-        { href: "/inventaire/", label: "inventaire" },
-        { href: "/nouvelles/", label: "nouvelles" },
-      ];
+const tmuxWindows = windowsFor(lang);
 const otherLang =
   lang === "en"
     ? { href: translations?.fr ?? "/", label: "FR" }

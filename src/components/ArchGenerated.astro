@@ -117,8 +117,15 @@ const showFiches = process.env.SHOW_TMUX === "1";
 type Device = {
   name: string; role?: string; model?: string; spec?: string; network?: string;
   location?: string; power?: string; gpus?: { model: string; vram?: string }[];
+  class?: string; count?: number; hostedBy?: string; iacDeclared?: boolean;
 };
 const devices = new Map((fleet.devices as Device[]).map((d) => [d.name, d]));
+const NETS: Record<string, string> = {
+  vlan10: "VLAN serveurs",
+  vlan50: "VLAN maison",
+  "out-of-band": "réseau hors bande",
+  aws: "réseau d'AWS",
+};
 const PLACES: Record<string, string> = {
   "wall-rack": "baie murale",
   "rolling-rack": "baie sur roulettes",
@@ -133,29 +140,32 @@ const list = (ids: string[], max = 4) =>
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
+function describeDevice(d: Device): string {
+  const parts = [d.role ? `${cap(d.role)}.` : ""];
+  const hw = [d.model, d.gpus?.length ? "" : d.spec].filter(Boolean).join(", ");
+  if (hw) parts.push(`${hw}.`);
+  if (d.gpus?.length) {
+    const cards = new Map<string, number>();
+    for (const g of d.gpus) {
+      const k = [g.model, g.vram].filter(Boolean).join(" ");
+      cards.set(k, (cards.get(k) ?? 0) + 1);
+    }
+    parts.push(`Cartes graphiques : ${[...cards].map(([k, c]) => (c > 1 ? `${c} × ${k}` : k)).join(", ")}.`);
+  }
+  const where = [
+    d.network && (NETS[d.network] ?? `réseau ${d.network}`),
+    d.location && (PLACES[d.location] ?? d.location),
+    d.power && `onduleur ${d.power}`,
+  ].filter(Boolean);
+  if (d.hostedBy) parts.push(d.class === "vm" ? `Machine virtuelle sur ${d.hostedBy}.` : `Fait partie de ${d.hostedBy}.`);
+  if (where.length) parts.push(`${cap(where.join(", "))}.`);
+  return parts.filter(Boolean).join(" ");
+}
+
 function describeNode(n: TNode): string {
   const m = n.meta ?? {};
   const d = devices.get(n.label);
-  if ((n.kind === "host" || n.kind === "external") && d) {
-    const parts = [d.role ? `${cap(d.role)}.` : ""];
-    const hw = [d.model, d.gpus?.length ? "" : d.spec].filter(Boolean).join(", ");
-    if (hw) parts.push(`${hw}.`);
-    if (d.gpus?.length) {
-      const cards = new Map<string, number>();
-      for (const g of d.gpus) {
-        const k = [g.model, g.vram].filter(Boolean).join(" ");
-        cards.set(k, (cards.get(k) ?? 0) + 1);
-      }
-      parts.push(`Cartes graphiques : ${[...cards].map(([k, c]) => (c > 1 ? `${c} × ${k}` : k)).join(", ")}.`);
-    }
-    const where = [
-      d.network && `réseau ${d.network}`,
-      d.location && (PLACES[d.location] ?? d.location),
-      d.power && `onduleur ${d.power}`,
-    ].filter(Boolean);
-    if (where.length) parts.push(`${cap(where.join(", "))}.`);
-    return parts.filter(Boolean).join(" ");
-  }
+  if ((n.kind === "host" || n.kind === "external") && d) return describeDevice(d);
   switch (n.kind) {
     case "host":
       return "Machine déclarée dans nixos-iac. L'inventaire public ne la décrit pas.";
@@ -245,6 +255,61 @@ const fiches = showFiches
       }),
     )
   : null;
+
+// The view by zone (same step): every device of the public inventory, by the
+// network it sits on. The drawing shows machines by what they run; this
+// shows them by where they are plugged, and includes what no repo declares
+// (cameras, phones, UPSes), which the drawing keeps in a band that does not
+// click. A device with a node opens that node's sheet; the others get a
+// sheet of their own, from the inventory alone.
+const ZONES: Record<string, [string, string]> = {
+  vlan10: ["VLAN serveurs", "vlan10"],
+  vlan50: ["VLAN maison", "vlan50"],
+  "out-of-band": ["réseau hors bande", "commutateurs et onduleurs"],
+  aws: ["AWS", "hors de la maison"],
+};
+const ZONE_ORDER = ["vlan10", "vlan50", "out-of-band", "aws"];
+const CLASS_FR: Record<string, string> = {
+  "access-point": "borne Wi-Fi", bmc: "gestion hors bande", camera: "caméra", desktop: "poste",
+  domotique: "domotique", laptop: "portable", nas: "stockage", phone: "téléphonie",
+  printer: "imprimante", router: "routeur", sbc: "carte SBC", server: "serveur",
+  switch: "commutateur", ups: "onduleur", vm: "machine virtuelle", "cloud-vm": "VM infonuagique",
+};
+const nodeIds = new Set(nodes.map((n) => n.id));
+const nodeOfDevice = (d: Device) =>
+  [`host:${d.name}`, `external:${d.name}`].find((id) => nodeIds.has(id)) ?? `device:${d.name}`;
+const allDevices = showFiches ? (fleet.devices as Device[]) : [];
+const zoneKeys = [
+  ...ZONE_ORDER.filter((k) => allDevices.some((d) => d.network === k)),
+  ...[...new Set(allDevices.map((d) => d.network ?? "—"))].filter((k) => !ZONE_ORDER.includes(k)),
+];
+const zones = zoneKeys.map((key) => {
+  const items = allDevices
+    .filter((d) => (d.network ?? "—") === key)
+    .map((d) => ({
+      id: nodeOfDevice(d),
+      label: d.name + (d.count && d.count > 1 ? ` ×${d.count}` : ""),
+      cls: CLASS_FR[d.class ?? ""] ?? d.class ?? "",
+      declared: !!d.iacDeclared,
+    }))
+    .sort((a, b) => Number(b.declared) - Number(a.declared) || a.cls.localeCompare(b.cls) || a.label.localeCompare(b.label));
+  return { key, name: ZONES[key]?.[0] ?? key, note: ZONES[key]?.[1] ?? "", items };
+});
+if (fiches) {
+  for (const d of allDevices) {
+    const id = nodeOfDevice(d);
+    if (!id.startsWith("device:")) continue;
+    (fiches as Record<string, unknown>)[id] = {
+      kind: "device",
+      src: "",
+      facts: [CLASS_FR[d.class ?? ""] ?? d.class, d.count && d.count > 1 && `${d.count} appareils`].filter(Boolean).join(" · "),
+      desc: `${describeDevice(d)} Aucun dépôt ne le déclare : il n'est connu que par l'inventaire.`,
+      modules: "",
+      role: null,
+      articles: [],
+    };
+  }
+}
 
 // The public names, grouped by the path they take inward.
 //
@@ -347,6 +412,34 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
 
   {
     showFiches && (
+      <section class="zones">
+        <h2>Par zone</h2>
+        <p class="say">
+          Tout l'inventaire, par le réseau où chaque appareil est branché. En
+          vert, ce qu'un dépôt déclare ; le reste n'est connu que par
+          l'inventaire. Clique un appareil pour sa fiche.
+        </p>
+        {zones.map((z) => (
+          <div class="zone">
+            <h3>
+              {z.name} <span>{z.items.length} · {z.note}</span>
+            </h3>
+            <div class="zone-items">
+              {z.items.map((i) => (
+                <button type="button" data-zone-id={i.id} class:list={{ declared: i.declared }}>
+                  <span>{i.label}</span>
+                  <small>{i.cls}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </section>
+    )
+  }
+
+  {
+    showFiches && (
       <aside id="fiche" class="fiche" aria-label="Fiche de l'élément choisi" hidden>
         <div class="fiche-head">
           <p class="fiche-kind" id="fiche-kind"></p>
@@ -439,6 +532,7 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
       app: ["application", "applications"],
       workload: ["workload", "workloads"],
       host: ["machine", "machines"],
+      device: ["appareil de l'inventaire", "appareils de l'inventaire"],
       bucket: ["bucket", "buckets"],
       external: ["appareil hors IaC", "appareils hors IaC"],
       cluster: ["cluster", "clusters"],
@@ -546,7 +640,7 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
         }
         body.append(dl);
       } else {
-        body.append(el("p", "Aucun lien déclaré dans les dépôts publics.", "fiche-desc"));
+        if (f.kind !== "device") body.append(el("p", "Aucun lien déclaré dans les dépôts publics.", "fiche-desc"));
       }
 
       if (f.articles.length) {
@@ -615,6 +709,9 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
       showFiche(id);
     }
     document.getElementById("fiche-close")?.addEventListener("click", hideFiche);
+    document.querySelectorAll<HTMLElement>("[data-zone-id]").forEach((b) =>
+      b.addEventListener("click", () => selectId(b.dataset.zoneId!)),
+    );
 
     function select(el: HTMLElement, key: string) {
       active = key;
@@ -740,6 +837,71 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
 
   .fiche :global(a) {
     color: var(--text);
+  }
+
+  .zones {
+    margin: 2.5rem 0 1rem;
+    font-family: var(--font-mono);
+  }
+
+  .zones h2 {
+    margin: 0 0 0.4rem;
+    font-size: 1.1rem;
+  }
+
+  .zone {
+    margin-top: 1.25rem;
+    padding: 0.8rem 0.9rem 0.9rem;
+    border: 1px dashed var(--panel-border);
+  }
+
+  .zone h3 {
+    margin: 0 0 0.7rem;
+    font-size: 0.95rem;
+  }
+
+  .zone h3 span {
+    margin-left: 0.5rem;
+    font-weight: 400;
+    font-size: 0.8125rem;
+    color: var(--text-faint);
+  }
+
+  .zone-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: 0.4rem;
+  }
+
+  .zone-items button {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.875rem;
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+
+  .zone-items button.declared {
+    border-color: color-mix(in srgb, var(--accent-live) 55%, transparent);
+    color: var(--text);
+  }
+
+  .zone-items button:hover {
+    border-color: var(--text-muted);
+  }
+
+  .zone-items small {
+    font-size: 0.75rem;
+    color: var(--text-faint);
   }
 
   .fiche :global(.fiche-about) {

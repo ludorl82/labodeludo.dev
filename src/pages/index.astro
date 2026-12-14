@@ -4,8 +4,12 @@ import { byNewest } from "../lib/author";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import TopologyStrip from "../components/TopologyStrip.astro";
 import PostList from "../components/PostList.astro";
+import HomeToday from "../components/HomeToday.astro";
 
 const posts = (await getCollection("blog")).sort(byNewest);
+// The tmux redesign's home (step 3): the window of the day above the list.
+// Staging only, behind the same flag as the bar.
+const showTmux = process.env.SHOW_TMUX === "1";
 ---
 
 <BaseLayout
@@ -13,11 +17,12 @@ const posts = (await getCollection("blog")).sort(byNewest);
   description="Journal d'incidents et de bricolages d'un homelab réel — réseau, self-hosting, automatisation."
   translations={{ fr: "/", en: "/en/" }}
 >
+  {showTmux && <HomeToday lang="fr" />}
   <TopologyStrip posts={posts} />
   <PostList posts={posts} />
-  <p class="fil-lien">
+  {!showTmux && <p class="fil-lien">
     Aussi : <a href="/nouvelles/">le fil de Bob</a>, ce que les mises à jour changent au labo (essai hebdomadaire).
-  </p>
+  </p>}
 </BaseLayout>
 
 <style>

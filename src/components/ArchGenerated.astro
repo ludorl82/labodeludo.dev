@@ -5,6 +5,7 @@ import LiveArchDiagram from "./LiveArchDiagram.astro";
 import arch from "../data/architecture.json";
 import { getCollection } from "astro:content";
 import { INVENTORY, roleForNode } from "../lib/inventory";
+import fleet from "../data/fleet.json";
 
 // The generated architecture view. Everything on this page comes from
 // src/data/architecture.json, produced by scripts/topology/join-topology.py
@@ -107,6 +108,105 @@ const labels = Object.fromEntries(nodes.map((n) => [n.id, n.label]));
 // inventory or the collections: the role a node plays (the hand-written
 // vocabulary of /inventaire/), its three newest articles, its source file.
 const showFiches = process.env.SHOW_TMUX === "1";
+
+// What the selected thing IS, in a sentence or two. A machine or a device
+// outside IaC is described by the public inventory (fleet.json: what it
+// does, its model, its cards, its network, its place). Everything else has
+// no hand-written text anywhere, so the sentence is composed from what the
+// repos declare: plain, and never more than the data says.
+type Device = {
+  name: string; role?: string; model?: string; spec?: string; network?: string;
+  location?: string; power?: string; gpus?: { model: string; vram?: string }[];
+};
+const devices = new Map((fleet.devices as Device[]).map((d) => [d.name, d]));
+const PLACES: Record<string, string> = {
+  "wall-rack": "baie murale",
+  "rolling-rack": "baie sur roulettes",
+  "off-site": "hors de la maison",
+  "not-racked": "hors baie",
+};
+const out = (id: string, kind: string) => edges.filter((e) => e.from === id && e.kind === kind).map((e) => e.to);
+const into = (id: string, kind: string) => edges.filter((e) => e.to === id && e.kind === kind).map((e) => e.from);
+const lbl = (id: string) => labels[id] ?? id.slice(id.indexOf(":") + 1);
+const list = (ids: string[], max = 4) =>
+  ids.slice(0, max).map(lbl).join(", ") + (ids.length > max ? ` et ${ids.length - max} autres` : "");
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
+
+function describeNode(n: TNode): string {
+  const m = n.meta ?? {};
+  const d = devices.get(n.label);
+  if ((n.kind === "host" || n.kind === "external") && d) {
+    const parts = [d.role ? `${cap(d.role)}.` : ""];
+    const hw = [d.model, d.gpus?.length ? "" : d.spec].filter(Boolean).join(", ");
+    if (hw) parts.push(`${hw}.`);
+    if (d.gpus?.length) {
+      const cards = new Map<string, number>();
+      for (const g of d.gpus) {
+        const k = [g.model, g.vram].filter(Boolean).join(" ");
+        cards.set(k, (cards.get(k) ?? 0) + 1);
+      }
+      parts.push(`Cartes graphiques : ${[...cards].map(([k, c]) => (c > 1 ? `${c} × ${k}` : k)).join(", ")}.`);
+    }
+    const where = [
+      d.network && `réseau ${d.network}`,
+      d.location && (PLACES[d.location] ?? d.location),
+      d.power && `onduleur ${d.power}`,
+    ].filter(Boolean);
+    if (where.length) parts.push(`${cap(where.join(", "))}.`);
+    return parts.filter(Boolean).join(" ");
+  }
+  switch (n.kind) {
+    case "host":
+      return "Machine déclarée dans nixos-iac. L'inventaire public ne la décrit pas.";
+    case "external":
+      return `Appareil hors IaC : aucun dépôt ne le déclare, il n'apparaît que parce qu'autre chose s'y rend${m.via ? ` (par ${m.via})` : ""}.`;
+    case "app": {
+      const w = into(n.id, "part-of").filter((x) => x.startsWith("workload:"));
+      const r = into(n.id, "part-of").filter((x) => x.startsWith("route:"));
+      const names = into(n.id, "routes-to");
+      const uses = out(n.id, "uses");
+      const parts = [`Application du cluster k3s, déployée par Argo CD dans le namespace ${m.namespace ?? "?"}${m.chart ? ", à partir d'un chart Helm" : ""}.`];
+      if (w.length) parts.push(`Elle fait tourner ${plural(w.length, "workload", "workloads")} : ${list(w)}.`);
+      if (r.length || names.length)
+        parts.push(`Exposée par ${[r.length && plural(r.length, "route", "routes"), names.length && plural(names.length, "nom public", "noms publics")].filter(Boolean).join(" et ")}.`);
+      else parts.push("Aucune route ni nom public : elle ne sert qu'à l'intérieur.");
+      if (uses.length) parts.push(`Utilise ${list(uses)}.`);
+      return parts.join(" ");
+    }
+    case "workload": {
+      const app = out(n.id, "part-of")[0];
+      const pin = out(n.id, "pinned-to")[0];
+      return `${m.kind ?? "Workload"} Kubernetes${app ? ` de l'application ${lbl(app)}` : ""}.${pin ? ` Épinglé sur ${lbl(pin)} : il ne tourne que là.` : " Aucune machine imposée : le cluster le place où il y a de la place."}${m.hostNetwork ? " Il utilise le réseau de sa machine." : ""}`;
+    }
+    case "route": {
+      const app = out(n.id, "part-of")[0];
+      const serves = out(n.id, "serves");
+      return `Route de l'ingress Traefik${app ? ` vers l'application ${lbl(app)}` : ""}.${serves.length ? ` Elle répond pour ${plural(serves.length, "nom public", "noms publics")}.` : " Elle ne répond à aucun nom public : accès de l'intérieur seulement."}`;
+    }
+    case "dns": {
+      const gate = into(n.id, "protects");
+      const to = out(n.id, "routes-to");
+      return `Nom public, déclaré chez Cloudflare.${to.length ? ` Il mène à ${list(to)}.` : ""} ${gate.length ? "Derrière une porte Cloudflare Access : il faut se connecter." : "Aucune porte Access : ouvert à tous."}`;
+    }
+    case "access":
+      return `Porte Cloudflare Access : elle exige une connexion avant de laisser passer vers ${plural(out(n.id, "protects").length, "nom public", "noms publics")}.`;
+    case "tunnel":
+      return `Tunnel Cloudflare : la seule entrée vers la maison, ouverte de l'intérieur vers Cloudflare. Aucun port n'est ouvert sur le routeur. ${plural(into(n.id, "routes-to").length, "nom public y passe", "noms publics y passent")}.`;
+    case "cluster":
+      return `Le cluster k3s du labo : ${plural(into(n.id, "member-of").length, "machine", "machines")} et ${plural(into(n.id, "part-of").length, "application", "applications")}.`;
+    case "bucket": {
+      const by = into(n.id, "uses");
+      const names = into(n.id, "routes-to");
+      return `Bucket S3 chez AWS.${by.length ? ` Utilisé par ${list(by)}.` : ""}${names.length ? ` Sert ${list(names)}.` : ""}${!by.length && !names.length ? " Aucune application du cluster ne le déclare." : ""}`;
+    }
+    case "lambda":
+      return `Fonction AWS Lambda${m.runtime ? ` (${m.runtime})` : ""}, déclarée dans aws-iac. Elle tourne chez AWS, hors de la maison ; les dépôts publics ne disent pas ce qui la déclenche.`;
+    case "instance":
+      return `Instance EC2${m.instanceType ? ` ${m.instanceType}` : ""}${m.availabilityZone ? `, zone ${m.availabilityZone}` : ""} : la machine virtuelle derrière ${list(out(n.id, "is"))}.`;
+  }
+  return "";
+}
 const posts = showFiches ? await getCollection("blog") : [];
 const fiches = showFiches
   ? Object.fromEntries(
@@ -136,6 +236,7 @@ const fiches = showFiches
             kind: n.kind,
             src: n.repo && n.source ? src(n) : "",
             facts,
+            desc: describeNode(n),
             modules: Array.isArray(m.modules) ? m.modules.join(", ") : "",
             role: role ? [role.name, role.description, `/inventaire/${key}/`] : null,
             articles,
@@ -370,7 +471,7 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
 
     // --- the sheet of a node (only where the build ships its data) ---------
     type Fiche = {
-      kind: string; src: string; facts: string; modules: string;
+      kind: string; src: string; facts: string; desc: string; modules: string;
       role: [string, string, string] | null; articles: [string, string][];
     };
     const fichesEl = document.getElementById("topo-fiches");
@@ -402,6 +503,8 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
       document.getElementById("fiche-name")!.textContent = name(id);
       const body = document.getElementById("fiche-body")!;
       body.replaceChildren();
+
+      if (f.desc) body.append(el("p", f.desc, "fiche-about"));
 
       if (f.role) {
         const p = el("p", "", "fiche-role");
@@ -637,6 +740,10 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
 
   .fiche :global(a) {
     color: var(--text);
+  }
+
+  .fiche :global(.fiche-about) {
+    margin-bottom: 0.9rem;
   }
 
   .fiche :global(.fiche-desc) {

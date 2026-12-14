@@ -311,6 +311,28 @@ export const GET: APIRoute = async () => {
     // in the prompt and verifies every path Bob cites against this list.
     pagesFields: "path|title",
     pages: pagesText,
+    // The terminal's commands (src/components/LaboTerminal.astro), so Bob can
+    // propose one and the Worker can turn it into a link that prefills the
+    // prompt. Published only where the terminal is built (SHOW_TMUX): the
+    // Worker reads the grounding of PRODUCTION, so Bob hears of the terminal
+    // the day production has the page, and not before.
+    terminal:
+      process.env.SHOW_TMUX === "1"
+        ? {
+            path: "/terminal/",
+            pathEn: "/en/terminal/",
+            commands: ["banc", "essai", "archi", "articles"],
+            help: [
+              "banc|les modèles les plus rapides du banc d'essai",
+              "banc <modèle>|tous les essais d'un modèle, avec vitesse, mémoire et tests",
+              "essai|les essais de Bob, en enregistrements",
+              "essai <modèle>|ouvre l'enregistrement de l'essai",
+              "archi|les machines du labo",
+              "archi <machine>|la fiche d'une machine",
+              "articles <mot>|les articles dont le titre contient le mot",
+            ].join("\n"),
+          }
+        : undefined,
     summary: [summary, ...latest].join("\n"),
     // How this site is built. Not derivable from the fleet — those are the
     // machines in the basement, and the blog is a static artifact on someone

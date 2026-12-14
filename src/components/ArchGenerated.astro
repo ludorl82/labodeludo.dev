@@ -126,7 +126,6 @@ const fiches = showFiches
           m.class,
           m.arch,
           m.k3sRole && `k3s ${m.k3sRole}`,
-          Array.isArray(m.modules) && m.modules.length && m.modules.join(", "),
           m.namespace,
         ]
           .filter((x) => typeof x === "string" && x)
@@ -137,6 +136,7 @@ const fiches = showFiches
             kind: n.kind,
             src: n.repo && n.source ? src(n) : "",
             facts,
+            modules: Array.isArray(m.modules) ? m.modules.join(", ") : "",
             role: role ? [role.name, role.description, `/inventaire/${key}/`] : null,
             articles,
           },
@@ -370,7 +370,7 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
 
     // --- the sheet of a node (only where the build ships its data) ---------
     type Fiche = {
-      kind: string; src: string; facts: string;
+      kind: string; src: string; facts: string; modules: string;
       role: [string, string, string] | null; articles: [string, string][];
     };
     const fichesEl = document.getElementById("topo-fiches");
@@ -382,7 +382,7 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
       protects: ["protège", "protégé par"],
       "part-of": ["fait partie de", "contient"],
       "member-of": ["membre de", "a pour membre"],
-      "pinned-to": ["épinglé sur", "garde épinglé"],
+      "pinned-to": ["épinglé sur", "workloads épinglés ici"],
       serves: ["sert", "servi par"],
       uses: ["utilise", "utilisé par"],
       is: ["est", "est"],
@@ -409,6 +409,10 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
         a.href = f.role[2];
         p.append("Rôle : ", a);
         body.append(p, el("p", f.role[1], "fiche-desc"));
+      }
+
+      if (f.modules) {
+        body.append(el("p", "Modules déclarés", "fiche-h"), el("p", f.modules, "fiche-desc"));
       }
 
       // Neighbours, grouped by what the link says. Each one is a button that

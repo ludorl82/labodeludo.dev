@@ -1,0 +1,180 @@
+---
+/**
+ * The site as a tmux session: the status line at the bottom is the navigation.
+ *
+ * Behind SHOW_TMUX (staging only for now, see BaseLayout). Three rules:
+ *
+ *  - Phone first. One row, 44px tall, never more: the windows scroll sideways
+ *    inside it and Bob's segment stays pinned at the right, under the thumb.
+ *    A bar that wraps to two rows eats a long article on a small screen.
+ *  - Without JavaScript the windows are plain links and still work. Only
+ *    Bob's segment needs a script (it opens the palette, which does too).
+ *  - The window numbers are the keys: `g` then the number, the binding
+ *    EasterEggs already has. The hint says so on a wide screen, where there
+ *    is a keyboard to press.
+ */
+interface Window {
+  href: string;
+  label: string;
+}
+
+interface Props {
+  lang: "fr" | "en";
+  windows: Window[];
+  /** The same page in the other language, or that language's home. */
+  otherLang: { href: string; label: string };
+}
+
+const { lang, windows, otherLang } = Astro.props;
+
+/* The current window: the longest href that prefixes this path. Articles
+   (/blog/…) have no window of their own and belong to the first one, the
+   home page, which is where their list lives. */
+const path = Astro.url.pathname;
+let current = 0;
+let best = 0;
+windows.forEach((w, i) => {
+  if (i > 0 && path.startsWith(w.href) && w.href.length > best) {
+    current = i;
+    best = w.href.length;
+  }
+});
+
+const t =
+  lang === "en"
+    ? { nav: "Windows", bob: "ask Bob", keys: "g + number · / search · ? keys" }
+    : { nav: "Fenêtres", bob: "demander à Bob", keys: "g + chiffre · / chercher · ? touches" };
+---
+
+<nav class="tmux-bar" aria-label={t.nav}>
+  <span class="session" aria-hidden="true">labo</span>
+  <ol class="windows">
+    {
+      windows.map((w, i) => (
+        <li>
+          <a href={w.href} aria-current={i === current ? "page" : undefined}>
+            {i + 1}:{w.label}
+            {i === current ? "*" : ""}
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+  <span class="keys" aria-hidden="true">{t.keys}</span>
+  <a class="lang" href={otherLang.href} hreflang={lang === "en" ? "fr" : "en"}>{otherLang.label}</a>
+  <button type="button" class="bob" id="tmux-bob" aria-haspopup="dialog" aria-label={t.bob}>
+    bob <span aria-hidden="true">❯</span>
+  </button>
+</nav>
+
+<script is:inline>
+  (function () {
+    var b = document.getElementById("tmux-bob");
+    if (!b) return;
+    b.addEventListener("click", function () {
+      document.dispatchEvent(new CustomEvent("palette:open", { detail: { prefix: "" } }));
+    });
+    b.addEventListener("pointerenter", function () {
+      document.dispatchEvent(new CustomEvent("palette:prefetch"));
+    });
+    // Bring the current window into view when the row scrolls (a phone).
+    var cur = document.querySelector(".tmux-bar [aria-current]");
+    if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: "nearest", inline: "center" });
+  })();
+</script>
+
+<style>
+  .tmux-bar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 200;
+    display: flex;
+    align-items: stretch;
+    height: 2.75rem;
+    padding-bottom: env(safe-area-inset-bottom);
+    box-sizing: content-box;
+    background: var(--panel);
+    border-top: 1px solid var(--panel-border);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  .session,
+  .keys,
+  .lang,
+  .bob,
+  .windows a {
+    display: flex;
+    align-items: center;
+    padding: 0 0.75rem;
+  }
+
+  .session {
+    background: var(--accent-live);
+    color: #000000;
+    font-weight: 700;
+  }
+
+  .windows {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .windows li {
+    display: flex;
+  }
+
+  .windows a {
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+
+  .windows a:hover {
+    color: var(--text);
+  }
+
+  .windows a[aria-current] {
+    background: var(--bg);
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .keys {
+    color: var(--text-faint);
+  }
+
+  .lang {
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+
+  .bob {
+    border: 0;
+    border-left: 1px solid var(--panel-border);
+    background: transparent;
+    color: var(--accent-live);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* No keyboard to press and no room: the hint and the session name go. */
+  @media (max-width: 900px) {
+    .keys {
+      display: none;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .session {
+      display: none;
+    }
+  }
+</style>

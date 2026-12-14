@@ -121,9 +121,12 @@ jobs:
       # SHOW_LIVE_ARCH: /architecture/live is staging-only for now — its
       # getStaticPaths emits the page only when this is set, so the prod
       # job below builds the same tree without it.
+      # SHOW_TMUX: the tmux status line as navigation, staging only (labo,
+      # refonte-site-qwen4-plan.md, section 14). Remove the line to go back.
       - run: npm run build
         env:
           SHOW_LIVE_ARCH: "1"
+          SHOW_TMUX: "1"
       # /banc/ lit /banc/resultats.json, que le banc dépose seulement à côté
       # du site de prod : staging en prend une copie au moment du build pour
       # que la page s'y affiche. Absent ou illisible = la page le dit.

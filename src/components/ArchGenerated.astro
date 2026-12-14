@@ -479,6 +479,27 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
       body.append(actions);
       fiche.hidden = false;
     }
+    // An aggregate box (the lambdas, the 30 applications) stands for its
+    // members: its sheet lists them, each one a button to its own sheet.
+    function showGroup(ids: string[], title: string) {
+      if (!fiche || !fiches) return;
+      const kinds = [...new Set(ids.map((id) => kindFr(ns(id))))].join(", ");
+      document.getElementById("fiche-kind")!.textContent = `groupe · ${ids.length} éléments · ${kinds}`;
+      document.getElementById("fiche-name")!.textContent = title;
+      const body = document.getElementById("fiche-body")!;
+      body.replaceChildren(el("p", "Choisis un élément pour voir sa fiche et son chemin.", "fiche-desc"));
+      const dl = el("dl", "", "fiche-links");
+      const dd = el("dd");
+      for (const id of [...ids].sort((a, b) => name(a).localeCompare(name(b)))) {
+        const b = el("button", name(id)) as HTMLButtonElement;
+        b.type = "button";
+        b.addEventListener("click", () => selectId(id));
+        dd.append(b);
+      }
+      dl.append(dd);
+      body.append(dl);
+      fiche.hidden = false;
+    }
     function hideFiche() {
       if (fiche) fiche.hidden = true;
     }
@@ -500,13 +521,14 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
         say.innerHTML = describe(el.dataset.node, sel);
         showFiche(el.dataset.node);
       } else {
-        hideFiche();
         // an aggregate box stands for its members, not for a path through
         // them — light exactly those and say so
         const ids = idsOf(el);
         apply(new Set(ids));
         say.innerHTML = `<strong>${ids.length}</strong> éléments de ce groupe,
           allumés tels quels — c'est un regroupement, pas un chemin.`;
+        const title = (el.querySelector("text")?.textContent ?? "").trim().replace(/\s+/g, " ");
+        showGroup(ids, title || "Groupe");
       }
     }
 

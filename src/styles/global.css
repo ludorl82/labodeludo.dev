@@ -458,6 +458,8 @@ article:has(> .prose) {
 .cast-type[data-type="chat"]::before { content: "❯"; }
 .cast-type[data-type="simulation"] { --type-color: var(--text-faint); }
 .cast-type[data-type="simulation"]::before { content: "◇"; }
+.cast-type[data-type="mesure"] { --type-color: var(--accent); }
+.cast-type[data-type="mesure"]::before { content: "▮"; }
 
 a.cast-type:hover,
 a.cast-type:focus-visible {

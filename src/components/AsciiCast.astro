@@ -1,4 +1,5 @@
 ---
+import fs from "node:fs";
 import { getCollection } from "astro:content";
 
 interface Props {
@@ -79,6 +80,30 @@ const stamp = d
     ).padStart(2, "0")}`
   : "26-Jul-26";
 
+/* A terminal does not reflow: a wide recording scaled down to a phone leaves
+   letters a few pixels tall. A cast may ship a second file laid out for a
+   narrow screen (`<name>-narrow.cast`, same content, same timing); the player
+   picks it under 600px. And a cast may carry markers ("m" events): each one
+   becomes a button under the player, big enough for a finger, since the
+   player's own control bar is not. Both are read from the files themselves,
+   so a cast without them is untouched. */
+const narrowSrc = src.replace(/\.cast$/, "-narrow.cast");
+const hasNarrow = fs.existsSync(`public${narrowSrc}`);
+let scenes: string[] = [];
+try {
+  scenes = fs
+    .readFileSync(`public${src}`, "utf8")
+    .split("\n")
+    .slice(1)
+    .filter((l) => l.includes('"m"'))
+    .map((l) => JSON.parse(l))
+    .filter((e) => e[1] === "m")
+    .map((e) => String(e[2]));
+} catch {
+  /* no file at build time (a cast served from elsewhere): no buttons */
+}
+const en = Astro.url.pathname.startsWith("/en/");
+
 /* The tmux status line, reproduced from the terminal screenshots in the
    article. Purely decorative — it is chrome, not part of the recording. */
 const left = ["console", "ludorl82", "1:1"];
@@ -98,7 +123,11 @@ const right = [fakeClock(src), stamp, containerId ?? fakeContainerId(src)];
     )}
 
     <div class="screen">
-      <div data-cast-src={src} data-cast-poster={poster}></div>
+      <div
+        data-cast-src={src}
+        data-cast-src-narrow={hasNarrow ? narrowSrc : undefined}
+        data-cast-poster={poster}
+      ></div>
     </div>
 
     {frame !== "none" && session === "claude-code" && (
@@ -121,6 +150,15 @@ const right = [fakeClock(src), stamp, containerId ?? fakeContainerId(src)];
     )}
   </div>
 
+  {scenes.length > 0 && (
+    <div class="scenes" role="group" aria-label={en ? "Playback" : "Lecture"}>
+      <button type="button" class="toggle" data-cast-toggle aria-label={en ? "Play or pause" : "Lire ou mettre en pause"}>▶</button>
+      {scenes.map((label, i) => (
+        <button type="button" data-cast-scene={i} aria-label={label} title={label}>{i + 1}</button>
+      ))}
+    </div>
+  )}
+
   <figcaption>
     <span>{caption}</span>
     <a
@@ -137,8 +175,11 @@ const right = [fakeClock(src), stamp, containerId ?? fakeContainerId(src)];
   import * as AsciinemaPlayer from "asciinema-player";
   import "asciinema-player/dist/bundle/asciinema-player.css";
 
+  const small = window.matchMedia("(max-width: 600px)").matches;
+
   document.querySelectorAll<HTMLElement>("[data-cast-src]").forEach((el) => {
-    AsciinemaPlayer.create(el.dataset.castSrc!, el, {
+    const src = (small && el.dataset.castSrcNarrow) || el.dataset.castSrc!;
+    const player = AsciinemaPlayer.create(src, el, {
       poster: el.dataset.castPoster,
       idleTimeLimit: 2,
       fit: "width",
@@ -148,6 +189,34 @@ const right = [fakeClock(src), stamp, containerId ?? fakeContainerId(src)];
       // de dossier sortait en rectangle vide. La police du site les a toutes.
       terminalFontFamily: '"Hack Nerd Font Mono", ui-monospace, "SFMono-Regular", monospace',
     });
+
+    /* The scene buttons, when the cast has markers. */
+    const bar = el.closest("figure")?.querySelector<HTMLElement>(".scenes");
+    if (!bar) return;
+    const toggle = bar.querySelector<HTMLButtonElement>("[data-cast-toggle]")!;
+    const buttons = [...bar.querySelectorAll<HTMLButtonElement>("[data-cast-scene]")];
+    let playing = false;
+    const setPlaying = (on: boolean) => {
+      playing = on;
+      toggle.textContent = on ? "❚❚" : "▶";
+    };
+    const setScene = (i: number) =>
+      buttons.forEach((b, k) => b.toggleAttribute("data-current", k === i));
+
+    player.addEventListener("play", () => setPlaying(true));
+    player.addEventListener("playing", () => setPlaying(true));
+    player.addEventListener("pause", () => setPlaying(false));
+    player.addEventListener("ended", () => setPlaying(false));
+    player.addEventListener("marker", ({ index }: { index: number }) => setScene(index));
+
+    toggle.addEventListener("click", () => (playing ? player.pause() : player.play()));
+    buttons.forEach((b, i) =>
+      b.addEventListener("click", async () => {
+        await player.seek({ marker: i });
+        setScene(i);
+        player.play();
+      }),
+    );
   });
 </script>
 
@@ -347,6 +416,38 @@ const right = [fakeClock(src), stamp, containerId ?? fakeContainerId(src)];
 
   .credit:hover {
     color: var(--accent-live);
+  }
+
+  /* Scene buttons: 44px is the smallest target a finger hits reliably. */
+  .scenes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .scenes button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    color: var(--text-muted);
+    background: transparent;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .scenes button:hover,
+  .scenes button[data-current] {
+    color: var(--accent-live);
+    border-color: currentColor;
+  }
+
+  .scenes .toggle {
+    min-width: 4.5rem;
+    color: var(--text);
   }
 
   @media (max-width: 600px) {

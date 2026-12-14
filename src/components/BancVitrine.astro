@@ -26,12 +26,12 @@ const tests = (await getCollection(en ? "castsEn" : "casts"))
 const t = en
   ? {
       title: "The ranking",
-      how: "One line per model, from its latest run on each set of cards. Ranked by the Québécois score, then the other two tests, then speed. Eight questions only, graded as is: the test is sometimes wrong, and ties are common.",
+      how: "One line per model. For each set of cards, the latest run of each engine, and the faster of the two is shown. Ranked by the Québécois score, then the other two tests, then speed. Eight questions only, graded as is: the test is sometimes wrong, and ties are common.",
       loading: "Loading the results…",
     }
   : {
       title: "Le palmarès",
-      how: "Une ligne par modèle, d'après son dernier essai sur chaque jeu de cartes. Classé par la note de québécois, puis les deux autres tests, puis la vitesse. Huit questions seulement, notées brut : le test se trompe parfois, et les égalités sont fréquentes.",
+      how: "Une ligne par modèle. Pour chaque jeu de cartes, le dernier essai de chaque moteur, et le plus rapide des deux est affiché. Classé par la note de québécois, puis les deux autres tests, puis la vitesse. Huit questions seulement, notées brut : le test se trompe parfois, et les égalités sont fréquentes.",
       loading: "Chargement des résultats…",
     };
 ---
@@ -44,7 +44,7 @@ const t = en
 
 <script>
   type Mesure = {
-    date: string; modele: string; config: string; statut: string; quant?: string;
+    date: string; modele: string; config: string; statut: string; quant?: string; moteur?: string;
     decode_jps?: number; qualite?: Record<string, string>;
   };
 
@@ -77,13 +77,23 @@ const t = en
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((res) => {
         const mesures: Mesure[] = Array.isArray(res.mesures) ? res.mesures : [];
-        // The latest run of each model on each set of cards, whatever came of it.
-        const models = new Map<string, { name: string; runs: Record<string, Mesure> }>();
+        // For each model and set of cards: the latest run of EACH engine, then
+        // the fastest of those that fit. The same model is measured under
+        // llama.cpp and Ollama, often a day apart and at different speeds; the
+        // plain latest run would show whichever engine happened to go last.
+        const latest = new Map<string, Mesure>();
         for (const m of mesures) {
+          const k = `${m.modele}|${m.quant ?? ""}|${m.config}|${m.moteur ?? ""}`;
+          if (!latest.has(k) || latest.get(k)!.date < m.date) latest.set(k, m);
+        }
+        const speed = (r: Mesure) => (r.statut === "ok" ? r.decode_jps ?? 0 : -1);
+        const models = new Map<string, { name: string; runs: Record<string, Mesure> }>();
+        for (const m of latest.values()) {
           const name = m.modele + (m.quant ? ` (${m.quant})` : "");
           if (!models.has(name)) models.set(name, { name, runs: {} });
           const runs = models.get(name)!.runs;
-          if (!runs[m.config] || runs[m.config].date < m.date) runs[m.config] = m;
+          const cur = runs[m.config];
+          if (!cur || speed(m) > speed(cur) || (speed(m) === speed(cur) && m.date > cur.date)) runs[m.config] = m;
         }
         const rows = [...models.values()]
           .map((x) => {
@@ -109,7 +119,7 @@ const t = en
           sub.append(el("span", `${S.base} ${x.q!.base ?? ""} · ${S.tools} ${x.q!["outils-ha"] ?? ""}`));
           for (const [config, label] of [["1x3060", S.one], ["3x3060", S.three]] as const) {
             const r = x.runs[config];
-            const text = !r ? S.none : r.statut === "ok" && r.decode_jps ? `${num(r.decode_jps)} ${S.unit}` : S.statuts[r.statut] ?? r.statut;
+            const text = !r ? S.none : r.statut === "ok" && r.decode_jps ? `${num(r.decode_jps)} ${S.unit} (${r.moteur === "llamacpp" ? "llama.cpp" : "Ollama"})` : S.statuts[r.statut] ?? r.statut;
             sub.append(el("span", `${label} : ${text}`, r && r.statut === "ok" ? "fits" : "nofit"));
           }
           const test = tests.find((y) => x.name.toLowerCase().startsWith(y.id));

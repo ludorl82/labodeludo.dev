@@ -321,6 +321,23 @@ const keyPages = showTmux ? tmuxWindows : navItems;
     bottom: 4.25rem;
   }
 
+  /* With a mouse the bar is at the top (see TmuxBar): the room moves too,
+     and an anchor must not land under it. */
+  @media (hover: hover) and (pointer: fine) {
+    :global(body.has-tmux) .page {
+      padding-top: 5.25rem;
+      padding-bottom: 4rem;
+    }
+
+    :global(html:has(body.has-tmux)) {
+      scroll-padding-top: 3.5rem;
+    }
+
+    :global(body.has-tmux .sudo-toast) {
+      bottom: 1.5rem;
+    }
+  }
+
   .site-header {
     padding-bottom: 1.5rem;
     border-bottom: 1px solid var(--panel-border);

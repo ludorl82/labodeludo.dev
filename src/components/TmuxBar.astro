@@ -7,6 +7,10 @@
  *  - Phone first. One row, 44px tall, never more: the windows scroll sideways
  *    inside it and Bob's segment stays pinned at the right, under the thumb.
  *    A bar that wraps to two rows eats a long article on a small screen.
+ *  - Bottom on a touch screen, top with a mouse. A browser shows the address
+ *    of a hovered link in a bubble at the bottom left of the window, exactly
+ *    over a bottom bar's windows; nothing in a page can move that bubble, so
+ *    the bar moves (`status-position top`, in tmux's own terms).
  *  - Without JavaScript the windows are plain links and still work. Only
  *    Bob's segment needs a script (it opens the palette, which does too).
  *  - The window numbers are the keys: `g` then the number, the binding
@@ -42,8 +46,8 @@ windows.forEach((w, i) => {
 
 const t =
   lang === "en"
-    ? { nav: "Windows", bob: "ask Bob", keys: "g + number · / search · ? keys" }
-    : { nav: "Fenêtres", bob: "demander à Bob", keys: "g + chiffre · / chercher · ? touches" };
+    ? { nav: "Windows", bob: "ask Bob", go: "g + number", search: "/ search", help: "? keys" }
+    : { nav: "Fenêtres", bob: "demander à Bob", go: "g + chiffre", search: "/ chercher", help: "? touches" };
 ---
 
 <nav class="tmux-bar" aria-label={t.nav}>
@@ -60,7 +64,13 @@ const t =
       ))
     }
   </ol>
-  <span class="keys" aria-hidden="true">{t.keys}</span>
+  {/* The hint is also the fallback: a key a keyboard layout or a browser
+      extension swallows is still one click away. */}
+  <span class="keys">
+    <span aria-hidden="true">{t.go}</span>
+    <button type="button" id="tmux-search">{t.search}</button>
+    <button type="button" id="tmux-help">{t.help}</button>
+  </span>
   <a class="lang" href={otherLang.href} hreflang={lang === "en" ? "fr" : "en"}>{otherLang.label}</a>
   <button type="button" class="bob" id="tmux-bob" aria-haspopup="dialog" aria-label={t.bob}>
     bob <span aria-hidden="true">❯</span>
@@ -77,6 +87,15 @@ const t =
     b.addEventListener("pointerenter", function () {
       document.dispatchEvent(new CustomEvent("palette:prefetch"));
     });
+    var s = document.getElementById("tmux-search");
+    if (s) s.addEventListener("click", function () {
+      document.dispatchEvent(new CustomEvent("palette:open", { detail: { prefix: "/" } }));
+    });
+    var h = document.getElementById("tmux-help");
+    if (h) h.addEventListener("click", function () {
+      var help = document.getElementById("keyboard-help");
+      if (help) help.hidden = !help.hidden;
+    });
     // Bring the current window into view when the row scrolls (a phone).
     var cur = document.querySelector(".tmux-bar [aria-current]");
     if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: "nearest", inline: "center" });
@@ -87,7 +106,8 @@ const t =
   .tmux-bar {
     position: fixed;
     inset: auto 0 0 0;
-    z-index: 200;
+    /* under every overlay (lightbox 100, help 200, palette 300) */
+    z-index: 90;
     display: flex;
     align-items: stretch;
     height: 2.75rem;
@@ -101,7 +121,6 @@ const t =
   }
 
   .session,
-  .keys,
   .lang,
   .bob,
   .windows a {
@@ -147,7 +166,27 @@ const t =
   }
 
   .keys {
+    display: flex;
+    align-items: stretch;
     color: var(--text-faint);
+  }
+
+  .keys > * {
+    display: flex;
+    align-items: center;
+    padding: 0 0.5rem;
+  }
+
+  .keys button {
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .keys button:hover {
+    color: var(--text);
   }
 
   .lang {
@@ -163,6 +202,15 @@ const t =
     font: inherit;
     font-weight: 700;
     cursor: pointer;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tmux-bar {
+      inset: 0 0 auto 0;
+      padding-bottom: 0;
+      border-top: 0;
+      border-bottom: 1px solid var(--panel-border);
+    }
   }
 
   /* No keyboard to press and no room: the hint and the session name go. */

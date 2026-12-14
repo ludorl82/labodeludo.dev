@@ -26,12 +26,12 @@ const tests = (await getCollection(en ? "castsEn" : "casts"))
 const t = en
   ? {
       title: "The ranking",
-      how: "One line per model. For each set of cards, the latest run of each engine, and the faster of the two is shown. Ranked by the Québécois score, then the other two tests, then speed. Eight questions only, graded as is: the test is sometimes wrong, and ties are common.",
+      how: "One line per model. For each set of cards, the latest run of each engine, and the faster of the two is shown. The scores are those of the model's most recent run. Ranked by the Québécois score, then the other two tests, then speed. Eight questions only, graded as is: the test is sometimes wrong, and ties are common.",
       loading: "Loading the results…",
     }
   : {
       title: "Le palmarès",
-      how: "Une ligne par modèle. Pour chaque jeu de cartes, le dernier essai de chaque moteur, et le plus rapide des deux est affiché. Classé par la note de québécois, puis les deux autres tests, puis la vitesse. Huit questions seulement, notées brut : le test se trompe parfois, et les égalités sont fréquentes.",
+      how: "Une ligne par modèle. Pour chaque jeu de cartes, le dernier essai de chaque moteur, et le plus rapide des deux est affiché. Les notes sont celles de l'essai le plus récent du modèle. Classé par la note de québécois, puis les deux autres tests, puis la vitesse. Huit questions seulement, notées brut : le test se trompe parfois, et les égalités sont fréquentes.",
       loading: "Chargement des résultats…",
     };
 ---
@@ -95,11 +95,20 @@ const t = en
           const cur = runs[m.config];
           if (!cur || speed(m) > speed(cur) || (speed(m) === speed(cur) && m.date > cur.date)) runs[m.config] = m;
         }
+        // The scores are those of the model's most recent run that has any,
+        // whichever engine and cards: they vary from one run to the next, and
+        // tying them to the fastest run would rank on a number picked for
+        // another reason.
+        const scored = new Map<string, Mesure>();
+        for (const m of mesures) {
+          if (m.statut !== "ok" || !m.qualite?.quebecois) continue;
+          const name = m.modele + (m.quant ? ` (${m.quant})` : "");
+          if (!scored.has(name) || scored.get(name)!.date < m.date) scored.set(name, m);
+        }
         const rows = [...models.values()]
           .map((x) => {
             const ok = Object.values(x.runs).filter((r) => r.statut === "ok");
-            // The scores of the latest run that produced any.
-            const q = ok.sort((a, b) => b.date.localeCompare(a.date)).find((r) => r.qualite?.quebecois)?.qualite;
+            const q = scored.get(x.name)?.qualite;
             return { ...x, q, best: Math.max(0, ...ok.map((r) => r.decode_jps ?? 0)), fits: ok.length > 0 };
           })
           .filter((x) => x.fits && x.q)

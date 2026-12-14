@@ -3,6 +3,8 @@
 // showLiveArch gate is on (SHOW_LIVE_ARCH=1: staging + the nightly job).
 import LiveArchDiagram from "./LiveArchDiagram.astro";
 import arch from "../data/architecture.json";
+import { getCollection } from "astro:content";
+import { INVENTORY, roleForNode } from "../lib/inventory";
 
 // The generated architecture view. Everything on this page comes from
 // src/data/architecture.json, produced by scripts/topology/join-topology.py
@@ -95,6 +97,53 @@ const edgesLite = edges.map((e) => [e.from, e.to, e.kind]);
 
 // so the live caption can say "cronicle.pub.example.com", not "dns:…"
 const labels = Object.fromEntries(nodes.map((n) => [n.id, n.label]));
+
+// The sheet of a node (tmux redesign, step 5; labo,
+// refonte-site-qwen4-plan.md, section 14): what a click on a box opens, next
+// to the path it already lights. Everything in it is already in the data;
+// only the display was missing. Staging only, behind the redesign's flag.
+//
+// Built here and shipped as JSON so the page's script never touches the
+// inventory or the collections: the role a node plays (the hand-written
+// vocabulary of /inventaire/), its three newest articles, its source file.
+const showFiches = process.env.SHOW_TMUX === "1";
+const posts = showFiches ? await getCollection("blog") : [];
+const fiches = showFiches
+  ? Object.fromEntries(
+      nodes.map((n) => {
+        const key = roleForNode(n.id);
+        const role = key && INVENTORY[key];
+        const articles = role
+          ? role.articles
+              .map((id) => posts.find((p) => p.id === id))
+              .filter((p): p is NonNullable<typeof p> => !!p)
+              .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+              .slice(0, 3)
+              .map((p) => [p.data.title, `/blog/${p.id}/`])
+          : [];
+        const m = n.meta ?? {};
+        const facts = [
+          m.class,
+          m.arch,
+          m.k3sRole && `k3s ${m.k3sRole}`,
+          Array.isArray(m.modules) && m.modules.length && m.modules.join(", "),
+          m.namespace,
+        ]
+          .filter((x) => typeof x === "string" && x)
+          .join(" · ");
+        return [
+          n.id,
+          {
+            kind: n.kind,
+            src: n.repo && n.source ? src(n) : "",
+            facts,
+            role: role ? [role.name, role.description, `/inventaire/${key}/`] : null,
+            articles,
+          },
+        ];
+      }),
+    )
+  : null;
 
 // The public names, grouped by the path they take inward.
 //
@@ -195,6 +244,19 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
     }
   </div>
 
+  {
+    showFiches && (
+      <aside id="fiche" class="fiche" aria-label="Fiche de l'élément choisi" hidden>
+        <div class="fiche-head">
+          <p class="fiche-kind" id="fiche-kind"></p>
+          <button type="button" id="fiche-close" aria-label="Fermer la fiche">×</button>
+        </div>
+        <h2 id="fiche-name"></h2>
+        <div id="fiche-body"></div>
+      </aside>
+    )
+  }
+
   <p class="footnote">
     Je ne lis <em>que</em> les dépôts publics pour dessiner ça — les
     sanitizers et leurs vérifications, qui refusent de publier au moindre
@@ -210,6 +272,7 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
 
   <script type="application/json" id="topo-edges" set:html={JSON.stringify(edgesLite)} />
   <script type="application/json" id="topo-labels" set:html={JSON.stringify(labels)} />
+  {fiches && <script type="application/json" id="topo-fiches" set:html={JSON.stringify(fiches).replace(/</g, "\\u003c")} />}
   <script>
     // One question, asked from either end: **le chemin** — which path through
     // the system does this box sit on? Clicking a public name lights the
@@ -305,13 +368,135 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
       )}.`;
     }
 
+    // --- the sheet of a node (only where the build ships its data) ---------
+    type Fiche = {
+      kind: string; src: string; facts: string;
+      role: [string, string, string] | null; articles: [string, string][];
+    };
+    const fichesEl = document.getElementById("topo-fiches");
+    const fiches: Record<string, Fiche> | null = fichesEl ? JSON.parse(fichesEl.textContent!) : null;
+    const fiche = document.getElementById("fiche");
+    const EDGE_FR: Record<string, [string, string]> = {
+      // [seen from the source, seen from the target]
+      "routes-to": ["mène à", "reçoit de"],
+      protects: ["protège", "protégé par"],
+      "part-of": ["fait partie de", "contient"],
+      "member-of": ["membre de", "a pour membre"],
+      "pinned-to": ["épinglé sur", "garde épinglé"],
+      serves: ["sert", "servi par"],
+      uses: ["utilise", "utilisé par"],
+      is: ["est", "est"],
+    };
+    const el = (tag: string, text = "", cls = "") => {
+      const e = document.createElement(tag);
+      if (text) e.textContent = text;
+      if (cls) e.className = cls;
+      return e;
+    };
+    const kindFr = (k: string) => (KIND_FR[k] ?? [k])[0];
+
+    function showFiche(id: string) {
+      const f = fiches?.[id];
+      if (!fiche || !f) return;
+      document.getElementById("fiche-kind")!.textContent = [kindFr(f.kind), f.facts].filter(Boolean).join(" · ");
+      document.getElementById("fiche-name")!.textContent = name(id);
+      const body = document.getElementById("fiche-body")!;
+      body.replaceChildren();
+
+      if (f.role) {
+        const p = el("p", "", "fiche-role");
+        const a = el("a", f.role[0]) as HTMLAnchorElement;
+        a.href = f.role[2];
+        p.append("Rôle : ", a);
+        body.append(p, el("p", f.role[1], "fiche-desc"));
+      }
+
+      // Neighbours, grouped by what the link says. Each one is a button that
+      // moves the selection there: the drawing shows ~23 boxes of 147 nodes,
+      // and this is the way to the ones it does not draw.
+      const groups = new Map<string, string[]>();
+      for (const [from, to, kind] of edges) {
+        if (from !== id && to !== id) continue;
+        const words = EDGE_FR[kind] ?? [kind, `${kind} (inverse)`];
+        const label = from === id ? words[0] : words[1];
+        const other = from === id ? to : from;
+        if (!groups.has(label)) groups.set(label, []);
+        groups.get(label)!.push(other);
+      }
+      if (groups.size) {
+        const dl = el("dl", "", "fiche-links");
+        for (const [label, ids] of groups) {
+          const dd = el("dd");
+          for (const other of ids.slice(0, 12)) {
+            const b = el("button", name(other)) as HTMLButtonElement;
+            b.type = "button";
+            b.title = kindFr(ns(other));
+            b.addEventListener("click", () => selectId(other));
+            dd.append(b);
+          }
+          if (ids.length > 12) dd.append(el("span", `+ ${ids.length - 12}`, "more"));
+          dl.append(el("dt", label), dd);
+        }
+        body.append(dl);
+      } else {
+        body.append(el("p", "Aucun lien déclaré dans les dépôts publics.", "fiche-desc"));
+      }
+
+      if (f.articles.length) {
+        body.append(el("p", "Articles", "fiche-h"));
+        const ul = el("ul", "", "fiche-articles");
+        for (const [title, href] of f.articles) {
+          const li = el("li");
+          const a = el("a", title) as HTMLAnchorElement;
+          a.href = href;
+          li.append(a);
+          ul.append(li);
+        }
+        body.append(ul);
+      }
+
+      const actions = el("p", "", "fiche-actions");
+      const ask = el("button", "demander à Bob") as HTMLButtonElement;
+      ask.type = "button";
+      ask.addEventListener("click", () =>
+        document.dispatchEvent(new CustomEvent("palette:open", { detail: { prefix: `Que fait ${name(id)} ?` } })),
+      );
+      actions.append(ask);
+      if (f.kind === "host") {
+        const t = el("a", "dans le terminal") as HTMLAnchorElement;
+        t.href = `/terminal/?c=${encodeURIComponent(`archi ${name(id)}`)}`;
+        actions.append(t);
+      }
+      if (f.src) {
+        const a = el("a", "fichier source ↗") as HTMLAnchorElement;
+        a.href = f.src;
+        actions.append(a);
+      }
+      body.append(actions);
+      fiche.hidden = false;
+    }
+    function hideFiche() {
+      if (fiche) fiche.hidden = true;
+    }
+    // A node reached from a sheet may have no box of its own on the drawing.
+    function selectId(id: string) {
+      active = id;
+      const sel = pathThrough(g, id);
+      apply(sel);
+      say.innerHTML = describe(id, sel);
+      showFiche(id);
+    }
+    document.getElementById("fiche-close")?.addEventListener("click", hideFiche);
+
     function select(el: HTMLElement, key: string) {
       active = key;
       if (el.dataset.node) {
         const sel = pathThrough(g, el.dataset.node);
         apply(sel);
         say.innerHTML = describe(el.dataset.node, sel);
+        showFiche(el.dataset.node);
       } else {
+        hideFiche();
         // an aggregate box stands for its members, not for a path through
         // them — light exactly those and say so
         const ids = idsOf(el);
@@ -323,6 +508,7 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
 
     function clear() {
       active = null;
+      hideFiche();
       apply(null);
       say.innerHTML = IDLE;
     }
@@ -347,6 +533,155 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
   </script>
 
 <style>
+  /* The sheet of a node. A drawer at the right on a wide screen; a sheet
+     rising from the bottom on a narrow one, above the status line, where a
+     thumb reaches it. Its content is built by script, hence :global. */
+  .fiche {
+    position: fixed;
+    z-index: 80;
+    right: 1rem;
+    top: 3.75rem;
+    width: 21rem;
+    max-height: calc(100vh - 5rem);
+    overflow-y: auto;
+    padding: 0.9rem 1rem 1rem;
+    background: var(--panel);
+    border: 1px solid var(--accent-live);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .fiche[hidden] {
+    display: none;
+  }
+
+  @media (max-width: 900px) {
+    .fiche {
+      inset: auto 0 calc(2.75rem + env(safe-area-inset-bottom)) 0;
+      width: auto;
+      max-height: 55vh;
+      border-width: 1px 0 0;
+    }
+  }
+
+  /* A narrow window driven by a mouse has the status line at the top. */
+  @media (max-width: 900px) and (hover: hover) and (pointer: fine) {
+    .fiche {
+      bottom: 0;
+    }
+  }
+
+  .fiche-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .fiche-kind {
+    margin: 0;
+    color: var(--text-faint);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+
+  #fiche-close {
+    flex: 0 0 auto;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -0.6rem -0.7rem 0 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 1.4rem;
+    cursor: pointer;
+  }
+
+  .fiche h2 {
+    margin: 0 0 0.6rem;
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .fiche :global(p) {
+    margin: 0 0 0.5rem;
+  }
+
+  .fiche :global(a) {
+    color: var(--text);
+  }
+
+  .fiche :global(.fiche-desc) {
+    color: var(--text-muted);
+  }
+
+  .fiche :global(.fiche-h),
+  .fiche :global(dt) {
+    margin: 0.75rem 0 0.3rem;
+    color: var(--text-faint);
+    font-size: 0.8125rem;
+  }
+
+  .fiche :global(dl),
+  .fiche :global(dd),
+  .fiche :global(ul) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .fiche :global(dd) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .fiche :global(dd button),
+  .fiche :global(.fiche-actions > *) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.2rem 0.7rem;
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+
+  .fiche :global(dd button:hover),
+  .fiche :global(.fiche-actions > *:hover) {
+    color: var(--text);
+    border-color: var(--text-muted);
+  }
+
+  .fiche :global(.more) {
+    align-self: center;
+    color: var(--text-faint);
+  }
+
+  .fiche :global(li) {
+    padding: 0.3rem 0;
+  }
+
+  .fiche :global(.fiche-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 1rem 0 0;
+  }
+
+  .fiche :global(.fiche-actions button) {
+    border-color: var(--accent-live);
+    color: var(--accent-live);
+  }
+
   /* Fade the decorative layer along with the boxes while something is
      selected. Without this only the 23 node boxes dim and the ~29 arrows,
      labels and frames stay at full strength — arrows pointing at boxes you

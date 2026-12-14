@@ -35,6 +35,11 @@
 //     flag carries a number when the seed enumerated the cards. A guest's
 //     list is its host's cards lent downstairs, not new hardware: a bay's
 //     tally counts rows, because rows are the boxes standing on a shelf.
+//   * `movable` is the seed's answer to « peut changer d'hôte »: the seed
+//     set it on every guest whose role says « déplaçable » (2026-12-14). It
+//     is a field of the data like the others, so a chip carries a mark when
+//     it says true — never derived from the free prose, and never counted as
+//     a row: a floating guest is still a guest, inside the box that holds it.
 //
 // Palette: this site is monochrome on purpose, so "colour by network" means
 // the existing grayscale accents, not new hues.
@@ -55,6 +60,7 @@ type Device = {
   gpu?: boolean;
   gpus?: Gpu[];
   count?: number;
+  movable?: boolean;
 };
 // one entry of `gpus`: a card the document saw in a box. `vram` arrives as
 // free text, and empty when the document had nothing to say about it.
@@ -355,8 +361,8 @@ const shownGpu = RACKS.some((r) => {
   );
 });
 
-// a hosted box written out in words, with the cards the seed named for it and
-// the réseau the chip is coloured by
+// a hosted box written out in words, with the cards the seed named for it,
+// whether it can change host, and the réseau the chip is coloured by
 const hostedWord = (d: Device) => {
   const list = gpuList(d);
   const n = cards(d).length;
@@ -366,10 +372,18 @@ const hostedWord = (d: Device) => {
         ? `avec une carte ${GPU_TAG}`
         : ""
       : `avec la${n > 1 ? "s" : ""} carte${n > 1 ? "s" : ""} ${GPU_TAG} ${list.join(", ")}`,
+    d.movable === true ? "déplaçable d'un hôte à l'autre" : "",
     networkWord(d),
   ].filter(Boolean);
   return bits.length ? `${d.name} (${bits.join(", ")})` : d.name;
 };
+
+// the seed flags the guests that can change host (`movable`, 2026-12-14).
+// The mark is drawn only where at least one chip carries it — a legend never
+// explains a mark that is not on the page.
+const shownMovable = RACKS.some((r) =>
+  rowsFor(r.key).some((d) => hostedOn(d.name).some((hd) => hd.movable === true)),
+);
 
 const legend = [
   ...shownNetworks.map((n) => ({
@@ -384,13 +398,17 @@ const legend = [
   ...(shownGpu
     ? [{ tone: "var(--text-muted)", text: `${GPU_TAG} dans cette machine, ×N le nombre de cartes`, power: false, gpu: true }]
     : []),
+  ...(shownMovable
+    ? [{ tone: "var(--text-faint)", text: "puce « déplaçable » : change d'hôte sans s'éteindre", power: false, gpu: false, movable: true }]
+    : []),
 ];
 let legendX = TOP;
 const legendItems = legend.map((item) => {
   const at = legendX;
   // the swatch and the rail glyph fit in the 10px before their words; a drawn
-  // mini-chip with a flag written on it does not, so it gets a wider sample
-  const sample = item.gpu ? 30 : 10;
+  // mini-chip with a flag written on it does not, so it gets a wider sample.
+  // the movable sample is a mini-chip too: the mark lives on the chips.
+  const sample = item.gpu || item.movable ? 30 : 10;
   legendX += sample + 6 + item.text.length * 5.2;
   return { ...item, x: at, labelX: at + sample };
 });
@@ -457,6 +475,9 @@ const ariaLabel = hasRacks
       : "") +
     (shownGpu
       ? " Le drapeau GPU écrit près d'un nom vient de l'inventaire : le champ gpu quand le document répond oui sans détailler, et le champ gpus quand il énumère les cartes — le nombre écrit après le drapeau est alors le compte de cette énumération, carte par carte. Une carte passée en passthrough à une machine invitée est celle de son hôte : elle est comptée une fois, sur la rangée de la boîte où elle est vissée — la puce d'en dessous la nomme, elle ne la recompte pas."
+      : "") +
+    (shownMovable
+      ? " Une puce marquée « déplaçable » est une machine virtuelle que l'inventaire autorise à changer d'hôte sans s'éteindre : la marque vient du champ movable du document, pas de la description ; les puces sans marque n'ont pas ce champ-là."
       : "")
   : "Élévation des baies — l'inventaire matériel ne place aucun équipement en baie.";
 ---
@@ -581,6 +602,14 @@ const ariaLabel = hasRacks
                                 {GPU_TAG}
                               </text>
                             )}
+                            {/* the seed says the guest can move hosts: a small
+                                filled square at the chip's right, above the name
+                                line — the dashed border says "lives in this
+                                box", not "stays in this box" */}
+                            {hd.movable === true && (
+                              <rect x={cx + CHIP_W - 6} y={cy + 2} width="4" height="4"
+                                    fill="var(--text-faint)" />
+                            )}
                           </Fragment>
                         );
                       })}
@@ -608,6 +637,13 @@ const ariaLabel = hasRacks
                         font-family="var(--font-mono)" font-size="6.5" fill="var(--text-muted)">
                     {GPU_TAG}
                   </text>
+                </Fragment>
+              ) : item.movable ? (
+                <Fragment>
+                  <rect x={item.x} y={legendY - 10} width="24" height="12" rx="2"
+                        fill="none" stroke="var(--panel-border)" stroke-dasharray="2 2" />
+                  <rect x={item.x + 18} y={legendY - 8} width="4" height="4"
+                        fill="var(--text-faint)" />
                 </Fragment>
               ) : item.power ? (
                 <Fragment>
@@ -654,6 +690,12 @@ const ariaLabel = hasRacks
           d'une baie ne compte que les boîtes posées sur une tablette : le métal
           prêté à une VM reste vissé chez son hôte, je ne le descends pas deux
           étages pour faire joli.</>
+        )}{" "}
+        {shownMovable && (
+          <> Un petit carré en haut à droite d'une puce, c'est le champ
+          movable du document qui dit oui : cette machine virtuelle peut
+          changer d'hôte sans s'éteindre. Les autres puces n'ont pas ce champ —
+          le dessin ne devine pas une mobilité que la donnée ne promet pas.</>
         )}
         {anyPower && (
           <> À droite, le rail vertical relie une rangée à l'onduleur que

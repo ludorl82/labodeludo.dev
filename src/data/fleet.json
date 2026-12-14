@@ -452,6 +452,7 @@
       "gpu": false,
       "hostedBy": "bob",
       "iacDeclared": true,
+      "movable": true,
       "name": "coquille",
       "network": "vlan10",
       "role": "console de gestion du cluster (pas un nœud k3s)"
@@ -459,8 +460,9 @@
     {
       "class": "vm",
       "gpu": false,
-      "hostedBy": "bob",
+      "hostedBy": "stella",
       "iacDeclared": false,
+      "movable": true,
       "name": "win11",
       "network": "vlan10",
       "role": "VM de bureau Windows 11 Pro, à la demande, sans carte graphique ; pas un nœud k3s"
@@ -468,8 +470,9 @@
     {
       "class": "vm",
       "gpu": false,
-      "hostedBy": "bob",
+      "hostedBy": "stella",
       "iacDeclared": true,
+      "movable": true,
       "name": "worker3",
       "network": "vlan10",
       "role": "agent k3s"
@@ -477,8 +480,9 @@
     {
       "class": "vm",
       "gpu": false,
-      "hostedBy": "vega",
+      "hostedBy": "luna",
       "iacDeclared": true,
+      "movable": true,
       "name": "worker4",
       "network": "vlan10",
       "role": "agent k3s"
@@ -488,6 +492,7 @@
       "gpu": false,
       "hostedBy": "luna",
       "iacDeclared": true,
+      "movable": true,
       "name": "worker5",
       "network": "vlan10",
       "role": "agent k3s (CPU seulement), déplaçable entre les hôtes X11SRA"
@@ -495,15 +500,16 @@
     {
       "class": "vm",
       "gpu": false,
-      "hostedBy": "vega",
+      "hostedBy": "luna",
       "iacDeclared": true,
+      "movable": true,
       "name": "robin",
       "network": "vlan10",
       "role": "ligne téléphonique de Bob (Asterisk), toujours allumée, déplaçable entre les hôtes X11SRA — pas un nœud k3s"
     }
   ],
   "fleetVersion": 1,
-  "generated": "2026-12-13T03:00:43Z",
+  "generated": "2026-12-14T11:41:50Z",
   "racks": {
     "rolling-rack": {
       "kind": "sur roulettes, 2 montants",

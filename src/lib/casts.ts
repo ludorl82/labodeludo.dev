@@ -3,7 +3,7 @@ import { getCollection, type CollectionEntry } from "astro:content";
 export type CastType = CollectionEntry<"casts">["data"]["type"];
 
 /* L'ordre est celui des pastilles du filtre : du plus courant au plus rare. */
-export const CAST_TYPES: CastType[] = ["reconstitution", "prise-reelle", "chat", "simulation"];
+export const CAST_TYPES: CastType[] = ["reconstitution", "prise-reelle", "chat", "simulation", "mesure"];
 
 export const CAST_TYPE_LABELS: Record<"fr" | "en", Record<CastType, string>> = {
   fr: {
@@ -11,12 +11,14 @@ export const CAST_TYPE_LABELS: Record<"fr" | "en", Record<CastType, string>> = {
     "prise-reelle": "Prise réelle",
     chat: "Chat du site",
     simulation: "Simulation",
+    mesure: "Mesure",
   },
   en: {
     reconstitution: "Reconstruction",
     "prise-reelle": "Real capture",
     chat: "Site chat",
     simulation: "Simulation",
+    mesure: "Measurement",
   },
 };
 
@@ -27,12 +29,14 @@ export const CAST_TYPE_HINTS: Record<"fr" | "en", Record<CastType, string>> = {
     "prise-reelle": "La console enregistrée pour vrai avec asciinema",
     chat: "Des réponses du chat du site, capturées mot pour mot",
     simulation: "Un comportement réel, rejoué pour l'enregistrement",
+    mesure: "Un essai du banc : la vraie réponse du modèle, rejouée à la vitesse mesurée",
   },
   en: {
     reconstitution: "A Claude Code session rebuilt afterwards from its real transcript",
     "prise-reelle": "The console, recorded for real with asciinema",
     chat: "Answers from the site chat, captured word for word",
     simulation: "A real behaviour, replayed for the recording",
+    mesure: "A bench test: the model's real answer, replayed at the measured speed",
   },
 };
 

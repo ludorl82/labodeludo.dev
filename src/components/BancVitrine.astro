@@ -1,0 +1,233 @@
+---
+/**
+ * The bench as a showcase (tmux redesign, step 4; labo,
+ * refonte-site-qwen4-plan.md, section 14): one line per model above the
+ * full table, answering the page's own question at a glance. Does it run
+ * on one gamer's card, on three, how fast, and how well does it read
+ * Québécois French, which is the one measure other benches do not have.
+ *
+ * Same data and same rules as BancResultats: /banc/resultats.json, fetched
+ * in the page, written with textContent only (a model's name comes from
+ * Hugging Face). The table below stays the complete record; this is a
+ * reading of it, and it says how it ranks.
+ */
+import { getCollection } from "astro:content";
+
+interface Props {
+  lang?: "fr" | "en";
+}
+const { lang = "fr" } = Astro.props;
+const en = lang === "en";
+
+const tests = (await getCollection(en ? "castsEn" : "casts"))
+  .filter((c) => c.data.type === "mesure")
+  .map((c) => ({ id: c.id.replace(/^essai-/, ""), href: `${en ? "/en" : ""}/casts/${c.id}/` }));
+
+const t = en
+  ? {
+      title: "The ranking",
+      how: "One line per model. For each set of cards, the latest run of each engine, and the faster of the two is shown. The scores are those of the model's most recent run. Ranked by the Québécois score, then the other two tests, then speed. Eight questions only, graded as is: the test is sometimes wrong, and ties are common.",
+      loading: "Loading the results…",
+    }
+  : {
+      title: "Le palmarès",
+      how: "Une ligne par modèle. Pour chaque jeu de cartes, le dernier essai de chaque moteur, et le plus rapide des deux est affiché. Les notes sont celles de l'essai le plus récent du modèle. Classé par la note de québécois, puis les deux autres tests, puis la vitesse. Huit questions seulement, notées brut : le test se trompe parfois, et les égalités sont fréquentes.",
+      loading: "Chargement des résultats…",
+    };
+---
+
+<section class="vitrine" data-vitrine data-lang={lang} data-tests={JSON.stringify(tests)}>
+  <h2>{t.title}</h2>
+  <p class="how">{t.how}</p>
+  <ol data-list><li class="placeholder">{t.loading}</li></ol>
+</section>
+
+<script>
+  type Mesure = {
+    date: string; modele: string; config: string; statut: string; quant?: string; moteur?: string;
+    decode_jps?: number; qualite?: Record<string, string>;
+  };
+
+  const root = document.querySelector<HTMLElement>("[data-vitrine]");
+  if (root) {
+    const EN = root.dataset.lang === "en";
+    const tests = JSON.parse(root.dataset.tests || "[]") as { id: string; href: string }[];
+    const list = root.querySelector<HTMLElement>("[data-list]")!;
+    const S = EN
+      ? { qc: "Québécois", base: "basics", tools: "tools", one: "one card", three: "three cards", unit: "tok/s",
+          no: "does not fit", none: "not measured", watch: "watch the test", locale: "en-CA",
+          statuts: { ne_rentre_pas: "does not fit", trop_gros: "too big", echec: "failed", introuvable: "not found" } as Record<string, string> }
+      : { qc: "québécois", base: "base", tools: "outils", one: "une carte", three: "trois cartes", unit: "j/s",
+          no: "n'entre pas", none: "pas mesuré", watch: "voir l'essai", locale: "fr-CA",
+          statuts: { ne_rentre_pas: "n'entre pas", trop_gros: "trop gros", echec: "échec", introuvable: "introuvable" } as Record<string, string> };
+
+    const el = (tag: string, text = "", cls = "") => {
+      const e = document.createElement(tag);
+      if (text) e.textContent = text;
+      if (cls) e.className = cls;
+      return e;
+    };
+    const num = (v: number) => v.toLocaleString(S.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const part = (s: string | undefined) => {
+      const [a, b] = (s ?? "").split("/").map(Number);
+      return Number.isFinite(a) && b > 0 ? a / b : -1;
+    };
+
+    fetch("/banc/resultats.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((res) => {
+        const mesures: Mesure[] = Array.isArray(res.mesures) ? res.mesures : [];
+        // For each model and set of cards: the latest run of EACH engine, then
+        // the fastest of those that fit. The same model is measured under
+        // llama.cpp and Ollama, often a day apart and at different speeds; the
+        // plain latest run would show whichever engine happened to go last.
+        const latest = new Map<string, Mesure>();
+        for (const m of mesures) {
+          const k = `${m.modele}|${m.quant ?? ""}|${m.config}|${m.moteur ?? ""}`;
+          if (!latest.has(k) || latest.get(k)!.date < m.date) latest.set(k, m);
+        }
+        const speed = (r: Mesure) => (r.statut === "ok" ? r.decode_jps ?? 0 : -1);
+        const models = new Map<string, { name: string; runs: Record<string, Mesure> }>();
+        for (const m of latest.values()) {
+          const name = m.modele + (m.quant ? ` (${m.quant})` : "");
+          if (!models.has(name)) models.set(name, { name, runs: {} });
+          const runs = models.get(name)!.runs;
+          const cur = runs[m.config];
+          if (!cur || speed(m) > speed(cur) || (speed(m) === speed(cur) && m.date > cur.date)) runs[m.config] = m;
+        }
+        // The scores are those of the model's most recent run that has any,
+        // whichever engine and cards: they vary from one run to the next, and
+        // tying them to the fastest run would rank on a number picked for
+        // another reason.
+        const scored = new Map<string, Mesure>();
+        for (const m of mesures) {
+          if (m.statut !== "ok" || !m.qualite?.quebecois) continue;
+          const name = m.modele + (m.quant ? ` (${m.quant})` : "");
+          if (!scored.has(name) || scored.get(name)!.date < m.date) scored.set(name, m);
+        }
+        const rows = [...models.values()]
+          .map((x) => {
+            const ok = Object.values(x.runs).filter((r) => r.statut === "ok");
+            const q = scored.get(x.name)?.qualite;
+            return { ...x, q, best: Math.max(0, ...ok.map((r) => r.decode_jps ?? 0)), fits: ok.length > 0 };
+          })
+          .filter((x) => x.fits && x.q)
+          .sort(
+            (a, b) =>
+              part(b.q!.quebecois) - part(a.q!.quebecois) ||
+              part(b.q!.base) + part(b.q!["outils-ha"]) - (part(a.q!.base) + part(a.q!["outils-ha"])) ||
+              b.best - a.best,
+          );
+
+        list.replaceChildren();
+        for (const x of rows) {
+          const li = el("li");
+          const head = el("div", "", "head");
+          head.append(el("strong", x.name), el("span", `${S.qc} ${x.q!.quebecois}`, "qc"));
+          const sub = el("div", "", "sub");
+          sub.append(el("span", `${S.base} ${x.q!.base ?? ""} · ${S.tools} ${x.q!["outils-ha"] ?? ""}`));
+          for (const [config, label] of [["1x3060", S.one], ["3x3060", S.three]] as const) {
+            const r = x.runs[config];
+            const text = !r ? S.none : r.statut === "ok" && r.decode_jps ? `${num(r.decode_jps)} ${S.unit} (${r.moteur === "llamacpp" ? "llama.cpp" : "Ollama"})` : S.statuts[r.statut] ?? r.statut;
+            sub.append(el("span", `${label} : ${text}`, r && r.statut === "ok" ? "fits" : "nofit"));
+          }
+          const test = tests.find((y) => x.name.toLowerCase().startsWith(y.id));
+          if (test) {
+            const a = el("a", `▶ ${S.watch}`) as HTMLAnchorElement;
+            a.href = test.href;
+            sub.append(a);
+          }
+          li.append(head, sub);
+          list.append(li);
+        }
+        if (!rows.length) root.hidden = true;
+      })
+      .catch(() => {
+        // No results next to the site (a local build): the table below says so.
+        root.hidden = true;
+      });
+  }
+</script>
+
+<style>
+  .vitrine {
+    margin: 1.5rem 0 2.5rem;
+    font-family: var(--font-mono);
+  }
+
+  h2 {
+    margin: 0 0 0.4rem;
+    font-size: 1.1rem;
+  }
+
+  .how {
+    margin: 0 0 1rem;
+    max-width: var(--measure);
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: rang;
+    border: 1px solid var(--panel-border);
+  }
+
+  ol :global(li) {
+    counter-increment: rang;
+    padding: 0.7rem 1rem;
+    border-top: 1px solid #262626;
+  }
+
+  ol :global(li:first-child) {
+    border-top: 0;
+  }
+
+  ol :global(.placeholder) {
+    color: var(--text-faint);
+  }
+
+  ol :global(.head) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.2rem 1rem;
+  }
+
+  ol :global(.head strong)::before {
+    content: counter(rang) ". ";
+    font-weight: 400;
+    color: var(--text-faint);
+  }
+
+  ol :global(.head strong) {
+    overflow-wrap: anywhere;
+  }
+
+  ol :global(.qc) {
+    color: var(--accent-live);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  ol :global(.sub) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 1.25rem;
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+
+  ol :global(.nofit) {
+    color: var(--text-faint);
+  }
+
+  ol :global(.sub a) {
+    color: var(--accent-live);
+    text-decoration: none;
+  }
+</style>

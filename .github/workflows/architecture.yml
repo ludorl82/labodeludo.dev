@@ -61,9 +61,13 @@ jobs:
         with:
           fail-on-join-error: "true"
       - run: npm ci
+      # The same flags as deploy.yml's prod job, always: this job rebuilds and
+      # publishes production every morning, and a flag missing here takes its
+      # feature out of the site daily (see the note in deploy.yml).
       - run: npm run build
         env:
           SHOW_LIVE_ARCH: "1"
+          SHOW_TMUX: "1"
       - name: Deploy to prod
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.LABODELUDO_S3_ACCESS_KEY_ID }}

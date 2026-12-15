@@ -247,6 +247,13 @@ const t = {
     top: 0;
   }
 
+  /* The tmux status line sits at the top with a mouse (TmuxBar.astro). */
+  @media (hover: hover) and (pointer: fine) {
+    :global(body.has-tmux) thead th {
+      top: 2.8rem;
+    }
+  }
+
   .num {
     text-align: right;
     font-variant-numeric: tabular-nums;

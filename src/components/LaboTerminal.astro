@@ -1,0 +1,413 @@
+---
+/**
+ * The lab's terminal: a real prompt with a closed set of commands.
+ *
+ * Step 2 of the redesign (labo, refonte-site-qwen4-plan.md, section 14.5,
+ * option A). It replaces a gag (the Konami code's fake `sudo su -`) with
+ * something that answers, and it stays safe by construction:
+ *
+ *  - Nothing a visitor types runs anywhere. Each command is a function in
+ *    this file that reads a PUBLIC file of the site (the bench results, the
+ *    search index, the architecture snapshot) or, for `bob`, posts to the
+ *    chat Worker that already exists, with its own rate limit.
+ *  - Output is written with textContent, never innerHTML: what the model or
+ *    a data file says is text, not markup.
+ *  - No shell, no container, no new endpoint in the lab.
+ *
+ * `?c=<command>` prefills the prompt (it does NOT run it): a link, or Bob,
+ * can hand the visitor a command, and the visitor presses Enter.
+ */
+import { getCollection } from "astro:content";
+import arch from "../data/architecture.json";
+
+interface Props {
+  lang: "fr" | "en";
+  windows: { href: string; label: string }[];
+}
+
+const { lang, windows } = Astro.props;
+const en = lang === "en";
+
+/* The hosts of the public snapshot, with what touches them. Built here so the
+   page ships a few kilobytes of it rather than the whole graph. */
+type N = { id: string; kind: string; label: string; meta?: any; repo?: string; source?: string };
+const nodes = arch.nodes as N[];
+const byId = new Map(nodes.map((n) => [n.id, n]));
+const hosts = nodes
+  .filter((n) => n.kind === "host")
+  .map((n) => ({
+    name: n.label,
+    cls: n.meta?.class ?? "",
+    arch: n.meta?.arch ?? "",
+    modules: (n.meta?.modules ?? []) as string[],
+    source: n.repo && n.source ? `${n.repo}/${n.source}` : "",
+    links: (arch.edges as { from: string; to: string; kind: string }[])
+      .filter((e) => e.from === n.id || e.to === n.id)
+      .map((e) => {
+        const other = byId.get(e.from === n.id ? e.to : e.from);
+        return other ? `${e.kind} ${other.kind}:${other.label}` : "";
+      })
+      .filter(Boolean)
+      .slice(0, 12),
+  }));
+
+const tests = (await getCollection(en ? "castsEn" : "casts"))
+  .filter((c) => c.data.type === "mesure")
+  .map((c) => ({ id: c.id.replace(/^essai-/, ""), title: c.data.title, href: `${en ? "/en" : ""}/casts/${c.id}/` }));
+
+const t = en
+  ? {
+      label: "The lab's terminal",
+      input: "Command",
+      welcome: "The lab's terminal. Type help, then Enter.",
+      safe: "Nothing you type runs on a machine: each command reads a public file of this site, and bob asks the chat.",
+    }
+  : {
+      label: "Le terminal du labo",
+      input: "Commande",
+      welcome: "Le terminal du labo. Tape aide, puis Entrée.",
+      safe: "Rien de ce que tu tapes ne roule sur une machine : chaque commande lit un fichier public du site, et bob interroge le chat.",
+    };
+---
+
+<section
+  class="labo-term"
+  aria-label={t.label}
+  data-lang={lang}
+  data-hosts={JSON.stringify(hosts)}
+  data-tests={JSON.stringify(tests)}
+  data-windows={JSON.stringify(windows)}
+>
+  <div class="out" id="lt-out" role="log" aria-live="polite">
+    <p class="dim">{t.welcome}</p>
+    <p class="dim">{t.safe}</p>
+  </div>
+  <form class="line" id="lt-form">
+    <label for="lt-in"><span class="who">visiteur@labo</span><span class="sep">:~$</span><span class="sr">{t.input}</span></label>
+    <input id="lt-in" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="500" />
+  </form>
+  <noscript><p class="dim">{en ? "This terminal needs JavaScript." : "Ce terminal demande JavaScript."}</p></noscript>
+</section>
+
+<script>
+  import { toMessages } from "../lib/bob-memory";
+
+  const root = document.querySelector<HTMLElement>(".labo-term");
+  if (root) {
+    const en = root.dataset.lang === "en";
+    const hosts = JSON.parse(root.dataset.hosts!) as {
+      name: string; cls: string; arch: string; modules: string[]; source: string; links: string[];
+    }[];
+    const tests = JSON.parse(root.dataset.tests!) as { id: string; title: string; href: string }[];
+    const windows = JSON.parse(root.dataset.windows!) as { href: string; label: string }[];
+    const out = root.querySelector<HTMLElement>("#lt-out")!;
+    const form = root.querySelector<HTMLFormElement>("#lt-form")!;
+    const input = root.querySelector<HTMLInputElement>("#lt-in")!;
+    const history: string[] = [];
+    let cursor = 0;
+    let busy = false;
+    let turns: { role: "user" | "assistant"; content: string }[] = [];
+
+    const say = (text: string, cls = "") => {
+      const p = document.createElement("p");
+      if (cls) p.className = cls;
+      p.textContent = text;
+      out.append(p);
+      p.scrollIntoView({ block: "nearest" });
+      return p;
+    };
+    const table = (rows: string[][]) => {
+      const w = rows[0].map((_, i) => Math.max(...rows.map((r) => r[i].length)));
+      const pre = document.createElement("pre");
+      pre.textContent = rows.map((r) => r.map((c, i) => c.padEnd(w[i])).join("  ").trimEnd()).join("\n");
+      out.append(pre);
+      pre.scrollIntoView({ block: "nearest" });
+    };
+    const num = (x: number, d = 1) =>
+      x.toLocaleString(en ? "en-CA" : "fr-CA", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+    type Row = {
+      date: string; moteur: string; version: string; modele: string; config: string; statut: string;
+      decode_jps?: number; ttft_court_s?: number; vram_pic_total_mio?: number;
+      qualite?: Record<string, string>;
+    };
+    let bench: Row[] | null = null;
+    async function loadBench() {
+      if (!bench) {
+        const r = await fetch("/banc/resultats.json", { cache: "no-cache" });
+        bench = ((await r.json()).mesures ?? []) as Row[];
+      }
+      return bench;
+    }
+
+    const HELP = en
+      ? [
+          ["help", "this list"],
+          ["bench [model]", "the bench: the fastest models, or every run of one"],
+          ["test [id]", "Bob's tests, as recordings"],
+          ["bob <question>", "ask Bob (the lab's own model answers)"],
+          ["archi [host]", "the lab's machines, from the public snapshot"],
+          ["articles <word>", "search the articles"],
+          ["ls", "the windows of this site"],
+          ["cd <window>", "go to a window"],
+          ["sudo su -", "try it"],
+          ["clear", "clear the screen"],
+        ]
+      : [
+          ["aide", "cette liste"],
+          ["banc [modèle]", "le banc : les modèles les plus rapides, ou tous les essais d'un seul"],
+          ["essai [id]", "les essais de Bob, en enregistrements"],
+          ["bob <question>", "demander à Bob (le modèle du labo répond)"],
+          ["archi [hôte]", "les machines du labo, d'après l'instantané public"],
+          ["articles <mot>", "chercher dans les articles"],
+          ["ls", "les fenêtres du site"],
+          ["cd <fenêtre>", "aller à une fenêtre"],
+          ["sudo su -", "essaie"],
+          ["clear", "vider l'écran"],
+        ];
+
+    const commands: Record<string, (arg: string) => Promise<void> | void> = {
+      help: () => table(HELP),
+      clear: () => out.replaceChildren(),
+      ls: () => table(windows.map((w, i) => [`${i + 1}:${w.label}`, w.href])),
+      cd: (arg) => {
+        const w = windows.find((x, i) => x.label === arg || String(i + 1) === arg);
+        if (!w) return void say(en ? `cd: no such window: ${arg}` : `cd : aucune fenêtre « ${arg} »`, "err");
+        location.href = w.href;
+      },
+      sudo: () => {
+        say(en ? "[sudo] password for visitor: ********" : "[sudo] mot de passe pour visiteur : ********", "dim");
+        say(
+          en
+            ? "visitor is not in the sudoers file. This incident will be reported to Bob."
+            : "visiteur n'est pas dans le fichier sudoers. Cet incident sera rapporté à Bob.",
+        );
+      },
+      bench: async (arg) => {
+        const rows = (await loadBench()).filter((r) => r.statut === "ok" && r.decode_jps);
+        const unit = en ? "tok/s" : "j/s";
+        if (arg) {
+          const mine = rows.filter((r) => r.modele.toLowerCase().includes(arg.toLowerCase()));
+          if (!mine.length) return void say(en ? `bench: nothing for "${arg}"` : `banc : rien pour « ${arg} »`, "err");
+          mine.sort((a, b) => b.date.localeCompare(a.date));
+          table([
+            ["date", en ? "model" : "modèle", en ? "engine" : "moteur", "config", unit, en ? "peak MiB" : "pic Mio", "tests"],
+            ...mine.slice(0, 15).map((r) => [
+              r.date, r.modele, `${r.moteur} ${r.version}`, r.config, num(r.decode_jps!),
+              String(r.vram_pic_total_mio ?? ""), Object.values(r.qualite ?? {}).join(" "),
+            ]),
+          ]);
+          return;
+        }
+        // The latest run of each model and configuration, fastest first.
+        const last = new Map<string, Row>();
+        for (const r of rows) {
+          const k = `${r.modele}|${r.config}`;
+          if (!last.has(k) || last.get(k)!.date < r.date) last.set(k, r);
+        }
+        const top = [...last.values()].sort((a, b) => b.decode_jps! - a.decode_jps!).slice(0, 12);
+        table([
+          [en ? "model" : "modèle", "config", unit, "date"],
+          ...top.map((r) => [r.modele, r.config, num(r.decode_jps!), r.date]),
+        ]);
+        say(en ? `${rows.length} runs that fit. bench <model> for one model.` : `${rows.length} essais qui entrent. banc <modèle> pour un seul.`, "dim");
+      },
+      test: (arg) => {
+        if (!arg) {
+          if (!tests.length) return void say(en ? "no test recorded yet" : "aucun essai enregistré", "dim");
+          return table(tests.map((x) => [x.id, x.title]));
+        }
+        const x = tests.find((y) => y.id.includes(arg.toLowerCase()));
+        if (!x) return void say(en ? `test: unknown: ${arg}` : `essai : inconnu : ${arg}`, "err");
+        location.href = x.href;
+      },
+      archi: (arg) => {
+        if (!arg) return table([[en ? "host" : "hôte", en ? "class" : "classe", "arch"], ...hosts.map((h) => [h.name, h.cls, h.arch])]);
+        const h = hosts.find((x) => x.name === arg.toLowerCase());
+        if (!h) return void say(en ? `archi: unknown host: ${arg}` : `archi : hôte inconnu : ${arg}`, "err");
+        table([
+          [en ? "host" : "hôte", h.name],
+          [en ? "class" : "classe", h.cls],
+          ["arch", h.arch],
+          ["modules", h.modules.join(", ")],
+          ["source", h.source],
+          ...h.links.map((l, i) => [i ? "" : en ? "links" : "liens", l]),
+        ]);
+      },
+      articles: async (arg) => {
+        if (!arg) return void say(en ? "articles: give a word" : "articles : donne un mot", "err");
+        const r = await fetch("/search-index.json");
+        const all = ((await r.json()).entries ?? []) as { kind: string; lang: string; title: string; href: string; date: string }[];
+        const q = arg.toLowerCase();
+        const hits = all.filter((e) => e.kind === "article" && e.lang === (en ? "en" : "fr") && e.title.toLowerCase().includes(q)).slice(0, 10);
+        if (!hits.length) return void say(en ? `articles: nothing for "${arg}"` : `articles : rien pour « ${arg} »`, "dim");
+        for (const e of hits) {
+          const p = document.createElement("p");
+          const a = document.createElement("a");
+          a.href = e.href;
+          a.textContent = e.title;
+          p.append(`${String(e.date).slice(0, 10)}  `, a);
+          out.append(p);
+        }
+      },
+      bob: async (arg) => {
+        if (!arg) return void say(en ? "bob: ask a question" : "bob : pose une question", "err");
+        const p = say(en ? "bob is thinking…" : "bob réfléchit…", "dim");
+        const sent = [...turns, { role: "user" as const, content: arg }];
+        try {
+          const res = await fetch("/api/bob/chat", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ messages: toMessages(sent as any) }),
+          });
+          const data = await res.json();
+          p.className = "";
+          p.textContent = `● ${data.reply || (en ? "(no answer)" : "(pas de réponse)")}`;
+          if (data.reply) turns = [...sent, { role: "assistant" as const, content: data.reply }].slice(-12);
+        } catch {
+          p.className = "err";
+          p.textContent = en ? "the line is down. try again." : "le fil est coupé. réessaie.";
+        }
+      },
+    };
+    // French names for the same commands.
+    const alias: Record<string, string> = { aide: "help", "?": "help", banc: "bench", essai: "test", cls: "clear" };
+
+    async function run(line: string) {
+      const echo = say("", "echo");
+      const who = document.createElement("span");
+      who.className = "sep";
+      who.textContent = "$ ";
+      echo.append(who, line);
+      const [head, ...rest] = line.trim().split(/\s+/);
+      if (!head) return;
+      const name = alias[head.toLowerCase()] ?? head.toLowerCase();
+      const fn = commands[name];
+      if (!fn) return void say(en ? `${head}: command not found. help lists them.` : `${head} : commande introuvable. aide les donne.`, "err");
+      busy = true;
+      try {
+        await fn(rest.join(" "));
+      } catch {
+        say(en ? `${head}: could not read the data` : `${head} : données illisibles`, "err");
+      } finally {
+        busy = false;
+        input.scrollIntoView({ block: "nearest" });
+      }
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (busy) return;
+      const line = input.value;
+      input.value = "";
+      if (line.trim()) {
+        history.push(line);
+        cursor = history.length;
+      }
+      run(line);
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp" && cursor > 0) {
+        e.preventDefault();
+        input.value = history[--cursor];
+      } else if (e.key === "ArrowDown" && cursor < history.length) {
+        e.preventDefault();
+        input.value = history[++cursor] ?? "";
+      }
+    });
+    root.addEventListener("click", (e) => {
+      if (!(e.target as HTMLElement).closest("a") && !window.getSelection()?.toString()) input.focus({ preventScroll: true });
+    });
+
+    // A link (or Bob) can hand over a command. It is shown, not run.
+    const given = new URLSearchParams(location.search).get("c");
+    if (given) input.value = given.slice(0, 500);
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) input.focus({ preventScroll: true });
+  }
+</script>
+
+<style>
+  .labo-term {
+    border: 1px solid var(--accent-live);
+    padding: 1rem;
+    min-height: 60vh;
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    cursor: text;
+  }
+
+  .out :global(p) {
+    margin: 0 0 0.35rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .out :global(pre) {
+    margin: 0 0 0.6rem;
+    overflow-x: auto;
+    font: inherit;
+    color: var(--text-muted);
+  }
+
+  .out :global(.dim) {
+    color: var(--text-faint);
+  }
+
+  .out :global(.err) {
+    color: #c55555;
+  }
+
+  .out :global(.echo) {
+    margin-top: 0.6rem;
+    color: var(--text);
+  }
+
+  .out :global(a) {
+    color: var(--text);
+  }
+
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .who {
+    color: var(--text);
+  }
+
+  .sep,
+  .out :global(.sep) {
+    color: var(--accent-live);
+  }
+
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 2.75rem;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    /* 16px or more, or iOS zooms the page when the field takes focus */
+    font-size: max(1rem, 0.9375rem);
+    caret-color: var(--accent-live);
+    outline: none;
+  }
+
+  @media (max-width: 600px) {
+    .who {
+      display: none;
+    }
+  }
+</style>

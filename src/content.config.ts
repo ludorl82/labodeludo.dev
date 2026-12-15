@@ -110,9 +110,12 @@ const castSchema = z.object({
                         coup à partir de sa transcription réelle
        prise-reelle   — la console capturée pour vrai par asciinema
        chat           — des réponses du chat du site, capturées mot pour mot
-       simulation     — un comportement réel rejoué pour l'enregistrement */
-  type: z.enum(["reconstitution", "prise-reelle", "chat", "simulation"], {
-    error: "champ `type` manquant : reconstitution | prise-reelle | chat | simulation",
+       simulation     — un comportement réel rejoué pour l'enregistrement
+       mesure         — un essai du banc : la vraie réponse du modèle, rejouée
+                        à la cadence mesurée ; titres et barres ajoutés
+                        (scripts/mkcast-essai.py) */
+  type: z.enum(["reconstitution", "prise-reelle", "chat", "simulation", "mesure"], {
+    error: "champ `type` manquant : reconstitution | prise-reelle | chat | simulation | mesure",
   }),
   /** Slug(s) of the article(s) this recording came from. Normalised to an array;
       an unknown slug fails the build (src/lib/casts.ts). */

@@ -3,8 +3,10 @@ import { getCollection } from "astro:content";
 import { byNewest } from "../../lib/author";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PostList from "../../components/PostList.astro";
+import HomeToday from "../../components/HomeToday.astro";
 
 const posts = (await getCollection("blogEn")).sort(byNewest);
+const showTmux = process.env.SHOW_TMUX === "1";
 ---
 
 <BaseLayout
@@ -13,6 +15,7 @@ const posts = (await getCollection("blogEn")).sort(byNewest);
   description="A journal of homelab experiments — network, self-hosting, automation. Selected posts translated to English."
   translations={{ fr: "/", en: "/en/" }}
 >
+  {showTmux && <HomeToday lang="en" />}
   <p class="note">
     Most of this blog is written in French. These are the posts translated to
     English so far — more get added as needed.

@@ -4,6 +4,8 @@ import Lightbox from "../components/Lightbox.astro";
 import EasterEggs from "../components/EasterEggs.astro";
 import CommandPalette from "../components/CommandPalette.astro";
 import BobStatusLine from "../components/BobStatusLine.astro";
+import TmuxBar from "../components/TmuxBar.astro";
+import { tmuxWindows as windowsFor } from "../lib/tmux";
 import { resolveOgImage, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "../lib/ogImage";
 
 interface Props {
@@ -103,6 +105,22 @@ const navItems =
         { href: "/auteurs/", label: "Auteurs" },
       ];
 navItems.push({ href: "https://github.com/ludorl82", label: "GitHub" });
+
+// The site as a tmux session (labo, refonte-site-qwen4-plan.md, section 14):
+// the status line at the bottom becomes the navigation. Staging only for
+// now. The flag is read at build time, and deploy.yml is not the only thing
+// that builds this site: when it goes to production, architecture.yml needs
+// it too, or the bar disappears every morning (the trap SHOW_BOB_CHAT fell
+// into, see deploy.yml).
+const showTmux = process.env.SHOW_TMUX === "1";
+const tmuxWindows = windowsFor(lang);
+const otherLang =
+  lang === "en"
+    ? { href: translations?.fr ?? "/", label: "FR" }
+    : { href: translations?.en ?? "/en/", label: "EN" };
+// `g1`…`g9` index this list after the home page: with the bar on, they are
+// the bar's own numbers.
+const keyPages = showTmux ? tmuxWindows : navItems;
 ---
 
 <html lang={lang}>
@@ -188,7 +206,7 @@ navItems.push({ href: "https://github.com/ludorl82", label: "GitHub" });
         can wait belongs at the end of the body instead. */}
     <slot name="head" />
   </head>
-  <body>
+  <body class:list={{ "has-tmux": showTmux }}>
     <div class="page">
       <header class="site-header">
         <div class="prompt-line">
@@ -250,7 +268,8 @@ navItems.push({ href: "https://github.com/ludorl82", label: "GitHub" });
     </div>
 
     <Lightbox />
-    <EasterEggs lang={lang} homeHref={homeHref} navItems={navItems} />
+    {showTmux && <TmuxBar lang={lang} windows={tmuxWindows} otherLang={otherLang} />}
+    <EasterEggs lang={lang} homeHref={homeHref} navItems={keyPages} />
     <CommandPalette lang={lang} homeHref={homeHref} navItems={navItems} />
     <script is:inline>
       // Opening is a custom event so the palette owns its own state and this
@@ -276,6 +295,32 @@ navItems.push({ href: "https://github.com/ludorl82", label: "GitHub" });
     max-width: 56rem;
     margin: 0 auto;
     padding: 2.5rem 1.5rem 4rem;
+  }
+
+  /* Room for the fixed status line, so the footer's last line clears it. */
+  :global(body.has-tmux) .page {
+    padding-bottom: 7rem;
+  }
+
+  :global(body.has-tmux .sudo-toast) {
+    bottom: 4.25rem;
+  }
+
+  /* With a mouse the bar is at the top (see TmuxBar): the room moves too,
+     and an anchor must not land under it. */
+  @media (hover: hover) and (pointer: fine) {
+    :global(body.has-tmux) .page {
+      padding-top: 5.25rem;
+      padding-bottom: 4rem;
+    }
+
+    :global(html:has(body.has-tmux)) {
+      scroll-padding-top: 3.5rem;
+    }
+
+    :global(body.has-tmux .sudo-toast) {
+      bottom: 1.5rem;
+    }
   }
 
   .site-header {

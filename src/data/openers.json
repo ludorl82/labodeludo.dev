@@ -1,22 +1,20 @@
 {
   "curated": [
-    "Pourquoi tu as séparé le bastion de la console ?",
-    "C'est quoi la dernière chose qui reste en vie quand tout tombe chez toi ?",
-    "What broke on a Thursday night with MongoDB?",
     "Why is renumbering a k3s cluster harder than it looks?",
     "How do your diagrams redraw themselves every night?",
-    "What did you learn moving your NFS shares to an SSD?"
+    "What did you learn moving your NFS shares to an SSD?",
+    "Why did you unplug the NAS on purpose?"
   ],
-  "generated": "2026-12-14T09:33:30Z",
+  "generated": "2026-12-15T09:35:29Z",
   "openers": [
     "Sur quelle carte graphique tourne Frigate ?",
-    "Comment Ludo sauvegarde-t-il KeePass ?",
     "Pourquoi tu as séparé le bastion de la console ?",
-    "C'est quoi la dernière chose qui reste en vie quand tout tombe chez toi ?",
-    "What broke on a Thursday night with MongoDB?",
+    "Comment Ludo sauvegarde-t-il KeePass ?",
+    "Tu roules sur quel modèle?",
     "Why is renumbering a k3s cluster harder than it looks?",
     "How do your diagrams redraw themselves every night?",
-    "What did you learn moving your NFS shares to an SSD?"
+    "What did you learn moving your NFS shares to an SSD?",
+    "Why did you unplug the NAS on purpose?"
   ],
   "written": []
 }

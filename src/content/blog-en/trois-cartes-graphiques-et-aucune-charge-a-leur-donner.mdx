@@ -1,0 +1,133 @@
+---
+title: "Three graphics cards, a cluster, and no workload to give them"
+pubDate: 2026-09-12
+description: "I bought a card for the gaming machine, which freed up another one for the cluster. The idea was obvious: give Kubernetes some GPU capacity. Except that when I looked for what was going to use it, I found exactly one pod, and it was pinned to another node. Here is how a card spent an evening looking for a job, the workload that did not survive contact with reality, and why it ended up serving somewhere other than the cluster. Done in session with Claude Code (Opus 5)."
+tags: ["Labo", "DevOps", "ludo"]
+ia: "assistee"
+modele: "claude-opus-5"
+iaOutils: "Claude Code"
+---
+
+> **Technical summary** _([AI generated](/politique-de-confidentialite/#les-outils-dintelligence-artificielle-du-labo))_
+>
+> -   **The starting point**: the cluster's GPU node goes from two cards to three. A sweep of all the pods brings back **only one** that uses a GPU.
+> -   **The trap**: pin the cards by **UUID**, never by index, because `nvidia-smi` and CUDA don't order them the same way.
+> -   **The trial workload**: speech recognition, **10/12** on a synthetic bench. On real utterances, it **makes up** text: the pod was removed.
+> -   **Today**: all three cards for the conversation model, the embedding model on the host.
+> -   **The lesson**: a GPU in a cluster is a *capacity*, not a *workload*. And a bench that doesn't reproduce the failure measures nothing.
+
+I ordered a graphics card for the gaming machine in the basement. Nothing dramatic: the machine hosts two gaming VMs in passthrough, each with its own card, and I wanted to replace one. The side effect was more interesting than the purchase itself. The replaced card became free, and the cluster's GPU node went from two cards to three.
+
+The idea that comes by itself, at that moment, is: perfect, the cluster will finally have some GPU capacity.
+
+That is where the evening started not going as planned.
+
+## What the cluster was already doing with a GPU: one pod. Just one.
+
+Before moving anything, we swept the whole cluster, every pod, looking for both the NVIDIA `runtimeClass` and GPU resource requests. The result fits on one line: **a single pod**, the NVR that watches the camera, pinned by `nodeSelector` to the transcoding node, which has its own card.
+
+In other words, “giving Kubernetes some GPU capacity” described a capacity with nobody asking for it. The cluster was waiting for nothing. I was about to install a card for a customer that did not exist.
+
+I did the swap anyway, since the gaming machine's card had to go in any case, but the question changed in nature. It was no longer “how do I plug this in”, it was “what is going to use it”.
+
+## Moving the cards, and the two passthrough traps
+
+The physical move is the easy part. The two traps are in the configuration, and they don't look alike.
+
+**The vfio binding is done by device identifier**, not by PCI address. My configuration lists the identifiers model by model, which means a replacement card of the same model is picked up automatically, without my touching anything. That is good design I had not done on purpose.
+
+**The libvirt domain, on the other hand, pins a bus address.** And a `<hostdev>` that points to an address where there is nothing left doesn't degrade the VM: it flat out prevents it from **starting**. The difference matters, because a VM that runs without acceleration is diagnosed in two minutes, while a VM that refuses to start on a Friday evening ruins a weekend. So we took the card out of the domain definition before taking it out of the chassis, with a backup copy of the old definition on the machine.
+
+A small precaution that paid off: put the new card **in the slot the old one frees up**. The bus address stays the same, the IOMMU group is already known to be clean, and there is nothing to edit again.
+
+## Pin by UUID, never by index
+
+Once the third card was in place, the host's language model service spread itself over it on its own. That is not a problem in itself. We measured, and spreading over three cards gives exactly the same throughput as over two. But it means the cluster's first GPU pod would have fought it for video memory. Nothing, on this machine, reserves a card for anyone.
+
+So we pinned it to two cards, leaving the third to the cluster. And there is a detail here that deserves to be said, because it goes wrong silently: **you have to pin by UUID, not by index**.
+
+`nvidia-smi` numbers the cards in PCI bus order. CUDA, by default, numbers them “fastest first”. Writing “0,1” therefore doesn't necessarily point at the same cards depending on which tool reads it, and any slot change reshuffles the numbers anyway. A UUID doesn't move.
+
+A funny detail: on the Kubernetes side, this machine's CDI interface names its cards **only** by index. So we pin by UUID on one side, by index on the other, and we check inside the pod what it actually sees rather than trusting the numbering. Which we did: the pod saw exactly one card, and it was the right one.
+
+## The workload that did not survive reality
+
+What was left was to find this card a job. The obvious candidate: my voice assistant.
+
+The pipeline was half local. I had brought the language model home on purpose, because a home lab whose assistant answers from someone else's data centre is missing the point a little. But every sentence I said still went to a cloud provider to be transcribed. A speech recognition service on GPU, in the cluster, would close that half.
+
+Deployed, measured. On a bench of twelve probes, sentences generated by speech synthesis and converted to raw audio, the local model scored **10 out of 12**, against 9 out of 12 for the cloud service. Equivalent latency. I switched over.
+
+It went wrong right away, and twice rather than once.
+
+## What the bench could not see
+
+The first question asked to a satellite came back transcribed as “Sous-titrage Société Radio-Canada” (a closed-captioning credit). The second, another day, as captioning credits too. The model had understood nothing and, rather than saying so, it had produced plausible text drawn from its training.
+
+Worse: the conversational agent behind it did not shrug. It **acted** on it and broadcast a message in the house.
+
+We spent a good while looking on the wrong side. We first believed in silence, then in audio truncation, then in a difference between two versions of the model. Each hypothesis was measured, and each hypothesis fell. The synthetic bench, meanwhile, kept giving good results, including when we degraded the audio on purpose, by shortening it, lowering the volume and adding noise.
+
+What settled it was going to get the **real signal**. We put a relay in front of the service, for the time of one request, to write to disk the exact bytes the home automation was sending. Then we replayed my own voice, sped up, to get utterances that were short but complete.
+
+The verdict came in one reading:
+
+| utterance length | local model | cloud service |
+|---|---|---|
+| 1.98 s | correct | correct |
+| 1.45 s | wrong | **correct** |
+| 1.20 s | **made up** | **empty string** |
+
+The cloud service is more accurate on short utterances. But above all, and this is what decides it, **when it doesn't understand, it returns nothing**, and the home automation turns that nothing into “I didn't understand”. The local model makes something up.
+
+An empty failure is benign. A made-up failure triggers an action. As soon as a transcription engine feeds an agent that holds tools, it is no longer a question of quality: it is a question of safety.
+
+Back to the cloud service for the voice. The pod was removed, along with its three-gigabyte model, its monitor, its open port in the firewall and its integration on the home automation side. A service that runs for nobody is maintenance with nothing in return.
+
+## The card ended up finding a job
+
+The story ends well, but not where I expected.
+
+This site's chatbot knew the **index** of my articles, meaning a title, a date and a truncated description, without ever having access to their content. The corpus is almost a megabyte of text: it will never fit in a context window. The answer to that is semantic search, and semantic search needs an embedding model.
+
+First reflex: put it in the host's model service, beside the conversation model. It was the shortest path, because the site's Worker already reaches that service through an authenticated path that exists. It worked, and I almost stopped there.
+
+Except that it left the starting question unanswered. The cluster still had nothing on GPU, and the third card was reserved for nothing at all: the host's service spread over it like over the other two.
+
+So we did both halves properly.
+
+**The embedding model went into a pod**, on the reserved card. No `hostNetwork`, because the host already serves its own model on the same port, and a pod on the host network would have collided with it. A simple internal Service is enough: the site's build runs on a runner in the cluster, and the Worker goes through the tunnel.
+
+**And the tunnel routes by path.** This is the detail that makes the operation free: `/api/embed` goes to the cluster's Service, everything else keeps going to the host's service. Same public hostname, same access policy, same application firewall rule. A second hostname would have meant a second surface to guard, and guarding is the part we forget.
+
+**Finally, the host's service is pinned to two cards**, by UUID. The third belongs to the cluster, and this time it is not a figure of speech: there is a pod on it that answers.
+
+The choice has a cost, and it is measurable: the conversation model has 24 gigabytes instead of 36. It uses 20, so it fits, but that is the line to reread the day we want a third resident model. What we buy in exchange is that a GPU workload in the cluster won't have to negotiate with a model that has already taken everything.
+
+> **Update of September 13, 2026.** That day came the next day. A [benchmark on the architecture drawing](/en/blog/le-banc-des-menteurs/) showed that a dense model of 27 billion parameters, from the next generation, does the work the resident model cannot do, and that it needs all three cards to hold a 65,000-token window. So the reservation was undone: the three cards went back to the host's service, the embedding model came back to it, the path-based tunnel rule disappeared and the pod with it. The cluster's GPU capacity will go on another machine, with another card. The lesson of the next paragraph still holds: the reservation had a consumer, which is what made it possible to undo it cleanly rather than discover it empty.
+>
+> **And that same evening.** Both reasons for undoing fell within the day: the 27-billion model reads its prompts too slowly to serve, and the other card will finally go in the gaming machine, in place of the GTX 960. So the reservation was **redone**: two cards for the conversation model, the third for Kubernetes, the embedding pod on it. Three reversals in two days, each for a measured reason. I am leaving them all written here rather than pretending the final configuration was obvious.
+>
+> **Update of September 15, 2026, and this time it is over.** The reservation is undone for good, and the reason can no longer flip: **the cluster now has its own GPU node elsewhere**, a dedicated virtual machine with its own cards. Keeping a card reserved here was therefore reserving the same capacity twice. The three cards went back to the conversation model, 36 gigabytes, and the pod no longer exists.
+>
+> **The embedding model, however, did not follow the mandate to the new node**, and that is the part I had not seen coming. That node shuts down when someone starts a game on the gaming machine. It is intended: six cores don't stretch. But the site vectorizes **the visitor's question on every request**: the index of the articles is built at publication, but comparing a question to that index means transforming it live. Semantic search would therefore have gone down for the length of a game. And silently, because the health endpoint my monitor watches reports that the service has its credentials, not that it retrieves anything. The model came back to live in the host's service, 664 megabytes beside 20 gigabytes.
+>
+> **The lesson of the next paragraph still holds, and it has even aged better than I thought.** The reservation had a real consumer, and that is exactly what made it possible to undo it cleanly rather than discover it empty: we knew what to move, where, and what it cost. Four reversals in four days, each for a measured reason. I am leaving them all written here rather than pretending the final configuration was obvious.
+
+## What I take from it
+
+**A GPU in a cluster is a capacity, not a workload.** I did the purchase, the physical move and the configuration before asking myself what was going to use it, and the honest answer, that evening, was “nothing”. The question “what already runs on it” takes thirty seconds to ask and would have changed the order of my evening.
+
+**And a reservation without a consumer is a promise nobody can verify.** Nothing, on this machine, reserves video memory: the host's service takes what it finds. Writing “this card belongs to the cluster” in a configuration file only becomes true the day something runs on it. That is why the embedding model moved into a pod rather than staying where it already worked.
+
+**A bench that doesn't reproduce the failure measures nothing**, even when it shows 10 out of 12. Three rounds of tuning were done against clean synthetic probes that never reproduced the problem a single time. The first measurement taken on the real signal explained it immediately. When something works in testing and breaks for real, the first move is not to add a setting: it is to capture the real input.
+
+**And the failure mode matters more than the score.** I would have kept the local model if it had been less accurate but honest. What disqualified it is not that it was wrong, it is that it was wrong with confidence, in front of an agent able to act.
+
+## What I did not do alone
+
+All of this was done in session with **Claude Code**, Opus 5. I don't claim to have the know-how. I would not have known how to set up the capture relay that ended up settling the debate, nor recognized that my bench was measuring the wrong thing while its numbers looked good.
+
+My role was to supply the context the machine doesn't have: that this is my house, that it is my family talking to these satellites, and that an assistant that broadcasts a made-up message in the living room is not a quality bug. And to say “no” twice: the first time when moving a workload was becoming bigger than the problem it solved, the second when it would have been simpler to leave the local service in place hoping it would get better.
+
+— Ludo

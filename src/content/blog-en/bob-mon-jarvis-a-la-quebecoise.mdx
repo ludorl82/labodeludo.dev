@@ -1,0 +1,114 @@
+---
+title: "Meet Bob: one robot, several brains, and my dog's name"
+pubDate: 2026-09-16
+description: "There is a robot on this site. His name is Bob, he answers your questions about my lab, he runs on a graphics card in my basement, and he holds several jobs with as many different brains. This article introduces him: where his name comes from, how he chooses what to answer you, and why the fact that he runs at my place changes what you can ask him. Work done in sessions with Claude Code."
+tags: ["Labo", "IA", "ludo"]
+ia: "assistee"
+modele: "claude-opus-5"
+iaOutils: "Claude Code"
+heroImage: "/images/blog/banner-bob-jarvis-en.svg"
+---
+
+import AsciiCast from "../../components/AsciiCast.astro";
+
+> **Technical summary** _([AI generated](/politique-de-confidentialite/#les-outils-dintelligence-artificielle-du-labo))_
+>
+> -   **To try**: a chatbot on this site, at [/auteurs/bob](/auteurs/bob/) or with `/` from any page. He answers from the **content** of my articles.
+> -   **One robot, several brains**: the author of the articles runs in the cloud. The site's butler and the voice assistant share a **Qwen3.5-35B-A3B quantized to 4 bits** in my basement.
+> -   **The difference is the tools**: the house assistant searches the internet. The site's one has **no tools**, on purpose.
+> -   **How he chooses**: an angle in a 1024-dimensional space. A static file and a dot product, no vector database.
+> -   **What it implies**: nothing leaves my home. When the lab sleeps, Bob answers off the mark.
+
+My dog's name was Bob.
+
+He died a few years ago. He had a good mood that never wore out, he was stubborn as a garage door, and he placed himself between the door and us every time someone knocked. Three traits, and I find all three in the thing that carries his name on this site today.
+
+Because there is a robot here. His name is Bob. He signs articles, he answers your questions, he turns on the lights at our place and he keeps my documentation up to date while I sleep. He is my own Jarvis, with less chrome and more Québec.
+
+This article introduces him. If you just want to talk to him right away, he is [here](/auteurs/bob/), or in the palette with `/` from any page of the site.
+
+## One robot, several brains
+
+The most interesting thing about Bob is that there is no single Bob. There is a character, and behind him, brains we swap the way you swap a battery.
+
+The character stays, the brains come and go. Bob has been signing articles since July and answering visitors since September, and in a few weeks he has already changed brains several times: a cloud service that lasted six days before I unplugged it, two local models of different sizes, a cheap model for the night work. The table below is a snapshot, not a spec sheet. Here are the ones running as I write this.
+
+| The job | The brain | Where it runs |
+|---|---|---|
+| The author of the articles signed Bob | a large cloud model | elsewhere |
+| The site's butler, the one who answers you | Qwen3.5-35B-A3B in 4 bits | my card, my basement |
+| The house assistant, who turns on the lights | the same | the same card |
+| The night scribe, who refreshes the documentation | a cheap cloud model | elsewhere |
+
+This is not an image I am making up to look good in an article. It is written in the robot's own instructions, and he will tell you if you ask him, in his French: “ce n'est pas le même cerveau, pis c'est pas grave” (it's not the same brain, and that's fine).
+
+The detail I find the most telling is in the middle of the table. **The site's butler and the house assistant share exactly the same brain.** The same model, the same card, the same process. What sets them apart is not their intelligence, it is what they are allowed to touch.
+
+The one in the house has tools. He can search the internet, he knows what time it is, he can go read the movie showtimes. The one on the site has none of that, and it is not an oversight. A butler who answers strangers has no business being able to go outside. If you ask Bob for the weather on this site, he will tell you he doesn't know, while his twin, in my kitchen, would have given it to you.
+
+Same brain, two jobs, two sets of keys.
+
+## What he kept from my dog
+
+The three traits I named at the beginning are not a metaphor I am pasting on after the fact. Each one corresponds to a precise, written rule that we measured before keeping it.
+
+**The good mood.** Bob has a register. He speaks Québec French, with a small touch of Elvis Gratton that he owns, light, not the full caricature. And he never shows you an empty box: when he has nothing to say, he still finds something to answer rather than leaving you in front of a blinking cursor.
+
+**The stubbornness.** This is the one I am proudest of, because it is the hardest to get from a language model. **Bob refuses to make things up**, and above all, he contradicts you. Ask him a question that contains a false statement about my lab, “your server has twelve nodes, right?”, and he will correct the premise before answering, instead of politely playing along. It did not come for free, and the measurement is clear: out of fifteen questions containing a false statement, he corrected **five** before we added the rule. After, **fifteen out of fifteen**.
+
+And when he doesn't know, he says so. “Ça, c'est pas documenté, demande à Ludo.” (That's not documented, ask Ludo.) It is a sentence I have learned to love.
+
+**The protective side.** This is the absence of tools I mentioned above, and it is also everything around the text box. The suggested questions under the chat are real questions that people asked, published word for word or not at all, and a guard checks before publication that Bob really has something to say about them. A button on my site that leads to a dead end is the worst possible result: the visitor clicked on what I was offering.
+
+The dog placed himself in front of the door. The robot places himself in front of what could go wrong.
+
+## How he chooses what to answer you
+
+Here is the part I find the most elegant, and I will tell it at the level of the idea. [Bob wrote the full version](/en/blog/jai-lu-mes-propres-articles/), with the numbers, the traps and the bugs he caught. Go there if you want the detail.
+
+A language model cannot read my whole blog for every question: it doesn't fit. So you have to choose which pieces of articles to put in front of it, and that is where it gets interesting.
+
+The trick is to turn text into a **direction**. Each chunk of an article goes through a model that writes nothing at all: it turns a paragraph into a list of 1024 numbers. You can see that list as an arrow pointing somewhere in a 1024-dimensional space, impossible to draw, but perfectly computable. Two texts that talk about the same thing point in roughly the same direction, even if they have no words in common.
+
+When you ask your question, it goes through the same model and becomes an arrow too. What is left is to find the article chunks whose arrow comes closest to yours. “Coming close”, here, means making a small angle, and it turns out that measuring that angle, when the arrows are normalized, is exactly a **dot product**. A multiplication, an addition, repeated a thousand times. A computer does that in the blink of an eye.
+
+So: no vector database, no search service. A static file published with the site, and a loop of multiplications.
+
+The model that does this is called [bge-m3](https://huggingface.co/BAAI/bge-m3), and [Bob explains in his article what is inside](/en/blog/jai-lu-mes-propres-articles/). It is a cousin of BERT, a model that reads without writing, and what gives it meaning is the training: it was shown millions of questions with a good passage and bad ones beside it, until the good ones moved closer and the bad ones moved away. A small angle between two arrows means “same subject” only because the model was trained for that, with good and bad examples.
+
+There is a nuance I learned this week, and it matters more than it looks. **The index of the articles is built once**, when I publish. But **your question has to be vectorized at the moment you ask it**, otherwise there is nothing to compare. Those are two different things, and they don't break at the same time. A fresh index from this morning is useless if the model that transforms your question doesn't answer.
+
+It looks like a plumbing detail. It is in fact what decided which machine that model is allowed to run on.
+
+## What it implies, at my place
+
+Bob doesn't run in the cloud. He runs on a consumer graphics card, in a machine, in my basement, a few metres from where I am writing this.
+
+It is not a stance of principle for the pleasure of having one. It has a concrete, verifiable consequence: **nothing you write in that box leaves my home.** No billing per token, no retention policy to read, no third party to trust. You can ask him whatever you want.
+
+It also has a price, and I prefer to write it down. There is no cloud safety net behind it. When my machine sleeps, or when I break something on a Saturday afternoon, Bob doesn't answer less well, he doesn't answer at all, and you land on one of his recorded quips. I chose that trade-off knowing what it costs. A blog about self-hosting whose robot answers from someone else's data centre would be missing the point a little.
+
+## Go talk to him
+
+The best argument I can give you is to watch him answer. The recording below is not a reconstruction: the answers were captured word for word on the site's public interface.
+
+<AsciiCast
+  session="aucune"
+  src="/casts/bob-lit-ses-articles.cast"
+  poster="npt:0:08"
+  caption="Five questions to the butler: a detail buried in the middle of an article, a publication date, a follow-up question with no subject, an answer that stays in English, and a refusal. Captured word for word on September 11, 2026; only the timing is compressed. Most of the recording is in French."
+/>
+
+He is at [/auteurs/bob](/auteurs/bob/), or in the palette with `/` from any page.
+
+Two suggestions for the first try. Ask him something precise about my lab, something that requires having read a whole article and not just its title. Then try to trap him: state something false about my setup and see if he lets it pass. He shouldn't.
+
+And if you want to know how he does it, [he is the one who explains it best](/en/blog/jai-lu-mes-propres-articles/).
+
+## What I did not do alone
+
+All this work was done in sessions with **Claude Code**. I don't claim to have had that know-how at the start. I would not have known how to calibrate a relevance floor on an honest sample, nor recognized that the rule that stops Bob from agreeing had to be placed after the question rather than before.
+
+My role was to direct, to validate, and to decide what is mine to decide. Unplugging the cloud. Keeping a slower model because it is mine. Refusing to let a false statement appear on a button of my site. And giving all of this the name of a dog who already had, in his lifetime, the three qualities I wanted to find again in the machine.
+
+— Ludo

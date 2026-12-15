@@ -102,7 +102,9 @@ const nouvellesEn = defineCollection({
 });
 
 /* Terminal recordings. The .cast file is the artifact; this collection holds
-   the framing around it — including the disclaimer, which is mandatory because
+   the framing around it. What a recording is, is said by `type`, defined
+   once on /casts/; `disclaimer` is kept for the older entries but no longer
+   shown (Ludo, 2026-12-14). It was mandatory because
    every cast is a condensed reconstruction rather than a live capture. */
 const castSchema = z.object({
   title: z.string(),
@@ -110,7 +112,7 @@ const castSchema = z.object({
   description: z.string().optional().default(""),
   cast: z.string(),
   poster: z.string().optional(),
-  disclaimer: z.string(),
+  disclaimer: z.string().optional(),
   caption: z.string(),
   /* Ce qu'on regarde, et donc ce qu'on peut croire. Le filtre de /casts
      s'appuie dessus ; le libellé vient de src/lib/casts.ts.

@@ -113,11 +113,6 @@ def qwen_header(model, workdir):
     line()
 
 
-# --- disclaimer ---------------------------------------------------------
-line(f"{YELLOW}  ⚠  Reconstitution condensée — pas une capture en direct.{R}", 0.25)
-line(f"{DIM}     Trace des outils, verdicts et diff réels ; minutage compressé, habillage{R}", 0.25)
-line(f"{DIM}     de Qwen Code approximé, seize cas sur dix-huit coupés.  labodeludo.dev/casts/{R}", 2.6)
-line()
 
 # --- scene 1: plant the lie ---------------------------------------------
 line(f"{DIM}# 1. Le pilote plante une phrase fausse dans le dessin{R}", 1.2)

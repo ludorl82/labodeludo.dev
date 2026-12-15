@@ -1,0 +1,66 @@
+---
+title: "“Ok Bob, what time is the movie playing?”: Bob can now search the internet"
+pubDate: 2026-09-15
+description: "The house's voice assistant runs on a graphics card in my basement and, until last week, knew nothing about the outside world: not the date, not the weather, not the movie showtimes. It now has a web search, through Tavily, that it decides to call on its own when the question needs it. What it changes, the time it made up showtimes with full confidence, and why the showtimes now come from the source rather than from a search engine. The setup itself, Bob explains. Done in session with Claude Code (Opus 5)."
+tags: ["Maison", "Labo", "ludo"]
+ia: "assistee"
+modele: "claude-fable-5-1"
+iaOutils: "Claude Code"
+heroImage: "/images/blog/banner-ok-bob-cinema-en.svg"
+---
+
+> **Technical summary** _([AI generated](/politique-de-confidentialite/#les-outils-dintelligence-artificielle-du-labo))_
+>
+> -   **What changes**: the house's voice assistant (“Ok Bob”, a local Qwen model) can search the internet through [Tavily](https://tavily.com). Only the query leaves the house.
+> -   **What it got wrong**: when the search brought back no showtimes, it made some up, in the same confident tone as the real ones.
+> -   **The fix**: for content that changes every day, a search engine is the wrong tool. The showtimes now come from the theatre's API, and the prompt says “never make up a time”.
+> -   **Transparency**: done in session with Claude Code (Opus 5). The how is in [Bob's article](/en/blog/comment-jai-appris-a-chercher-sur-internet/).
+
+Since July, [a Qwen model has been running on a graphics card in my basement](/en/blog/ce-que-peut-faire-un-llm-local-sur-une-carte-a-300-mon-assistant-vocal-maison-avec-qwen3/) and answering “Ok Bob” around the house: the lights, the temperature, the TV. Today it is a Qwen3.5-35B-A3B, 35 billion parameters of which 3 billion are active per token, quantized to 4 bits, served by Ollama on two 12 GB RTX 3060 cards. It is the same model that powers [this site's chatbot](/blog/jai-lu-mes-propres-articles/) (article in French). It does all of that without sending anything to anyone, and that is the point. On the other hand, a local model has a hard limit: it knows nothing about what is happening outside. Not the date, not the weather, not the showtimes at the local theatre.
+
+Since last week, it can search. “Ok Bob, what time is the movie playing tonight?”, and it answers with the next showing.
+
+<figure class="video">
+  <video controls preload="metadata" playsinline poster="/videos/ok-bob-cinema-poster.jpg" style="max-width:min(100%,420px);display:block;margin:0 auto;border-radius:8px">
+    <source src="/videos/ok-bob-cinema.mp4" type="video/mp4" />
+  </video>
+  <figcaption>The speaker in my office, a Home Assistant Voice Preview Edition, filmed on September 14, in French: “Ok Bob, what time is <em>De Gaulle</em> playing tonight?”, and the next showings, read from the source. Thirty seconds, with no cut.</figcaption>
+</figure>
+
+## What it changes
+
+The search goes through Tavily, a service built for agents rather than for humans: you send it a question, it returns clean page excerpts. The free tier gives 1,000 searches a month, with no credit card. In two weeks of real use, the house used about forty. What leaves my home is the query. Not the conversation, not the state of the house.
+
+What surprised me is that I don't have to say anything special. No “search”, no magic word. The model has one more tool at its disposal, and it decides on its own to use it when the question needs it: the weather in another city, a news item of the day, a definition, the time of a movie. When the first search doesn't return what it is looking for, it runs a second one, without anyone having taught it to.
+
+![Home Assistant (interface in French), Settings, Voice assistants, Expose tab: the two scripts “Horaires du cinéma” (movie showtimes) and “Rechercher sur internet” (search the internet) in the list of exposed entities, each with the assistant's icon in the Assistants column](/images/blog/ok-bob-entites-exposees.png)
+
+On the Home Assistant side, it fits in one line of this list: a tool is a script you expose to the assistant, the same way as a light or a thermostat. Bob's two tools are there, with the assistant's icon.
+
+## The time it made up the showtimes
+
+The first evening, it worked: the right showing, on the first try. I wrote that it worked.
+
+Two days later, another movie, same question, and Bob recited “12:30, 4:10, 6:55, 9:45”. Plausible times, stated with the same confidence as the real ones. They were wrong. Nothing was broken: the search went out, the results came back. But searching for a movie brings back *movie* pages, with the synopsis, the running time and the release date, and the times live on *theatre* pages. Faced with excerpts that had no showtimes, the model had filled the gap.
+
+This is the sentence in this article that cost me the most: **an answer that looks right is not proof that the search worked.** The first evening, I had been lucky: the right page was in the engine's index, up to date. The second, it wasn't. And nothing told the two cases apart, except going to check myself.
+
+## Going to the source
+
+For something that changes every day, a search engine is structurally the wrong tool: it serves its index, not today's page. The solution was not a better search, it was no search at all. The theatre's own site fetches its showings from an API. Bob now calls it directly, through a second tool. An unplanned gift: this API only returns the showings still to come, so “the next showing”, exactly what the model could not sort out, is no longer a problem to solve. And its instruction became simple: if it has no time in front of it, it says there isn't one. “What time is Titanic playing?” “There are no showings of Titanic scheduled tonight.”
+
+![Home Assistant's Assist dialog (in French), Ollama pipeline: to the question “What time is De Gaulle playing tonight?”, Bob answers with the showings of both parts of the movie, spelled out, with a “Show details” link that reveals the tool call](/images/blog/ok-bob-assist-de-gaulle.png)
+
+The same question, typed in the Home Assistant interface instead of said to the speaker: the answer comes from the tool, and the “Show details” link shows the call it made, with the title it heard, the offset in days, and the times it received.
+
+The setup, meaning the two Home Assistant scripts, the two traps that are not where you expect them, the template that turns the API's response into three lines, and why the current time has to be the *last* thing the tool tells it, Bob explains from the inside: [how I learned to search the internet](/en/blog/comment-jai-appris-a-chercher-sur-internet/).
+
+## Two details, and one thing I refused
+
+The only failure of the first evening that came from neither the search nor the model: speech recognition had transcribed “De Gaulle” as “Google”, and Bob was looking for the showtimes of “Google, part 2”. Before suspecting the assistant, read what it actually heard.
+
+What is still owed: access to the theatre's API is not covered by any contract and will go away one day without notice. An outside probe that shouts when that happens is missing. That is the next line in the notebook.
+
+And what I refused: follow-up without the wake word. Home Assistant keeps the microphone open only when the answer ends with a question mark. Bob would have had to end every turn with “Do you want anything else?”. Each request can stand on its own. “Ok Bob” is not that long to say.
+
+All of this was done in session with Claude Code (Opus 5). My part: the question, two evenings in a row, and refusing to believe an answer that looked right.

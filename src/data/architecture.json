@@ -896,7 +896,7 @@
       "to": "app:visites-outils"
     }
   ],
-  "generated": "2026-12-14T11:51:36+00:00",
+  "generated": "2026-12-15T09:34:01+00:00",
   "nodes": [
     {
       "id": "access:cronicle",
@@ -1917,11 +1917,9 @@
           "caps-ctrl",
           "drift-check",
           "dual-homed-routing",
-          "frigate-host",
           "k3s-agent",
           "kiosk-capture",
           "labo-gpus",
-          "nvidia-driver",
           "private-ca",
           "ups-client",
           "vm-host"
@@ -2802,16 +2800,16 @@
       "date": "2026-12-12T09:47:29-05:00"
     },
     "cloudflare-iac-public": {
-      "commit": "8fe1c1b",
-      "date": "2026-12-12T09:47:32-05:00"
+      "commit": "9cf886e",
+      "date": "2026-12-15T02:30:58-05:00"
     },
     "k3s-iac-public": {
-      "commit": "fecafa1",
-      "date": "2026-12-14T02:30:43-05:00"
+      "commit": "223c108",
+      "date": "2026-12-15T02:30:56-05:00"
     },
     "nixos-iac-public": {
-      "commit": "df8b193",
-      "date": "2026-12-14T02:30:40-05:00"
+      "commit": "2fbf58c",
+      "date": "2026-12-15T02:30:53-05:00"
     }
   },
   "topologyVersion": 1

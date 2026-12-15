@@ -217,11 +217,10 @@ def blank(d=0.2):
 
 
 def disclaimer(*lines):
-    line(f"  {YELLOW}⚠{R}  {DIM}Reconstitution condensée — pas une capture en direct.{R}", 0.25)
-    for l in lines:
-        line(f"     {DIM}{l}{R}", 0.25)
-    line(f"     {DIM}labodeludo.dev/casts/{R}", 2.0)
-    line()
+    """Nothing any more (Ludo, 2026-12-14): the notice drawn at the top of
+    every reconstruction was in the way. What a recording is, is said by its
+    type on the site, defined once on /casts/. The calls stay in the scripts:
+    their lines still say what each one condensed."""
 
 
 def banner():

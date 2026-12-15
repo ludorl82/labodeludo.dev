@@ -115,13 +115,6 @@ def watch(rows):
         )
 
 
-# --- disclaimer ---------------------------------------------------------
-# Baked into the recording itself, not just the page around it: the cast is
-# published to asciinema.org too, where it stands alone.
-line(f"{YELLOW}  ⚠  Simulation pédagogique — pas une capture en direct.{R}", 0.25)
-line(f"{DIM}     La migration est réelle; les deux drains sont rejoués et le{R}", 0.25)
-line(f"{DIM}     stockage est simplifié en disque local.  labodeludo.dev/casts/{R}", 2.6)
-line()
 
 # --- banner -------------------------------------------------------------
 line(f"{PINK}  ▄▄▄▄▄▄▄▄{R}   {BOLD}Claude Code{R} {DIM}v2.1.220{R}", 0.2)

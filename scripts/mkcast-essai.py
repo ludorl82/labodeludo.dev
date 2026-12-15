@@ -57,6 +57,11 @@ T = {
         "model": "modèle", "engine": "moteur", "hw": "matériel", "ctx": "contexte",
         "slot": "un créneau",
         "s2": "# 2. La mémoire vidéo, modèle chargé",
+        "s2_peak": "# 2. La mémoire vidéo, au pic du banc",
+        "bench_ctx": "réglage du banc",
+        "untested": "pas essayé", "v_fail": "essai raté",
+        "why_nofit": "le serveur n'a pas pu le charger sur une seule carte",
+        "pace": "{} fois la vitesse de {}, mesuré sur les mêmes cartes",
         "card": "carte", "total": "total", "of": "sur", "each": "cartes de {} Mio",
         "s3": "# 3. Une question, à la vitesse mesurée",
         "measured": "mesuré, rejoué tel quel",
@@ -80,6 +85,11 @@ T = {
         "model": "model", "engine": "engine", "hw": "hardware", "ctx": "context",
         "slot": "one slot",
         "s2": "# 2. Video memory, model loaded",
+        "s2_peak": "# 2. Video memory, at the bench's peak",
+        "bench_ctx": "the bench's setting",
+        "untested": "not tested", "v_fail": "test failed",
+        "why_nofit": "the server could not load it on a single card",
+        "pace": "{} times the speed of {}, measured on the same cards",
         "card": "card", "total": "total", "of": "of", "each": "{} MiB cards",
         "s3": "# 3. One question, at the measured speed",
         "measured": "measured, replayed as is",
@@ -218,13 +228,14 @@ def build(d, lang, P):
     else:
         kv(s["model"], f"{BOLD}{d['modele']}{R}{FG} · {d['quant']}")
     kv(s["engine"], f"{d['moteur']} {d['version']}")
-    kv(s["ctx"], f"{d['contexte']} · {s['slot']}")
+    kv(s["ctx"], f"{d['contexte']} · {s['bench_ctx'] if d.get('source') == 'banc' else s['slot']}")
     kv(s["hw"], hw, 1.8)
     line()
 
     # --- 2. video memory -------------------------------------------------
-    mark("s2")
-    line(f"{DIM}{s['s2']}{R}", 1.0)
+    s2 = "s2_peak" if d.get("source") == "banc" else "s2"
+    mark(s2)
+    line(f"{DIM}{s[s2]}{R}", 1.0)
     used_all = 0
     for i, (used, total) in enumerate(d["vram_mio"]):
         used_all += used
@@ -328,12 +339,29 @@ def build(d, lang, P):
     # --- 5. verdict ------------------------------------------------------
     mark("s5")
     line(f"{DIM}{s['s5']}{R}", 1.0)
-    line(f"  {FG}{s['three']:<24}{R}{GREEN}{BOLD}{s['yes']}{R}", 0.9)
-    line(f"  {FG}{s['one']:<24}{R}{SPIN}{BOLD}{s['no']}{R}", 0.4)
-    para(s["why_no"].format(num(banc["vram_pic_total_mio"], lang)), DIM, 1.4, indent=4)
-    line()
-    ratio = num(banc["decode_jps"] / ref_tps, lang)
-    para(s["versus"].format(ratio, d["reference_nom"]), FG, 1.6)
+    verdict = d.get("verdict")
+    if verdict is None:
+        # The first test, written by hand: three cards yes, one card no.
+        line(f"  {FG}{s['three']:<24}{R}{GREEN}{BOLD}{s['yes']}{R}", 0.9)
+        line(f"  {FG}{s['one']:<24}{R}{SPIN}{BOLD}{s['no']}{R}", 0.4)
+        para(s["why_no"].format(num(banc["vram_pic_total_mio"], lang)), DIM, 1.4, indent=4)
+        line()
+        ratio = num(banc["decode_jps"] / ref_tps, lang)
+        para(s["versus"].format(ratio, d["reference_nom"]), FG, 1.6)
+    else:
+        # A test built from the bench: one line per set of cards, from the
+        # status the bench recorded. Nothing is inferred: a set of cards the
+        # bench did not run says so.
+        word = {"ok": (GREEN, s["yes"]), "ne_rentre_pas": (SPIN, s["no"]),
+                "trop_gros": (SPIN, s["no"]), None: (DIM, s["untested"])}
+        for key, label in (("1x3060", s["one"]), ("3x3060", s["three"])):
+            color, text = word.get(verdict.get(key), (SPIN, s["v_fail"]))
+            line(f"  {FG}{label:<24}{R}{color}{BOLD}{text}{R}", 0.7)
+        if verdict.get("1x3060") == "ne_rentre_pas":
+            para(s["why_nofit"], DIM, 1.2, indent=4)
+        line()
+        ratio = num(banc["decode_jps"] / ref_tps, lang)
+        para(s["pace"].format(ratio, d["reference_nom"]), FG, 1.6)
     line()
     line(f"  {DIM}{s['more']}{R}", 2.0)
 

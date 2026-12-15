@@ -11,6 +11,7 @@ export function tmuxWindows(lang: "fr" | "en"): TmuxWindow[] {
         { href: "/en/", label: "home" },
         { href: "/en/banc/", label: "bench" },
         { href: "/en/casts/", label: "casts" },
+        { href: "/en/nouvelles/", label: "news" },
         { href: "/en/terminal/", label: "terminal" },
       ]
     : [

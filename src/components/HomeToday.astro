@@ -61,10 +61,12 @@ const scale = test ? Math.max(test.tps, test.refTps) : 1;
 /* --- newest posts, the week's digest -------------------------------------- */
 const posts = (await getCollection(en ? "blogEn" : "blog")).sort(byNewest).slice(0, 3);
 const base = en ? "/en/blog" : "/blog";
-// The digest exists in French only for now.
-const digest = en
-  ? undefined
-  : (await getCollection("nouvelles")).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())[0];
+// The newest digest of the page's language: the English home shows none
+// until a week has an English file.
+const digest = (await getCollection(en ? "nouvellesEn" : "nouvelles")).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+)[0];
+const digestBase = en ? "/en/nouvelles" : "/nouvelles";
 
 /* --- questions to try: real ones, in the page's language ------------------ */
 const looksEnglish = (q: string) => /^(what|why|how|which|who|where|when|is|are|do|does|did|can)\b/i.test(q);
@@ -77,6 +79,7 @@ const t = en
       today: "today", tested: "Bob tested it", unit: "tok/s", tests: "tests", watch: "watch the test",
       bench: "the bench, in the terminal", latest: "Latest posts", bob: "bob",
       intro: "Bob answers with the lab's own model, on the cards in the basement.", ask: "Ask him:",
+      digest: "Bob's feed",
     }
   : {
       today: "aujourd'hui", tested: "Bob l'a essayé", unit: "j/s", tests: "tests", watch: "voir l'essai",
@@ -148,7 +151,7 @@ const t = en
       digest && (
         <>
           <h2># {t.digest} · {day(digest.data.pubDate)}</h2>
-          <a class="digest" href={`/nouvelles/${digest.id}/`}>{digest.data.title}</a>
+          <a class="digest" href={`${digestBase}/${digest.id}/`}>{digest.data.title}</a>
         </>
       )
     }

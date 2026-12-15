@@ -93,6 +93,14 @@ const nouvelles = defineCollection({
   schema: postSchema,
 });
 
+/* The same digest in English, same file name as the French one (Ludo,
+   2026-12-13: everything in both languages). A week without a file here
+   exists in French only; /en/nouvelles/ lists it and says so. */
+const nouvellesEn = defineCollection({
+  loader: glob({ pattern: "**/*.md", base: "./src/content/nouvelles-en" }),
+  schema: postSchema,
+});
+
 /* Terminal recordings. The .cast file is the artifact; this collection holds
    the framing around it — including the disclaimer, which is mandatory because
    every cast is a condensed reconstruction rather than a live capture. */
@@ -157,4 +165,4 @@ const pages = defineCollection({
   }),
 });
 
-export const collections = { blog, blogEn, nouvelles, casts, castsEn, pages };
+export const collections = { blog, blogEn, nouvelles, nouvellesEn, casts, castsEn, pages };

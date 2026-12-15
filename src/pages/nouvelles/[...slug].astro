@@ -23,7 +23,7 @@ const { Content } = await render(post);
 const category = primaryCategory(post.data.tags);
 const author = authorFromTags(post.data.tags);
 
-const hasEnglish = false;
+const hasEnglish = (await getCollection("nouvellesEn")).some((p) => p.id === post.id);
 const relatedInventory: string[] = [];
 ---
 

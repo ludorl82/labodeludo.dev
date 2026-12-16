@@ -1,0 +1,70 @@
+# Old WordPress URLs (category-prefixed) -> the Astro /blog/<slug>/ paths.
+#
+# Read by Cloudflare Pages. Same list as scripts/redirect-old-urls.sh, which
+# creates the same redirects as S3 objects while production is still served
+# from S3; that script goes away once production is on Pages, and this file
+# becomes the only list.
+#
+# Each old path is listed with and without its trailing slash, and with the
+# /amp/ twin the WordPress AMP plugin used to serve (Google's AMP cache still
+# has those indexed).
+/cloud/automatiser-le-deploiement-de-son-reducteur-durl-avec-terraform /blog/automatiser-le-deploiement-de-son-reducteur-durl-avec-terraform/ 301
+/cloud/automatiser-le-deploiement-de-son-reducteur-durl-avec-terraform/ /blog/automatiser-le-deploiement-de-son-reducteur-durl-avec-terraform/ 301
+/cloud/automatiser-le-deploiement-de-son-reducteur-durl-avec-terraform/amp /blog/automatiser-le-deploiement-de-son-reducteur-durl-avec-terraform/ 301
+/cloud/automatiser-le-deploiement-de-son-reducteur-durl-avec-terraform/amp/ /blog/automatiser-le-deploiement-de-son-reducteur-durl-avec-terraform/ 301
+/cloud/creer-son-reducteur-durl-sur-aws /blog/creer-son-reducteur-durl-sur-aws/ 301
+/cloud/creer-son-reducteur-durl-sur-aws/ /blog/creer-son-reducteur-durl-sur-aws/ 301
+/cloud/creer-son-reducteur-durl-sur-aws/amp /blog/creer-son-reducteur-durl-sur-aws/ 301
+/cloud/creer-son-reducteur-durl-sur-aws/amp/ /blog/creer-son-reducteur-durl-sur-aws/ 301
+/cloud/decommissionner-un-serveur-dns-maison-de-ca-a-lair-simple-a-on-a-casse-sa-propre-resolution-dns /blog/decommissionner-un-serveur-dns-maison-de-ca-a-lair-simple-a-on-a-casse-sa-propre-resolution-dns/ 301
+/cloud/decommissionner-un-serveur-dns-maison-de-ca-a-lair-simple-a-on-a-casse-sa-propre-resolution-dns/ /blog/decommissionner-un-serveur-dns-maison-de-ca-a-lair-simple-a-on-a-casse-sa-propre-resolution-dns/ 301
+/cloud/decommissionner-un-serveur-dns-maison-de-ca-a-lair-simple-a-on-a-casse-sa-propre-resolution-dns/amp /blog/decommissionner-un-serveur-dns-maison-de-ca-a-lair-simple-a-on-a-casse-sa-propre-resolution-dns/ 301
+/cloud/decommissionner-un-serveur-dns-maison-de-ca-a-lair-simple-a-on-a-casse-sa-propre-resolution-dns/amp/ /blog/decommissionner-un-serveur-dns-maison-de-ca-a-lair-simple-a-on-a-casse-sa-propre-resolution-dns/ 301
+/cloud/deployer-sa-table-a-dessiner /blog/deployer-sa-table-a-dessiner/ 301
+/cloud/deployer-sa-table-a-dessiner/ /blog/deployer-sa-table-a-dessiner/ 301
+/cloud/deployer-sa-table-a-dessiner/amp /blog/deployer-sa-table-a-dessiner/ 301
+/cloud/deployer-sa-table-a-dessiner/amp/ /blog/deployer-sa-table-a-dessiner/ 301
+/cloud/deployer-un-site-web-statique-avec-wordpress-et-s3 /blog/deployer-un-site-web-statique-avec-wordpress-et-s3/ 301
+/cloud/deployer-un-site-web-statique-avec-wordpress-et-s3/ /blog/deployer-un-site-web-statique-avec-wordpress-et-s3/ 301
+/cloud/deployer-un-site-web-statique-avec-wordpress-et-s3/amp /blog/deployer-un-site-web-statique-avec-wordpress-et-s3/ 301
+/cloud/deployer-un-site-web-statique-avec-wordpress-et-s3/amp/ /blog/deployer-un-site-web-statique-avec-wordpress-et-s3/ 301
+/cloud/ftp-prive-wireguard /blog/ftp-prive-wireguard/ 301
+/cloud/ftp-prive-wireguard/ /blog/ftp-prive-wireguard/ 301
+/cloud/ftp-prive-wireguard/amp /blog/ftp-prive-wireguard/ 301
+/cloud/ftp-prive-wireguard/amp/ /blog/ftp-prive-wireguard/ 301
+/cloud/gartner-confirme-le-leadership-daws-pour-2021 /blog/gartner-confirme-le-leadership-daws-pour-2021/ 301
+/cloud/gartner-confirme-le-leadership-daws-pour-2021/ /blog/gartner-confirme-le-leadership-daws-pour-2021/ 301
+/cloud/gartner-confirme-le-leadership-daws-pour-2021/amp /blog/gartner-confirme-le-leadership-daws-pour-2021/ 301
+/cloud/gartner-confirme-le-leadership-daws-pour-2021/amp/ /blog/gartner-confirme-le-leadership-daws-pour-2021/ 301
+/cloud/retirer-pare-feu-tunnel-cloudflare /blog/retirer-pare-feu-tunnel-cloudflare/ 301
+/cloud/retirer-pare-feu-tunnel-cloudflare/ /blog/retirer-pare-feu-tunnel-cloudflare/ 301
+/cloud/retirer-pare-feu-tunnel-cloudflare/amp /blog/retirer-pare-feu-tunnel-cloudflare/ 301
+/cloud/retirer-pare-feu-tunnel-cloudflare/amp/ /blog/retirer-pare-feu-tunnel-cloudflare/ 301
+/devops/compartimentalisation-des-outils-de-console /blog/compartimentalisation-des-outils-de-console/ 301
+/devops/compartimentalisation-des-outils-de-console/ /blog/compartimentalisation-des-outils-de-console/ 301
+/devops/compartimentalisation-des-outils-de-console/amp /blog/compartimentalisation-des-outils-de-console/ 301
+/devops/compartimentalisation-des-outils-de-console/amp/ /blog/compartimentalisation-des-outils-de-console/ 301
+/devops/construire-un-vrai-reseau-dalarme-pour-son-homelab-et-toutes-les-manieres-dont-ca-peut-foirer-en-silence /blog/construire-un-vrai-reseau-dalarme-pour-son-homelab-et-toutes-les-manieres-dont-ca-peut-foirer-en-silence/ 301
+/devops/construire-un-vrai-reseau-dalarme-pour-son-homelab-et-toutes-les-manieres-dont-ca-peut-foirer-en-silence/ /blog/construire-un-vrai-reseau-dalarme-pour-son-homelab-et-toutes-les-manieres-dont-ca-peut-foirer-en-silence/ 301
+/devops/construire-un-vrai-reseau-dalarme-pour-son-homelab-et-toutes-les-manieres-dont-ca-peut-foirer-en-silence/amp /blog/construire-un-vrai-reseau-dalarme-pour-son-homelab-et-toutes-les-manieres-dont-ca-peut-foirer-en-silence/ 301
+/devops/construire-un-vrai-reseau-dalarme-pour-son-homelab-et-toutes-les-manieres-dont-ca-peut-foirer-en-silence/amp/ /blog/construire-un-vrai-reseau-dalarme-pour-son-homelab-et-toutes-les-manieres-dont-ca-peut-foirer-en-silence/ 301
+/devops/integration-de-plugins-asynchrones-avec-neovim /blog/integration-de-plugins-asynchrones-avec-neovim/ 301
+/devops/integration-de-plugins-asynchrones-avec-neovim/ /blog/integration-de-plugins-asynchrones-avec-neovim/ 301
+/devops/integration-de-plugins-asynchrones-avec-neovim/amp /blog/integration-de-plugins-asynchrones-avec-neovim/ 301
+/devops/integration-de-plugins-asynchrones-avec-neovim/amp/ /blog/integration-de-plugins-asynchrones-avec-neovim/ 301
+/labo/le-move-qui-echouait-une-histoire-de-proxy-de-schema-http-et-dun-coffre-fort-presque-corrompu /blog/le-move-qui-echouait-une-histoire-de-proxy-de-schema-http-et-dun-coffre-fort-presque-corrompu/ 301
+/labo/le-move-qui-echouait-une-histoire-de-proxy-de-schema-http-et-dun-coffre-fort-presque-corrompu/ /blog/le-move-qui-echouait-une-histoire-de-proxy-de-schema-http-et-dun-coffre-fort-presque-corrompu/ 301
+/labo/le-move-qui-echouait-une-histoire-de-proxy-de-schema-http-et-dun-coffre-fort-presque-corrompu/amp /blog/le-move-qui-echouait-une-histoire-de-proxy-de-schema-http-et-dun-coffre-fort-presque-corrompu/ 301
+/labo/le-move-qui-echouait-une-histoire-de-proxy-de-schema-http-et-dun-coffre-fort-presque-corrompu/amp/ /blog/le-move-qui-echouait-une-histoire-de-proxy-de-schema-http-et-dun-coffre-fort-presque-corrompu/ 301
+/labo/taper-a-la-vitesse-de-la-pensee /blog/taper-a-la-vitesse-de-la-pensee/ 301
+/labo/taper-a-la-vitesse-de-la-pensee/ /blog/taper-a-la-vitesse-de-la-pensee/ 301
+/labo/taper-a-la-vitesse-de-la-pensee/amp /blog/taper-a-la-vitesse-de-la-pensee/ 301
+/labo/taper-a-la-vitesse-de-la-pensee/amp/ /blog/taper-a-la-vitesse-de-la-pensee/ 301
+/maison/ce-que-peut-faire-un-llm-local-sur-une-carte-a-300-mon-assistant-vocal-maison-avec-qwen3 /blog/ce-que-peut-faire-un-llm-local-sur-une-carte-a-300-mon-assistant-vocal-maison-avec-qwen3/ 301
+/maison/ce-que-peut-faire-un-llm-local-sur-une-carte-a-300-mon-assistant-vocal-maison-avec-qwen3/ /blog/ce-que-peut-faire-un-llm-local-sur-une-carte-a-300-mon-assistant-vocal-maison-avec-qwen3/ 301
+/maison/ce-que-peut-faire-un-llm-local-sur-une-carte-a-300-mon-assistant-vocal-maison-avec-qwen3/amp /blog/ce-que-peut-faire-un-llm-local-sur-une-carte-a-300-mon-assistant-vocal-maison-avec-qwen3/ 301
+/maison/ce-que-peut-faire-un-llm-local-sur-une-carte-a-300-mon-assistant-vocal-maison-avec-qwen3/amp/ /blog/ce-que-peut-faire-un-llm-local-sur-une-carte-a-300-mon-assistant-vocal-maison-avec-qwen3/ 301
+/maison/convention-ipv6-vlan-serveurs /blog/convention-ipv6-vlan-serveurs/ 301
+/maison/convention-ipv6-vlan-serveurs/ /blog/convention-ipv6-vlan-serveurs/ 301
+/maison/convention-ipv6-vlan-serveurs/amp /blog/convention-ipv6-vlan-serveurs/ 301
+/maison/convention-ipv6-vlan-serveurs/amp/ /blog/convention-ipv6-vlan-serveurs/ 301

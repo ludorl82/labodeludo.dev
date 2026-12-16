@@ -1,20 +1,21 @@
 {
   "curated": [
-    "Why is renumbering a k3s cluster harder than it looks?",
+    "Comment tu publies ton infrastructure sans donner tes secrets ?",
     "How do your diagrams redraw themselves every night?",
     "What did you learn moving your NFS shares to an SSD?",
-    "Why did you unplug the NAS on purpose?"
+    "Why did you unplug the NAS on purpose?",
+    "How do your gaming rigs and your cluster share the graphics cards?"
   ],
-  "generated": "2026-12-15T09:35:29Z",
+  "generated": "2026-12-16T07:40:09Z",
   "openers": [
     "Sur quelle carte graphique tourne Frigate ?",
+    "Quel est le modèle le plus rapide sur le banc ?",
     "Pourquoi tu as séparé le bastion de la console ?",
-    "Comment Ludo sauvegarde-t-il KeePass ?",
-    "Tu roules sur quel modèle?",
-    "Why is renumbering a k3s cluster harder than it looks?",
+    "Comment tu publies ton infrastructure sans donner tes secrets ?",
     "How do your diagrams redraw themselves every night?",
     "What did you learn moving your NFS shares to an SSD?",
-    "Why did you unplug the NAS on purpose?"
+    "Why did you unplug the NAS on purpose?",
+    "How do your gaming rigs and your cluster share the graphics cards?"
   ],
   "written": []
 }

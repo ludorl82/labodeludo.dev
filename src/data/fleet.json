@@ -474,7 +474,7 @@
     {
       "class": "vm",
       "gpu": false,
-      "hostedBy": "vega",
+      "hostedBy": "luna",
       "iacDeclared": true,
       "movable": true,
       "name": "worker4",
@@ -484,7 +484,7 @@
     {
       "class": "vm",
       "gpu": false,
-      "hostedBy": "vega",
+      "hostedBy": "luna",
       "iacDeclared": true,
       "movable": true,
       "name": "worker5",
@@ -494,7 +494,7 @@
     {
       "class": "vm",
       "gpu": false,
-      "hostedBy": "vega",
+      "hostedBy": "luna",
       "iacDeclared": true,
       "movable": true,
       "name": "robin",
@@ -503,7 +503,7 @@
     }
   ],
   "fleetVersion": 1,
-  "generated": "2026-12-15T10:00:19Z",
+  "generated": "2026-12-16T10:21:23Z",
   "racks": {
     "rolling-rack": {
       "kind": "sur roulettes, 2 montants",

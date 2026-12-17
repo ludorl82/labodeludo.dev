@@ -73,7 +73,9 @@ T = {
         "quality": "qualité", "q_base": "base", "q_tools": "outils", "q_qc": "québécois",
         "s5": "# 5. Verdict",
         "three": "Trois cartes de 12 Go", "one": "Une carte de 12 Go",
-        "yes": "oui", "no": "non",
+        "yes": "oui", "no": "non", "spill": "oui, mais déborde",
+        "why_spill": "sous {} : {} % du modèle sur la carte, le reste sur le processeur, {} jetons par seconde",
+        "whole": "il tient en entier sous {}",
         "why_no": "le banc l'a chargé en {} Mio, près de deux fois une carte",
         "versus": "{} fois plus vite que {}, mesuré sur les mêmes cartes",
         "more": "Les chiffres : labodeludo.dev/banc/",
@@ -101,7 +103,9 @@ T = {
         "quality": "quality", "q_base": "basics", "q_tools": "tools", "q_qc": "Québécois",
         "s5": "# 5. Verdict",
         "three": "Three 12 GB cards", "one": "One 12 GB card",
-        "yes": "yes", "no": "no",
+        "yes": "yes", "no": "no", "spill": "yes, spills over",
+        "why_spill": "under {}: {}% of the model on the card, the rest on the processor, {} tokens per second",
+        "whole": "it fits whole under {}",
         "why_no": "the bench loaded it in {} MiB, nearly twice one card",
         "versus": "{} times faster than {}, measured on the same cards",
         "more": "The figures: labodeludo.dev/en/banc/",
@@ -352,11 +356,19 @@ def build(d, lang, P):
         # A test built from the bench: one line per set of cards, from the
         # status the bench recorded. Nothing is inferred: a set of cards the
         # bench did not run says so.
-        word = {"ok": (GREEN, s["yes"]), "ne_rentre_pas": (SPIN, s["no"]),
+        word = {"ok": (GREEN, s["yes"]), "deborde": (SPIN, s["spill"]), "ne_rentre_pas": (SPIN, s["no"]),
                 "trop_gros": (SPIN, s["no"]), None: (DIM, s["untested"])}
         for key, label in (("1x3060", s["one"]), ("3x3060", s["three"])):
             color, text = word.get(verdict.get(key), (SPIN, s["v_fail"]))
             line(f"  {FG}{label:<24}{R}{color}{BOLD}{text}{R}", 0.7)
+            # Right under its own line: below the last one, it would read as
+            # being about three cards.
+            if verdict.get(key) == "deborde":
+                spill = d["debordement"][key]
+                para(s["why_spill"].format(spill["moteur"], spill["part_pct"], num(spill["decode_jps"], lang)),
+                     DIM, 1.4, indent=4)
+                if spill.get("entier_sous"):
+                    para(s["whole"].format(spill["entier_sous"]), DIM, 1.0, indent=4)
         if verdict.get("1x3060") == "ne_rentre_pas":
             para(s["why_nofit"], DIM, 1.2, indent=4)
         line()

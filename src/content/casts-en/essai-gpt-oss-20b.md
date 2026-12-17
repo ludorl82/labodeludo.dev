@@ -43,7 +43,7 @@ speed.
 
 | | |
 |---|---|
-| One 12 GB card | yes |
+| One 12 GB card | yes, but it spills over under Ollama: 90% of the model on the card, the rest on the processor, 36.7 tokens per second; it fits whole under llama.cpp |
 | Three 12 GB cards | yes |
 
 ## What the recording does not say

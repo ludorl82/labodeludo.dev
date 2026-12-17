@@ -61,11 +61,15 @@ T = {
         "bench_ctx": "réglage du banc",
         "untested": "pas essayé", "v_fail": "essai raté",
         "why_nofit": "le serveur n'a pas pu le charger sur une seule carte",
-        "pace": "{} fois la vitesse de {}, mesuré sur les mêmes cartes",
+        "pace": "{} fois la vitesse de {}, mesurée sur {}",
         "card": "carte", "total": "total", "of": "sur", "each": "cartes de {} Mio",
         "s3": "# 3. Une question, à la vitesse mesurée",
-        "measured": "mesuré, rejoué tel quel",
-        "paced": "cadence médiane du banc, pas une réponse",
+        "measured": "mesuré sur {}, rejoué tel quel",
+        "paced": "cadence du banc sur {}, pas une réponse",
+        "thought": "mesuré sur {}, dont {} s de raisonnement",
+        "thought_narrow": "{}, dont {} s de raisonnement",
+        "paced_narrow": "banc sur {}, pas une réponse",
+        "cards1": "une carte", "cards": "{} cartes", "took": "{} jetons en {} s",
         "tok": "jetons", "tps": "j/s",
         "s4": "# 4. Le banc",
         "bench_of": "banc du", "write": "écriture", "read": "lecture",
@@ -91,11 +95,15 @@ T = {
         "bench_ctx": "the bench's setting",
         "untested": "not tested", "v_fail": "test failed",
         "why_nofit": "the server could not load it on a single card",
-        "pace": "{} times the speed of {}, measured on the same cards",
+        "pace": "{} times the speed of {}, measured on {}",
         "card": "card", "total": "total", "of": "of", "each": "{} MiB cards",
         "s3": "# 3. One question, at the measured speed",
-        "measured": "measured, replayed as is",
-        "paced": "the bench's median pace, not an answer",
+        "measured": "measured on {}, replayed as is",
+        "paced": "the bench's median pace on {}, not an answer",
+        "thought": "measured on {}, {} s of it reasoning",
+        "thought_narrow": "{}, {} s of it reasoning",
+        "paced_narrow": "bench on {}, not an answer",
+        "cards1": "one card", "cards": "{} cards", "took": "{} tokens in {} s",
         "tok": "tokens", "tps": "tok/s",
         "s4": "# 4. The bench",
         "bench_of": "bench of", "write": "writing", "read": "reading",
@@ -267,21 +275,42 @@ def build(d, lang, P):
     row_a = rows - bar_rows + 1
     label_a, label_b = d["modele"], d["reference_nom"]
 
+    def cards_of(r):
+        n = int(r["config"][0])
+        return s["cards1"] if n == 1 else s["cards"].format(n)
+
+    # The clock includes the reasoning, which shows no text: say so, or a
+    # faster model looks slower for no visible reason.
+    if flux.get("reflexion_s"):
+        measured = s["thought_narrow" if narrow else "thought"].format(
+            cards_of(banc), num(flux["reflexion_s"], lang))
+    else:
+        measured = s["measured"].format(cards_of(banc))
+    paced = s["paced_narrow" if narrow else "paced"].format(cards_of(ref))
+
+    # A full bar says how long it took. Both bars end up full, so without the
+    # times the last frame of the scene reads as a tie (Ludo, 2026-12-17).
+    # The clock is the one on screen: it starts when the question is sent.
+    def tail(n, seconds):
+        return s["took"].format(n_tok, num(seconds, lang)) if n >= n_tok else f"{n:>3}/{n_tok} {s['tok']}"
+
+    # The reference is cyan, not red: red reads as « worse », and the
+    # reference is often the faster of the two.
     def bars(n_a, n_b, tps_a):
-        a = f"  {GREEN}{bar(n_a, n_tok, bw)}{R} {FG}{n_a:>3}/{n_tok} {s['tok']}{R}"
-        b = f"  {SPIN}{bar(n_b, n_tok, bw)}{R} {DIM}{n_b:>3}/{n_tok} {s['tok']}{R}"
+        a = f"  {GREEN}{bar(n_a, n_tok, bw)}{R} {FG}{tail(n_a, events[-1][0])}{R}"
+        b = f"  {CYAN}{bar(n_b, n_tok, bw)}{R} {DIM}{tail(n_b, ref_ttft + n_tok / ref_tps)}{R}"
         if narrow:
             at(row_a, 1, a + "\x1b[K")
             at(row_a + 1, 1, f"  {BOLD}{FG}{label_a}{R}{FG} · {tps_a} {s['tps']}{R}\x1b[K")
-            at(row_a + 2, 1, f"  {DIM}{s['measured']}{R}\x1b[K")
+            at(row_a + 2, 1, f"  {DIM}{measured}{R}\x1b[K")
             at(row_a + 3, 1, b + "\x1b[K")
             at(row_a + 4, 1, f"  {DIM}{label_b} · {num(ref_tps, lang)} {s['tps']}{R}\x1b[K")
-            at(row_a + 5, 1, f"  {DIM}{s['paced']}{R}\x1b[K")
+            at(row_a + 5, 1, f"  {DIM}{paced}{R}\x1b[K")
         else:
             at(row_a, 1, f"{a}  {BOLD}{FG}{label_a}{R}  {FG}{tps_a} {s['tps']}{R}\x1b[K")
-            at(row_a + 1, 1, f"  {DIM}{' ' * bw} {s['measured']}{R}\x1b[K")
+            at(row_a + 1, 1, f"  {DIM}{' ' * bw} {measured}{R}\x1b[K")
             at(row_a + 2, 1, f"{b}  {DIM}{label_b}  {num(ref_tps, lang)} {s['tps']}{R}\x1b[K")
-            at(row_a + 3, 1, f"  {DIM}{' ' * bw} {s['paced']}{R}\x1b[K")
+            at(row_a + 3, 1, f"  {DIM}{' ' * bw} {paced}{R}\x1b[K")
 
     def ghost(elapsed):
         return max(0, min(n_tok, int((elapsed - ref_ttft) * ref_tps)))
@@ -373,7 +402,7 @@ def build(d, lang, P):
             para(s["why_nofit"], DIM, 1.2, indent=4)
         line()
         ratio = num(banc["decode_jps"] / ref_tps, lang)
-        para(s["pace"].format(ratio, d["reference_nom"]), FG, 1.6)
+        para(s["pace"].format(ratio, d["reference_nom"], cards_of(ref)), FG, 1.6)
     line()
     line(f"  {DIM}{s['more']}{R}", 2.0)
 

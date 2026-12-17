@@ -1,6 +1,6 @@
 ---
 name: cast
-description: "Enregistrer POUR VRAI un asciicast pour labodeludo.dev (pas une reconstitution) : monter le plateau tmux, laisser Ludo jouer, assainir et vérifier à l'écran, intégrer au site, ouvrir la PR. À charger dès qu'on parle d'enregistrer, refaire ou publier un cast. Pour le LOOK (palette, grammaire de la TUI, disclaimer, canal asciinema.org), c'est labo/asciicast-style.md qui fait foi."
+description: "Enregistrer POUR VRAI un asciicast pour labodeludo.dev (pas une reconstitution) : monter le plateau tmux, laisser Ludo jouer, assainir et vérifier à l'écran, intégrer au site, ouvrir la PR. À charger dès qu'on parle d'enregistrer, refaire ou publier un cast. Pour le LOOK (palette, grammaire de la TUI, canal asciinema.org), c'est labo/asciicast-style.md qui fait foi."
 ---
 
 # Un cast enregistré pour vrai
@@ -8,7 +8,15 @@ description: "Enregistrer POUR VRAI un asciicast pour labodeludo.dev (pas une re
 Chaîne gelée le 2026-09-20 après dix prises pour « Un pod stateless change de
 noeud, pour vrai ». Elle vaut pour les casts de PROCÉDURE, rejouables à
 volonté. Les casts d'incidents restent des reconstitutions (`mkcast-*.py`),
-avec leur disclaimer, parce qu'on ne rejoue pas un BIOS invisible.
+parce qu'on ne rejoue pas un BIOS invisible.
+
+**Plus d'avertissement (Ludo, 2026-12-14).** Ni boîte au-dessus du lecteur, ni
+texte d'ouverture dans les reconstitutions. Ce qu'est un cast, c'est son
+`type` qui le dit (`prise-reelle`, `reconstitution`…), défini une seule fois
+sur `/casts/` ; la légende du lecteur y mène. Ne pas remplir `disclaimer` : le
+champ reste dans le schéma pour les vieilles pages, rien ne l'affiche.
+Seule exception pour l'instant : `sanitize-cast.py` ouvre encore une vraie
+prise par trois lignes (« Prise réelle… », voir 3).
 
 Les faits qui ne bougent pas — palette, grammaire de la TUI, honnêteté,
 publication sur asciinema.org — vivent dans `labo/asciicast-style.md`.
@@ -74,8 +82,8 @@ asciinema` sur la console (le pip nu est refusé, « externally-managed »).
 Deux modes. Ludo tape (le pod stateless), ou je tape à sa place avec
 `scripts/cast-type.sh <cible tmux> <ligne>` (la vérification qui refuse de
 publier) : un caractère à la fois à 45–115 ms, puis Entrée, la cadence des
-reconstitutions. Alors le disclaimer le dit : « frappes envoyées par script,
-pas tapées par Ludo ; commandes et sorties réelles ». Quand je tape, la
+reconstitutions. Alors la `caption` de la page le dit : « frappes envoyées par
+script, commandes et sorties réelles ». Quand je tape, la
 prise entière tient dans UNE commande Bash avec des `sleep` entre les
 étapes ; faire une répétition d'abord, elle révèle ce que l'invite montre
 (branche du clone, chemin) et ce que les sorties impriment. Rejouer sur une
@@ -165,11 +173,10 @@ mais la relecture coûte 25 s).
 ## 4. Intégrer au site
 
 - `public/casts/<slug>.cast` ; page `src/content/casts/<slug>.md` avec
-  `session: "aucune"`, **`frame: "none"`** (la vraie barre tmux est dans
-  l'enregistrement : l'habillage du composant en ferait une deuxième), un
-  `poster` à l'instant du résultat (`npt:m:ss`), et un disclaimer INVERSÉ
-  (« ✔ capture réelle … seules les pauses de plus de deux secondes sont
-  raccourcies ») — le schéma exige le champ, la maison exige la vérité.
+  `type: "prise-reelle"`, `session: "aucune"`, **`frame: "none"`** (la vraie
+  barre tmux est dans l'enregistrement : l'habillage du composant en ferait une
+  deuxième) et un `poster` à l'instant du résultat (`npt:m:ss`). Pas de
+  `disclaimer`.
 - Dans l'article, FR et EN : `<AsciiCast src=… frame="none" …/>`. Si le cast
   remplace une reconstitution, la reconstitution garde sa page et l'article
   y renvoie pour ce qu'une vraie prise ne peut plus montrer (l'« avant »).
@@ -188,7 +195,8 @@ mais la relecture coûte 25 s).
       prise où le cordon manque a l'air bonne et ne l'est pas.
 - [ ] Géométrie de l'en-tête = celle demandée ; durée sans trou de plus de 2 s.
 - [ ] Cluster remis dans l'état de départ, session `cast` fermée.
-- [ ] Disclaimer inversé, `frame: "none"`, poster au bon instant, FR et EN.
+- [ ] `type: "prise-reelle"`, `frame: "none"`, poster au bon instant, aucun
+      `disclaimer`, FR et EN.
 - [ ] `npm run check:leaks` rc 0 — la garde qui bloque aussi le déploiement :
       cast rejoué dans un émulateur, liste blanche publique + liste noire
       privée (`labo/public-denylist.txt`). Un faux positif relu s'acquitte

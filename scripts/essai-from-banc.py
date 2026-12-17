@@ -170,20 +170,32 @@ def candidates(index):
     return out
 
 
+def asked_off(demo):
+    """True when the bench asked for the answers without reasoning (since
+    2026-12-17). Before, each model reasoned or not by default, and the wait
+    before the first word did not compare from one test to the next."""
+    return all((demo.get(l) or {}).get("sans_raisonnement_demande") is True for l in ("fr", "en"))
+
+
 def slug(model, quant):
     return model if not quant else f"{model}-{quant.lower().replace('_', '-')}"
 
 
 def pick(src, index, model, quant):
     """The run to show: among the latest run of each engine on each set of
-    cards, the fastest whose full result carries a complete answer."""
+    cards, the fastest whose full result carries a complete answer. One asked
+    without reasoning goes before one that was not."""
     by_config = latest_per_engine(index, model, quant)
     runs = [r for rs in by_config.values() for r in rs if r.get("statut") == "ok" and r.get("fichier")]
+    older = None
     for r in sorted(runs, key=lambda r: -(r.get("decode_jps") or 0)):
         full = src.read(r["fichier"])
-        if complete(full.get("demo") or {}):
+        demo = full.get("demo") or {}
+        if complete(demo) and asked_off(demo):
             return r, full, by_config
-    return None, None, by_config
+        if complete(demo) and older is None:
+            older = (r, full, by_config)
+    return older or (None, None, by_config)
 
 
 def reference_row(index):
@@ -262,7 +274,8 @@ def build(src, index, model, quant):
         "contexte": f"{round(ctx / 1024)}k",
         "materiel": hw[0], "materiel_en": hw[1],
         "vram_mio": used,
-        "capture": {"temperature": 0, "essais_par_langue": 2, "garde": "le deuxième des deux"},
+        "capture": {"temperature": 0, "essais_par_langue": 2, "garde": "le deuxième des deux",
+                    **({"sans_raisonnement_demande": True} if asked_off(full["demo"]) else {})},
         "verdict": verdict,
         **({"debordement": spill} if spill else {}),
         "flux": flux,
@@ -298,6 +311,12 @@ def page(d, lang):
     ratio = n(b["decode_jps"] / r["decode_jps"])
     think = f.get("reflexion_s")
     suffix = "" if lang == "fr" else "-en"
+    settings = ""
+    if d["capture"].get("sans_raisonnement_demande"):
+        if lang == "fr":
+            settings = ", raisonnement au minimum (ce modèle ne le coupe pas)" if think else ", sans raisonnement"
+        else:
+            settings = ", reasoning at its minimum (this model cannot turn it off)" if think else ", no reasoning"
     if lang == "fr":
         date = fr_date(d["date"])
         head = {
@@ -322,7 +341,7 @@ cette page n'est écrite par un modèle.
 | Mémoire vidéo au pic | {' + '.join(n(u) for u, _ in d['vram_mio'])}{' = ' + n(total) if len(d['vram_mio']) > 1 else ''} Mio |
 | Question | « {f['question']} » |
 | Réponse | {f['jetons']} morceaux à {n(f['jps_serveur'])} jetons par seconde{f", après {n(think)} s de raisonnement" if think else ''} |
-| Réglages | température 0 ; deux essais, le deuxième est montré |
+| Réglages | température 0{settings} ; deux essais, le deuxième est montré |
 
 ## Les chiffres du banc
 
@@ -372,7 +391,7 @@ this recording. No sentence on this page is written by a model.
 | Peak video memory | {' + '.join(n(u) for u, _ in d['vram_mio'])}{' = ' + n(total) if len(d['vram_mio']) > 1 else ''} MiB |
 | Question | "{f['question']}" |
 | Answer | {f['jetons']} pieces at {n(f['jps_serveur'])} tokens per second{f", after {n(think)} s of reasoning" if think else ''} |
-| Settings | temperature 0; two runs, the second is shown |
+| Settings | temperature 0{settings}; two runs, the second is shown |
 
 ## The bench figures
 
@@ -424,13 +443,19 @@ def eligible(src, index):
         if os.path.exists(os.path.join(HERE, "essais", f"{slug(model, quant)}.json")):
             continue
         try:
-            row, _, _ = pick(src, index, model, quant)
+            row, full, _ = pick(src, index, model, quant)
         except (OSError, RuntimeError, ValueError) as e:
             # One unreadable result must not hide the other models.
             print(f"{model}: skipped, {e}", file=sys.stderr)
             continue
-        if row is not None:
-            out.append((model, quant))
+        if row is None:
+            continue
+        # A new test only from an answer asked without reasoning: the model
+        # waits for its next night on the bench.
+        if not asked_off(full["demo"]):
+            print(f"{model}: waiting, its answer was not asked without reasoning", file=sys.stderr)
+            continue
+        out.append((model, quant))
     return out
 
 

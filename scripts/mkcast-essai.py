@@ -64,11 +64,9 @@ T = {
         "pace": "{} fois la vitesse de {}, mesurée sur {}",
         "card": "carte", "total": "total", "of": "sur", "each": "cartes de {} Mio",
         "s3": "# 3. Une question, à la vitesse mesurée",
-        "measured": "mesuré sur {}, rejoué tel quel",
-        "paced": "cadence du banc sur {}, pas une réponse",
-        "thought": "mesuré sur {}, après {} s de raisonnement",
-        "thought_narrow": "{}, après {} s de raisonnement",
-        "paced_narrow": "banc sur {}, pas une réponse",
+        "measured": "{}, {}, rejoué tel quel",
+        "paced": "{}, {}, pas une réponse",
+        "thought": "{}, {}, {} s à raisonner",
         "cards1": "une carte", "cards": "{} cartes", "took": "{} jetons en {} s",
         "tok": "jetons", "tps": "j/s",
         "s4": "# 4. Le banc",
@@ -98,11 +96,9 @@ T = {
         "pace": "{} times the speed of {}, measured on {}",
         "card": "card", "total": "total", "of": "of", "each": "{} MiB cards",
         "s3": "# 3. One question, at the measured speed",
-        "measured": "measured on {}, replayed as is",
-        "paced": "the bench's median pace on {}, not an answer",
-        "thought": "measured on {}, after {} s of reasoning",
-        "thought_narrow": "{}, after {} s of reasoning",
-        "paced_narrow": "bench on {}, not an answer",
+        "measured": "{}, {}, replayed as is",
+        "paced": "{}, {}, not an answer",
+        "thought": "{}, {}, {} s reasoning",
         "cards1": "one card", "cards": "{} cards", "took": "{} tokens in {} s",
         "tok": "tokens", "tps": "tok/s",
         "s4": "# 4. The bench",
@@ -289,13 +285,18 @@ def build(d, lang, P):
         n = int(r["config"][0])
         return s["cards1"] if n == 1 else s["cards"].format(n)
 
+    # Under each bar, the engine and the cards: two figures from two engines
+    # compare the engines as much as the models.
+    def run_on(r):
+        return {"llamacpp": "llama.cpp", "ollama": "Ollama"}[r["moteur"]], cards_of(r)
+
     # The reasoning shows no text: say why the answer was late to start.
     if flux.get("reflexion_s"):
-        measured = s["thought_narrow" if narrow else "thought"].format(
-            cards_of(banc), num(flux["reflexion_s"], lang))
+        measured = s["thought"].format(
+            *run_on(banc), num(flux["reflexion_s"], lang))
     else:
-        measured = s["measured"].format(cards_of(banc))
-    paced = s["paced_narrow" if narrow else "paced"].format(cards_of(ref))
+        measured = s["measured"].format(*run_on(banc))
+    paced = s["paced"].format(*run_on(ref))
 
     # A full bar says how long it took. Both bars end up full, so without the
     # times the last frame of the scene reads as a tie (Ludo, 2026-12-17).

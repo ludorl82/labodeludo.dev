@@ -376,11 +376,6 @@
       "to": "tunnel:k3s"
     },
     {
-      "from": "dns:labodeludo.dev",
-      "kind": "routes-to",
-      "to": "bucket:labodeludo.dev"
-    },
-    {
       "from": "dns:meteo.pub.example.com",
       "kind": "routes-to",
       "to": "app:meteo-mcp"
@@ -896,7 +891,7 @@
       "to": "app:visites-outils"
     }
   ],
-  "generated": "2026-12-16T10:28:45+00:00",
+  "generated": "2026-12-17T07:39:11+00:00",
   "nodes": [
     {
       "id": "access:cronicle",
@@ -1066,6 +1061,7 @@
         "path": "banc-modeles",
         "s3Refs": [
           "banc-modeles-example-com",
+          "labodeludo-live",
           "labodeludo.dev"
         ]
       },
@@ -1628,17 +1624,6 @@
       "meta": {},
       "repo": "cloudflare-iac-public",
       "source": "live/access-apps.tf"
-    },
-    {
-      "id": "dns:labodeludo.dev",
-      "kind": "dns",
-      "label": "labodeludo.dev",
-      "layer": "edge",
-      "meta": {
-        "origin": "s3-website"
-      },
-      "repo": "cloudflare-iac-public",
-      "source": "live/dns-labodeludo-dev.tf"
     },
     {
       "id": "dns:meteo.pub.example.com",
@@ -2800,16 +2785,16 @@
       "date": "2026-12-12T09:47:29-05:00"
     },
     "cloudflare-iac-public": {
-      "commit": "f47ccd6",
-      "date": "2026-12-16T02:30:47-05:00"
+      "commit": "158ad9e",
+      "date": "2026-12-17T02:30:46-05:00"
     },
     "k3s-iac-public": {
-      "commit": "695b6db",
-      "date": "2026-12-16T02:30:45-05:00"
+      "commit": "0ef4e7f",
+      "date": "2026-12-17T02:30:44-05:00"
     },
     "nixos-iac-public": {
-      "commit": "2f400c5",
-      "date": "2026-12-16T02:30:42-05:00"
+      "commit": "d64f200",
+      "date": "2026-12-17T02:30:41-05:00"
     }
   },
   "topologyVersion": 1

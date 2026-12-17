@@ -1,11 +1,11 @@
 {
   "counts": {
-    "added": 35,
-    "edgesAdded": 48,
-    "edgesRemoved": 15,
-    "removed": 11,
+    "added": 0,
+    "edgesAdded": 0,
+    "edgesRemoved": 1,
+    "removed": 1,
     "renamed": 0
   },
-  "dispatch": "Grosse nuit côté parc : 35 ajouts dont mots-eveil, hockey-mcp, meteo-mcp et banc-modeles, plus les hôtes nova et robin, et n8n est parti. 48 liens de plus, 15 de moins. Le câblage a pas mal bougé.",
-  "generated": "2026-12-13T02:49:43Z"
+  "dispatch": "Y'a eu un démontage : labodeludo.dev a été retiré du parc, pis un lien de câblage a été débranché en même temps. Rien d'autre de bougé.",
+  "generated": "2026-12-17T07:39:14Z"
 }

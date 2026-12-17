@@ -108,18 +108,50 @@ def latest_per_engine(index, model, quant=None):
     return by_config
 
 
-def verdict_of(by_config):
-    """For each set of cards: ok if any engine ran it, else the status the
-    bench recorded, else None (not run)."""
+def spilled(r):
+    """True when part of the model ran on the processor: Ollama loads what the
+    cards cannot hold into ordinary memory and answers anyway, slower. A run
+    with no share recorded counts as whole: llama.cpp dies instead of spilling."""
+    return isinstance(r.get("part_gpu"), (int, float)) and r["part_gpu"] < 0.995
+
+
+def judged(runs, engine):
+    """The ok runs a verdict rests on: those of the page's own engine, or any
+    engine's when it has none. The same model can spill under Ollama and fit
+    whole under llama.cpp (gpt-oss-20b on one card)."""
+    ok = [r for r in runs if r.get("statut") == "ok"]
+    return [r for r in ok if r.get("moteur") == engine] or ok
+
+
+def verdict_of(by_config, engine):
+    """For each set of cards: ok if it ran whole, « deborde » if a part ran on
+    the processor, else the status the bench recorded, else None (not run)."""
     out = {}
     for config in CONFIGS:
         runs = by_config.get(config) or []
-        if any(r.get("statut") == "ok" for r in runs):
-            out[config] = "ok"
+        ok = judged(runs, engine)
+        if ok:
+            out[config] = "deborde" if all(spilled(r) for r in ok) else "ok"
         elif runs:
             out[config] = sorted(runs, key=lambda r: str(r.get("date", "")))[-1].get("statut")
         else:
             out[config] = None
+    return out
+
+
+def spill_of(by_config, verdict, engine):
+    """What is behind each « deborde »: the engine, the share that fit on the
+    cards, the measured speed, and another engine that ran it whole, if any."""
+    out = {}
+    for config, v in verdict.items():
+        if v != "deborde":
+            continue
+        r = max(judged(by_config[config], engine), key=lambda r: r.get("decode_jps") or 0)
+        whole = sorted(ENGINES[o["moteur"]] for o in by_config[config]
+                       if o.get("statut") == "ok" and not spilled(o) and o.get("moteur") in ENGINES)
+        # Rounded down: 99.4 % must not read as « 100 % » next to « it spills ».
+        out[config] = {"moteur": ENGINES[r["moteur"]], "part_pct": int(r["part_gpu"] * 100),
+                       "decode_jps": r.get("decode_jps"), "entier_sous": whole[0] if whole else None}
     return out
 
 
@@ -214,6 +246,8 @@ def build(src, index, model, quant):
         flux[lang] = {"question": d["question"], "events": d["events"], "jetons": len(d["events"]),
                       "jps_serveur": d["jps"], "reflexion_s": d.get("reflexion_s")}
     ctx = (full.get("modele") or {}).get("contexte") or 8192
+    verdict = verdict_of(by_config, row["moteur"])
+    spill = spill_of(by_config, verdict, row["moteur"])
     return {
         "_doc": "One test, built from the bench by scripts/essai-from-banc.py. `flux` is the answer "
                 "the bench captured during the run (arrival time of each piece, seconds since the "
@@ -229,7 +263,8 @@ def build(src, index, model, quant):
         "materiel": hw[0], "materiel_en": hw[1],
         "vram_mio": used,
         "capture": {"temperature": 0, "essais_par_langue": 2, "garde": "le deuxième des deux"},
-        "verdict": verdict_of(by_config),
+        "verdict": verdict,
+        **({"debordement": spill} if spill else {}),
         "flux": flux,
         "banc": banc,
         "reference": ref,
@@ -237,7 +272,17 @@ def build(src, index, model, quant):
     }
 
 
-def verdict_words(v, lang):
+def verdict_words(d, config, lang):
+    v = d["verdict"][config]
+    if v == "deborde":
+        s = d["debordement"][config]
+        if lang == "fr":
+            return (f"oui, mais il déborde sous {s['moteur']} : {s['part_pct']} % du modèle sur {'la carte' if config.startswith('1x') else 'les cartes'}, le reste sur le "
+                    f"processeur, {fr_num(s['decode_jps'])} jetons par seconde"
+                    + (f" ; il tient en entier sous {s['entier_sous']}" if s["entier_sous"] else ""))
+        return (f"yes, but it spills over under {s['moteur']}: {s['part_pct']}% of the model on the {'card' if config.startswith('1x') else 'cards'}, the rest on the "
+                f"processor, {en_num(s['decode_jps'])} tokens per second"
+                + (f"; it fits whole under {s['entier_sous']}" if s["entier_sous"] else ""))
     fr = {"ok": "oui", "ne_rentre_pas": "non, il n'entre pas", "trop_gros": "non, trop gros", None: "pas essayé"}
     en = {"ok": "yes", "ne_rentre_pas": "no, it does not fit", "trop_gros": "no, too big", None: "not tested"}
     table = fr if lang == "fr" else en
@@ -295,8 +340,8 @@ vitesse.
 
 | | |
 |---|---|
-| Une carte de 12 Go | {verdict_words(d['verdict']['1x3060'], 'fr')} |
-| Trois cartes de 12 Go | {verdict_words(d['verdict']['3x3060'], 'fr')} |
+| Une carte de 12 Go | {verdict_words(d, '1x3060', 'fr')} |
+| Trois cartes de 12 Go | {verdict_words(d, '3x3060', 'fr')} |
 
 ## Ce que l'enregistrement ne dit pas
 
@@ -345,8 +390,8 @@ speed.
 
 | | |
 |---|---|
-| One 12 GB card | {verdict_words(d['verdict']['1x3060'], 'en')} |
-| Three 12 GB cards | {verdict_words(d['verdict']['3x3060'], 'en')} |
+| One 12 GB card | {verdict_words(d, '1x3060', 'en')} |
+| Three 12 GB cards | {verdict_words(d, '3x3060', 'en')} |
 
 ## What the recording does not say
 

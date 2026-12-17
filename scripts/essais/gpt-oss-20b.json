@@ -30,8 +30,16 @@
   "garde": "le deuxième des deux"
  },
  "verdict": {
-  "1x3060": "ok",
+  "1x3060": "deborde",
   "3x3060": "ok"
+ },
+ "debordement": {
+  "1x3060": {
+   "moteur": "Ollama",
+   "part_pct": 90,
+   "decode_jps": 36.7,
+   "entier_sous": "llama.cpp"
+  }
  },
  "flux": {
   "fr": {

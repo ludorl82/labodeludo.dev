@@ -44,7 +44,7 @@ vitesse.
 
 | | |
 |---|---|
-| Une carte de 12 Go | oui |
+| Une carte de 12 Go | oui, mais il déborde sous Ollama : 90 % du modèle sur la carte, le reste sur le processeur, 36,7 jetons par seconde ; il tient en entier sous llama.cpp |
 | Trois cartes de 12 Go | oui |
 
 ## Ce que l'enregistrement ne dit pas

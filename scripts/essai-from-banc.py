@@ -48,6 +48,10 @@ HARDWARE = {
     "3x3060": ("3 × RTX 3060 12 Go", "3 × RTX 3060 12 GB", "trois RTX 3060 de 12 Go", "three 12 GB RTX 3060s"),
 }
 ENGINES = {"llamacpp": "llama.cpp", "ollama": "Ollama"}
+# The tests run on the engine the lab serves its models with (Ludo,
+# 2026-12-17). The bench measures Ollama too, but a test under Ollama paced
+# against a reference under llama.cpp compared the engines, not the models.
+ENGINE = "llamacpp"
 
 # The same whitelist as the bench's public file (veille.py, ligne_publique):
 # a row is copied only if every field has the expected shape.
@@ -94,10 +98,13 @@ def public_row(r):
 
 
 def latest_per_engine(index, model, quant=None):
-    """{config: [the latest run of each engine]} for one model."""
+    """{config: [the latest run]} for one model, under ENGINE. Without a
+    quantization, whichever one the bench measured last: one page per model."""
     keep = {}
     for r in index:
-        if r.get("modele") != model or (r.get("quant") or None) != quant:
+        if r.get("moteur") != ENGINE or r.get("modele") != model:
+            continue
+        if quant and r.get("quant") != quant:
             continue
         k = (r.get("config"), r.get("moteur"))
         if k not in keep or str(keep[k].get("date", "")) < str(r.get("date", "")):
@@ -161,13 +168,9 @@ def complete(demo):
 
 
 def candidates(index):
-    """Runs that could be shown, fastest first, for each (model, quant)."""
-    out = {}
-    for r in index:
-        if r.get("statut") != "ok" or not r.get("decode_jps") or not r.get("fichier"):
-            continue
-        out.setdefault((r["modele"], r.get("quant") or None), []).append(r)
-    return out
+    """The models with a run that could be shown, under ENGINE."""
+    return sorted({r["modele"] for r in index if r.get("moteur") == ENGINE and r.get("statut") == "ok"
+                   and r.get("decode_jps") and r.get("fichier")})
 
 
 def asked_off(demo):
@@ -204,6 +207,7 @@ def reference_row(index):
     latest = {}
     for r in index:
         if (r.get("modele") != REFERENCE["id"] or r.get("config") != REFERENCE["config"]
+                or r.get("moteur") != ENGINE
                 or r.get("statut") != "ok" or not r.get("decode_jps")):
             continue
         k = r.get("moteur")
@@ -268,7 +272,7 @@ def build(src, index, model, quant):
         "source": "banc",
         "date": banc["date"],
         "modele": model,
-        "quant": quant or (full.get("modele") or {}).get(row["moteur"], "") or "",
+        "quant": row.get("quant") or (full.get("modele") or {}).get(row["moteur"], "") or "",
         "moteur": ENGINES[row["moteur"]],
         "version": banc["version"],
         "contexte": f"{round(ctx / 1024)}k",
@@ -352,7 +356,7 @@ Aux trois suites de tests : {q.get('base', '?')} (base), {q.get('outils-ha', '?'
 
 La cadence de comparaison, {n(r['decode_jps'])} jetons par seconde, est celle de
 {d['reference_nom']}, le modèle qui répond dans le chat du site, au banc du
-{fr_date(r['date'])} sur trois cartes. {d['modele']} écrit à {ratio} fois cette
+{fr_date(r['date'])}, sous {ENGINES[r['moteur']]} et sur trois cartes. {d['modele']} écrit à {ratio} fois cette
 vitesse.
 
 ## Le verdict
@@ -402,7 +406,7 @@ On the three test suites: {q.get('base', '?')} (basics), {q.get('outils-ha', '?'
 
 The comparison pace, {n(r['decode_jps'])} tokens per second, is that of
 {d['reference_nom']}, the model behind the site's chat, on the bench run of
-{en_date(r['date'])} on three cards. {d['modele']} writes at {ratio} times that
+{en_date(r['date'])}, under {ENGINES[r['moteur']]} and on three cards. {d['modele']} writes at {ratio} times that
 speed.
 
 ## The verdict
@@ -437,13 +441,13 @@ night to the next, the same model's score can move by a point.
 
 def eligible(src, index):
     out = []
-    for (model, quant), _ in sorted(candidates(index).items(), key=lambda kv: (kv[0][0], kv[0][1] or "")):
+    for model in candidates(index):
         if model == REFERENCE["id"] or not NAME.match(model):
             continue
-        if os.path.exists(os.path.join(HERE, "essais", f"{slug(model, quant)}.json")):
+        if os.path.exists(os.path.join(HERE, "essais", f"{slug(model, None)}.json")):
             continue
         try:
-            row, full, _ = pick(src, index, model, quant)
+            row, full, _ = pick(src, index, model, None)
         except (OSError, RuntimeError, ValueError) as e:
             # One unreadable result must not hide the other models.
             print(f"{model}: skipped, {e}", file=sys.stderr)
@@ -455,7 +459,7 @@ def eligible(src, index):
         if not asked_off(full["demo"]):
             print(f"{model}: waiting, its answer was not asked without reasoning", file=sys.stderr)
             continue
-        out.append((model, quant))
+        out.append(model)
     return out
 
 
@@ -472,8 +476,8 @@ def main():
     src = Source(a.bucket, a.dir)
     index = src.read("index.json")
     if a.list:
-        for model, quant in eligible(src, index):
-            print(model if not quant else f"{model} --quant {quant}")
+        for model in eligible(src, index):
+            print(model)
         return
     if not a.model:
         ap.error("a model id, or --list")

@@ -219,3 +219,23 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.LABODELUDO_S3_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: us-east-1
         run: bash scripts/redirect-old-urls.sh
+      # The same build, also published to Cloudflare Pages (project
+      # `labodeludo`, cloudflare-iac live/pages-labodeludo.tf): production is
+      # moving there from S3. Until the domain is switched, visitors still get
+      # S3 and this copy is only on labodeludo.pages.dev, kept out of search
+      # engines by public/_headers. Last on purpose: a failure here turns the
+      # run red but leaves S3 up to date.
+      # BOTH deploy.yml and architecture.yml must publish here. After the
+      # switch, a workflow that forgot would leave the site a day behind.
+      # --branch=main is the project's production branch, the only one a custom
+      # domain serves. The bench results and the console snapshot are not in
+      # dist/: the Worker labodeludo-live serves them from R2.
+      - name: Publish to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: >-
+          npx --yes wrangler@4 pages deploy dist
+          --project-name=labodeludo
+          --branch=main
+          --commit-dirty=true

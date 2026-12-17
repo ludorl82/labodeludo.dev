@@ -1,21 +1,21 @@
 {
   "curated": [
-    "Comment tu publies ton infrastructure sans donner tes secrets ?",
-    "How do your diagrams redraw themselves every night?",
+    "D'où vient le nom de Bob ?",
     "What did you learn moving your NFS shares to an SSD?",
     "Why did you unplug the NAS on purpose?",
-    "How do your gaming rigs and your cluster share the graphics cards?"
+    "How do your gaming rigs and your cluster share the graphics cards?",
+    "What happens to the cluster when you start a game?"
   ],
-  "generated": "2026-12-16T07:40:09Z",
+  "generated": "2026-12-17T07:40:40Z",
   "openers": [
     "Sur quelle carte graphique tourne Frigate ?",
-    "Quel est le modèle le plus rapide sur le banc ?",
+    "Comment Ludo sauvegarde-t-il KeePass ?",
     "Pourquoi tu as séparé le bastion de la console ?",
-    "Comment tu publies ton infrastructure sans donner tes secrets ?",
-    "How do your diagrams redraw themselves every night?",
+    "D'où vient le nom de Bob ?",
     "What did you learn moving your NFS shares to an SSD?",
     "Why did you unplug the NAS on purpose?",
-    "How do your gaming rigs and your cluster share the graphics cards?"
+    "How do your gaming rigs and your cluster share the graphics cards?",
+    "What happens to the cluster when you start a game?"
   ],
   "written": []
 }

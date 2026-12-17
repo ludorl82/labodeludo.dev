@@ -1,0 +1,779 @@
+{
+ "_doc": "One test, built from the bench by scripts/essai-from-banc.py. `flux` is the answer the bench captured during the run (arrival time of each piece, seconds since the request); `banc` and `reference` are the rows the public bench file shows.",
+ "id": "gemma3-12b",
+ "source": "banc",
+ "date": "2026-12-17",
+ "modele": "gemma3-12b",
+ "quant": "gemma3:12b",
+ "moteur": "Ollama",
+ "version": "0.40.23",
+ "contexte": "8k",
+ "materiel": "1 × RTX 3060 12 Go",
+ "materiel_en": "1 × RTX 3060 12 GB",
+ "vram_mio": [
+  [
+   9183,
+   12288
+  ]
+ ],
+ "capture": {
+  "temperature": 0,
+  "essais_par_langue": 2,
+  "garde": "le deuxième des deux"
+ },
+ "verdict": {
+  "1x3060": "ok",
+  "3x3060": "ok"
+ },
+ "flux": {
+  "fr": {
+   "question": "En trois phrases, c'est quoi un homelab, pis pourquoi quelqu'un en voudrait un dans son sous-sol?",
+   "events": [
+    [
+     0.0995,
+     "Un"
+    ],
+    [
+     0.1274,
+     " hom"
+    ],
+    [
+     0.1537,
+     "elab"
+    ],
+    [
+     0.1789,
+     " est"
+    ],
+    [
+     0.2042,
+     " un"
+    ],
+    [
+     0.2296,
+     " environnement"
+    ],
+    [
+     0.2549,
+     " informatique"
+    ],
+    [
+     0.2802,
+     " personnel"
+    ],
+    [
+     0.3055,
+     ","
+    ],
+    [
+     0.3308,
+     " généralement"
+    ],
+    [
+     0.356,
+     " constitué"
+    ],
+    [
+     0.3814,
+     " de"
+    ],
+    [
+     0.4066,
+     " serve"
+    ],
+    [
+     0.432,
+     "urs"
+    ],
+    [
+     0.4572,
+     ","
+    ],
+    [
+     0.4825,
+     " de"
+    ],
+    [
+     0.5078,
+     " réseaux"
+    ],
+    [
+     0.5331,
+     " et"
+    ],
+    [
+     0.5582,
+     " d"
+    ],
+    [
+     0.5835,
+     "'"
+    ],
+    [
+     0.6087,
+     "autres"
+    ],
+    [
+     0.6341,
+     " équipements"
+    ],
+    [
+     0.6593,
+     ","
+    ],
+    [
+     0.6847,
+     " installé"
+    ],
+    [
+     0.71,
+     " chez"
+    ],
+    [
+     0.7354,
+     " soi"
+    ],
+    [
+     0.7606,
+     "."
+    ],
+    [
+     0.786,
+     " Les"
+    ],
+    [
+     0.8112,
+     " passion"
+    ],
+    [
+     0.8367,
+     "nés"
+    ],
+    [
+     0.8619,
+     " en"
+    ],
+    [
+     0.8874,
+     " cré"
+    ],
+    [
+     0.9131,
+     "ent"
+    ],
+    [
+     0.9392,
+     " un"
+    ],
+    [
+     0.9651,
+     " pour"
+    ],
+    [
+     0.9911,
+     " expériment"
+    ],
+    [
+     1.0167,
+     "er"
+    ],
+    [
+     1.0424,
+     " avec"
+    ],
+    [
+     1.0677,
+     " des"
+    ],
+    [
+     1.0933,
+     " technologies"
+    ],
+    [
+     1.1186,
+     ","
+    ],
+    [
+     1.1441,
+     " apprendre"
+    ],
+    [
+     1.1695,
+     " de"
+    ],
+    [
+     1.1951,
+     " nouvelles"
+    ],
+    [
+     1.2207,
+     " compétences"
+    ],
+    [
+     1.246,
+     " en"
+    ],
+    [
+     1.2714,
+     " informatique"
+    ],
+    [
+     1.2966,
+     " et"
+    ],
+    [
+     1.3219,
+     " hé"
+    ],
+    [
+     1.3471,
+     "berger"
+    ],
+    [
+     1.3725,
+     " leurs"
+    ],
+    [
+     1.3978,
+     " propres"
+    ],
+    [
+     1.4231,
+     " services"
+    ],
+    [
+     1.4483,
+     " ("
+    ],
+    [
+     1.4737,
+     "comme"
+    ],
+    [
+     1.4989,
+     " un"
+    ],
+    [
+     1.5242,
+     " serveur"
+    ],
+    [
+     1.5495,
+     " de"
+    ],
+    [
+     1.5749,
+     " jeux"
+    ],
+    [
+     1.6001,
+     " ou"
+    ],
+    [
+     1.6254,
+     " de"
+    ],
+    [
+     1.6507,
+     " stockage"
+    ],
+    [
+     1.6761,
+     ")."
+    ],
+    [
+     1.7013,
+     " A"
+    ],
+    [
+     1.7266,
+     "voir"
+    ],
+    [
+     1.7521,
+     " un"
+    ],
+    [
+     1.7774,
+     " hom"
+    ],
+    [
+     1.8029,
+     "elab"
+    ],
+    [
+     1.8281,
+     " dans"
+    ],
+    [
+     1.8538,
+     " son"
+    ],
+    [
+     1.8793,
+     " sous"
+    ],
+    [
+     1.905,
+     "-"
+    ],
+    [
+     1.9305,
+     "sol"
+    ],
+    [
+     1.9561,
+     " permet"
+    ],
+    [
+     1.9817,
+     " de"
+    ],
+    [
+     2.0074,
+     " central"
+    ],
+    [
+     2.0326,
+     "iser"
+    ],
+    [
+     2.0582,
+     " ces"
+    ],
+    [
+     2.0834,
+     " équipements"
+    ],
+    [
+     2.1088,
+     " dans"
+    ],
+    [
+     2.1344,
+     " un"
+    ],
+    [
+     2.1598,
+     " espace"
+    ],
+    [
+     2.1853,
+     " dédié"
+    ],
+    [
+     2.2107,
+     ","
+    ],
+    [
+     2.2363,
+     " souvent"
+    ],
+    [
+     2.2616,
+     " plus"
+    ],
+    [
+     2.2869,
+     " frais"
+    ],
+    [
+     2.3122,
+     " et"
+    ],
+    [
+     2.3375,
+     " avec"
+    ],
+    [
+     2.3628,
+     " une"
+    ],
+    [
+     2.3881,
+     " meilleure"
+    ],
+    [
+     2.4133,
+     " connect"
+    ],
+    [
+     2.4387,
+     "ivité"
+    ],
+    [
+     2.4639,
+     "."
+    ]
+   ],
+   "jetons": 94,
+   "jps_serveur": 39.3,
+   "reflexion_s": null
+  },
+  "en": {
+   "question": "In three sentences, what is a homelab, and why would anyone want one in their basement?",
+   "events": [
+    [
+     0.087,
+     "A"
+    ],
+    [
+     0.1154,
+     " hom"
+    ],
+    [
+     0.1413,
+     "elab"
+    ],
+    [
+     0.1666,
+     " is"
+    ],
+    [
+     0.1919,
+     " a"
+    ],
+    [
+     0.2187,
+     " personal"
+    ],
+    [
+     0.2429,
+     ","
+    ],
+    [
+     0.2681,
+     " private"
+    ],
+    [
+     0.2934,
+     " network"
+    ],
+    [
+     0.3188,
+     " of"
+    ],
+    [
+     0.3443,
+     " computers"
+    ],
+    [
+     0.3696,
+     " and"
+    ],
+    [
+     0.3952,
+     " devices"
+    ],
+    [
+     0.4205,
+     " set"
+    ],
+    [
+     0.4461,
+     " up"
+    ],
+    [
+     0.4715,
+     " in"
+    ],
+    [
+     0.4971,
+     " your"
+    ],
+    [
+     0.5224,
+     " home"
+    ],
+    [
+     0.5479,
+     ","
+    ],
+    [
+     0.5735,
+     " typically"
+    ],
+    [
+     0.5988,
+     " for"
+    ],
+    [
+     0.6245,
+     " experimentation"
+    ],
+    [
+     0.6502,
+     " and"
+    ],
+    [
+     0.6755,
+     " learning"
+    ],
+    [
+     0.701,
+     "."
+    ],
+    [
+     0.7265,
+     " People"
+    ],
+    [
+     0.7523,
+     " build"
+    ],
+    [
+     0.778,
+     " them"
+    ],
+    [
+     0.8036,
+     " to"
+    ],
+    [
+     0.8292,
+     " safely"
+    ],
+    [
+     0.8548,
+     " test"
+    ],
+    [
+     0.8805,
+     " new"
+    ],
+    [
+     0.9062,
+     " software"
+    ],
+    [
+     0.932,
+     ","
+    ],
+    [
+     0.9579,
+     " explore"
+    ],
+    [
+     0.9838,
+     " networking"
+    ],
+    [
+     1.0095,
+     " concepts"
+    ],
+    [
+     1.0354,
+     ","
+    ],
+    [
+     1.0607,
+     " or"
+    ],
+    [
+     1.0861,
+     " host"
+    ],
+    [
+     1.1117,
+     " personal"
+    ],
+    [
+     1.1374,
+     " services"
+    ],
+    [
+     1.1629,
+     " like"
+    ],
+    [
+     1.1885,
+     " game"
+    ],
+    [
+     1.2139,
+     " servers"
+    ],
+    [
+     1.2393,
+     " without"
+    ],
+    [
+     1.2645,
+     " impacting"
+    ],
+    [
+     1.2901,
+     " their"
+    ],
+    [
+     1.3156,
+     " main"
+    ],
+    [
+     1.3415,
+     " home"
+    ],
+    [
+     1.3669,
+     " network"
+    ],
+    [
+     1.3923,
+     "."
+    ],
+    [
+     1.4176,
+     " Having"
+    ],
+    [
+     1.443,
+     " a"
+    ],
+    [
+     1.4687,
+     " hom"
+    ],
+    [
+     1.4944,
+     "elab"
+    ],
+    [
+     1.5198,
+     " in"
+    ],
+    [
+     1.545,
+     " your"
+    ],
+    [
+     1.5704,
+     " basement"
+    ],
+    [
+     1.5956,
+     " provides"
+    ],
+    [
+     1.621,
+     " a"
+    ],
+    [
+     1.6466,
+     " dedicated"
+    ],
+    [
+     1.6717,
+     ","
+    ],
+    [
+     1.6971,
+     " isolated"
+    ],
+    [
+     1.7223,
+     " space"
+    ],
+    [
+     1.7478,
+     " to"
+    ],
+    [
+     1.7734,
+     " tinker"
+    ],
+    [
+     1.7989,
+     " and"
+    ],
+    [
+     1.8242,
+     " expand"
+    ],
+    [
+     1.8499,
+     " your"
+    ],
+    [
+     1.8756,
+     " technical"
+    ],
+    [
+     1.9013,
+     " skills"
+    ],
+    [
+     1.9266,
+     " without"
+    ],
+    [
+     1.9523,
+     " fear"
+    ],
+    [
+     1.978,
+     " of"
+    ],
+    [
+     2.0036,
+     " breaking"
+    ],
+    [
+     2.029,
+     " anything"
+    ],
+    [
+     2.0547,
+     " important"
+    ],
+    [
+     2.0801,
+     "."
+    ]
+   ],
+   "jetons": 79,
+   "jps_serveur": 39.1,
+   "reflexion_s": null
+  }
+ },
+ "banc": {
+  "date": "2026-12-17",
+  "moteur": "ollama",
+  "version": "0.40.23",
+  "modele": "gemma3-12b",
+  "config": "1x3060",
+  "statut": "ok",
+  "taille_go": 8.07,
+  "part_gpu": 1.0,
+  "decode_jps": 39.5,
+  "prefill_jps": 1188.0,
+  "ttft_court_s": 0.269,
+  "chargement_s": 48.7,
+  "vram_pic_total_mio": 9185,
+  "qualite": {
+   "base": "7/7",
+   "outils-ha": "0/4",
+   "quebecois": "8/8"
+  }
+ },
+ "reference": {
+  "date": "2026-12-11",
+  "moteur": "llamacpp",
+  "version": "b13043",
+  "modele": "qwen4-35b-a3b",
+  "config": "3x3060",
+  "statut": "ok",
+  "taille_go": 36.2,
+  "part_gpu": 1.0,
+  "decode_jps": 67.4,
+  "prefill_jps": 1885.2,
+  "ttft_court_s": 0.28,
+  "chargement_s": 49.1,
+  "vram_pic_total_mio": 24121,
+  "qualite": {
+   "base": "7/7",
+   "outils-ha": "4/4",
+   "quebecois": "7/8"
+  }
+ },
+ "reference_nom": "Qwen4-35B-A3B"
+}

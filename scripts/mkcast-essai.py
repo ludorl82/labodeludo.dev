@@ -66,8 +66,8 @@ T = {
         "s3": "# 3. Une question, à la vitesse mesurée",
         "measured": "mesuré sur {}, rejoué tel quel",
         "paced": "cadence du banc sur {}, pas une réponse",
-        "thought": "mesuré sur {}, dont {} s de raisonnement",
-        "thought_narrow": "{}, dont {} s de raisonnement",
+        "thought": "mesuré sur {}, après {} s de raisonnement",
+        "thought_narrow": "{}, après {} s de raisonnement",
         "paced_narrow": "banc sur {}, pas une réponse",
         "cards1": "une carte", "cards": "{} cartes", "took": "{} jetons en {} s",
         "tok": "jetons", "tps": "j/s",
@@ -100,8 +100,8 @@ T = {
         "s3": "# 3. One question, at the measured speed",
         "measured": "measured on {}, replayed as is",
         "paced": "the bench's median pace on {}, not an answer",
-        "thought": "measured on {}, {} s of it reasoning",
-        "thought_narrow": "{}, {} s of it reasoning",
+        "thought": "measured on {}, after {} s of reasoning",
+        "thought_narrow": "{}, after {} s of reasoning",
         "paced_narrow": "bench on {}, not an answer",
         "cards1": "one card", "cards": "{} cards", "took": "{} tokens in {} s",
         "tok": "tokens", "tps": "tok/s",
@@ -218,6 +218,16 @@ def build(d, lang, P):
     def at(row, col, x):
         out(f"\x1b[{row};{col}H{x}")
 
+    def hold(seconds):
+        """A pause long enough to read. The site's player cuts any silence to
+        2 s (idleTimeLimit, AsciiCast.astro): an event that draws nothing,
+        often enough, keeps the whole pause."""
+        nonlocal t
+        end = t + seconds
+        while t < end:
+            out("\x1b[m")
+            t = min(end, t + 1.5)
+
     def clear():
         nonlocal t
         out("\x1b[2J\x1b[H")
@@ -263,7 +273,7 @@ def build(d, lang, P):
     clear()
     mark("s3")
     n_tok = flux["jetons"]
-    ref_tps, ref_ttft = ref["decode_jps"], ref["ttft_court_s"]
+    ref_tps = ref["decode_jps"]
 
     at(1, 1, f"{DIM}{s['s3']}{R}")
     for ch, p in zip(flux["question"], q):
@@ -279,8 +289,7 @@ def build(d, lang, P):
         n = int(r["config"][0])
         return s["cards1"] if n == 1 else s["cards"].format(n)
 
-    # The clock includes the reasoning, which shows no text: say so, or a
-    # faster model looks slower for no visible reason.
+    # The reasoning shows no text: say why the answer was late to start.
     if flux.get("reflexion_s"):
         measured = s["thought_narrow" if narrow else "thought"].format(
             cards_of(banc), num(flux["reflexion_s"], lang))
@@ -290,15 +299,17 @@ def build(d, lang, P):
 
     # A full bar says how long it took. Both bars end up full, so without the
     # times the last frame of the scene reads as a tie (Ludo, 2026-12-17).
-    # The clock is the one on screen: it starts when the question is sent.
+    # The race is about writing speed, the figure next to each bar: both start
+    # at the model's first word. Started at the question, gpt-oss-20b lost it
+    # to a slower writer because of its 2 s of reasoning (Ludo, 2026-12-17).
     def tail(n, seconds):
         return s["took"].format(n_tok, num(seconds, lang)) if n >= n_tok else f"{n:>3}/{n_tok} {s['tok']}"
 
     # The reference is cyan, not red: red reads as « worse », and the
     # reference is often the faster of the two.
     def bars(n_a, n_b, tps_a):
-        a = f"  {GREEN}{bar(n_a, n_tok, bw)}{R} {FG}{tail(n_a, events[-1][0])}{R}"
-        b = f"  {CYAN}{bar(n_b, n_tok, bw)}{R} {DIM}{tail(n_b, ref_ttft + n_tok / ref_tps)}{R}"
+        a = f"  {GREEN}{bar(n_a, n_tok, bw)}{R} {FG}{tail(n_a, n_tok / flux['jps_serveur'])}{R}"
+        b = f"  {CYAN}{bar(n_b, n_tok, bw)}{R} {DIM}{tail(n_b, n_tok / ref_tps)}{R}"
         if narrow:
             at(row_a, 1, a + "\x1b[K")
             at(row_a + 1, 1, f"  {BOLD}{FG}{label_a}{R}{FG} · {tps_a} {s['tps']}{R}\x1b[K")
@@ -313,11 +324,12 @@ def build(d, lang, P):
             at(row_a + 3, 1, f"  {DIM}{' ' * bw} {paced}{R}\x1b[K")
 
     def ghost(elapsed):
-        return max(0, min(n_tok, int((elapsed - ref_ttft) * ref_tps)))
+        return max(0, min(n_tok, int((elapsed - first) * ref_tps)))
 
     bars(0, 0, "…")
     t += 1.6
     t0, first, last = t, events[0][0], events[-1][0]
+    hold(first)  # the wait for the first word, at its real length
     idx = 0
     for k, (ts, piece) in enumerate(events):
         t = t0 + ts
@@ -342,10 +354,10 @@ def build(d, lang, P):
     # the reference keeps going, at its own pace, after the model has finished
     tick = last
     while ghost(tick) < n_tok:
-        tick += 0.25
+        tick += 0.1
         t = t0 + tick
         bars(n_tok, ghost(tick), final_tps)
-    t += 2.0
+    hold(6.0)
 
     # --- 4. the bench ----------------------------------------------------
     clear()

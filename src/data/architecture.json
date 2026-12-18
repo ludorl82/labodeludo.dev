@@ -891,7 +891,7 @@
       "to": "app:visites-outils"
     }
   ],
-  "generated": "2026-12-17T09:38:48+00:00",
+  "generated": "2026-12-18T07:39:09+00:00",
   "nodes": [
     {
       "id": "access:cronicle",
@@ -2789,12 +2789,12 @@
       "date": "2026-12-17T02:30:46-05:00"
     },
     "k3s-iac-public": {
-      "commit": "0ef4e7f",
-      "date": "2026-12-17T02:30:44-05:00"
+      "commit": "7add2fc",
+      "date": "2026-12-18T02:30:42-05:00"
     },
     "nixos-iac-public": {
-      "commit": "d64f200",
-      "date": "2026-12-17T02:30:41-05:00"
+      "commit": "884a519",
+      "date": "2026-12-18T02:30:38-05:00"
     }
   },
   "topologyVersion": 1

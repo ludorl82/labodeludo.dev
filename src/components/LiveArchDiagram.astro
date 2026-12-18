@@ -653,8 +653,13 @@ const bucketIds = kind("bucket").map((n) => n.id).join(" ");
 
 const ariaLabel =
   `Schéma d'architecture : les visiteurs entrent par Cloudflare (${dnsCount} ` +
-  `noms publics, ${accessCount} applications Access). ${toBucket.length} nom ` +
-  `pointe vers le bucket S3 du blog, ${servedAtEdge.length} sont servis à ` +
+  `noms publics, ${accessCount} applications Access). ` +
+  (toBucket.length
+    ? `${toBucket.length} nom ` +
+      `pointe vers le bucket S3 du blog, ${servedAtEdge.length} sont servis à `
+    : `Plus aucun nom ne pointe vers le bucket S3 du blog — l'apex est passé ` +
+      `sur Cloudflare Pages, et le bucket n'attend plus aucun visiteur ; ` +
+      `${servedAtEdge.length} noms sont servis à `) +
   `l'edge lui-même, et ${toTunnel.length} descendent dans l'unique tunnel ` +
   `sortant, initié depuis le cluster. De ces ${toTunnel.length} noms, ` +
   `${viaIngress.length} passent par l'ingress traefik, ` +
@@ -828,12 +833,16 @@ const ariaLabel =
       <text x="190" y="43" text-anchor="middle" font-family="var(--font-mono)" font-size="12" fill="var(--text)">visiteurs</text>
       <text x="190" y="58" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">HTTPS</text>
 
-      <!-- le blog lui-même : servi en statique -->
+      <!-- le blog lui-même : servi en statique. Depuis le passage de l'apex
+           sur Cloudflare Pages (live/pages-labodeludo.tf, live/dns-labodeludo-dev.tf),
+           plus AUCUN nom ne pointe vers ce bucket — l'arête dns→bucket a disparu
+           de la graine. Le bucket reste réel (aws-iac live/s3.tf, prevent_destroy,
+           les workflows publient encore dessus) : la case se tient pour lui seul. -->
       <a class="svg-node" data-node={blogBucket?.id} href={blogBucket && src(blogBucket)}>
-        <title>le bucket S3 du blog — cliquer pour allumer son chemin</title>
+        <title>le bucket S3 du blog — fichiers statiques servis par Cloudflare Pages ; plus aucun nom public ne pointe ici — cliquer pour allumer son chemin</title>
         <rect x="470" y="18" width="230" height="56" rx="6" fill="var(--panel)" stroke="var(--panel-border)" stroke-width="1.5" />
         <text x="585" y="40" text-anchor="middle" font-family="var(--font-mono)" font-size="11.5" fill="var(--text)">s3://labodeludo.dev</text>
-        <text x="585" y="57" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">ce blog — fichiers statiques</text>
+        <text x="585" y="57" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">ce blog — servi par Pages, S3 en réserve</text>
       </a>
 
       <!-- Cloudflare edge = le tunnel et ses noms -->
@@ -842,15 +851,13 @@ const ariaLabel =
         <rect x="80" y="120" width="600" height="78" rx="6" fill="var(--panel)" stroke="var(--panel-border)" stroke-width="1.5" />
         <text x="380" y="143" text-anchor="middle" font-family="var(--font-display)" font-size="12.5" font-weight="600" fill="var(--text)">Cloudflare edge</text>
         <text x="380" y="161" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--text-faint)">{dnsCount} noms publics · {accessCount} apps Access · 0 port ouvert vers la maison</text>
-        <text x="380" y="178" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--text-faint)">{servedAtEdge.length} servis à l'edge · {toBucket.length} vers S3 · {toTunnel.length} par le tunnel</text>
+        <text x="380" y="178" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--text-faint)">{toBucket.length ? `${toBucket.length} vers S3 · ` : `0 vers S3 — le blog vit sur Pages · `}{servedAtEdge.length} servis à l'edge · {toTunnel.length} par le tunnel</text>
         {gateGap.length > 0 && (
           <text x="380" y="192" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="var(--text-faint)">Access : {accessCount} dans la graine · la porte de {gateGap.map((g) => g.n.label).join(", ")} est déclarée dans {gateGap.map((g) => g.where).join(", ")}</text>
         )}
       </a>
 
       <path d="M190,74 L190,118" fill="none" stroke="var(--text-faint)" stroke-width="1.5" marker-end="url(#la-arrow)" />
-      <path d="M585,118 L585,76" fill="none" stroke="var(--text-faint)" stroke-width="1.5" marker-end="url(#la-arrow)" />
-      <text x="600" y="100" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">statique</text>
 
       <!-- tunnel sortant (décoratif — la boîte edge porte le nœud) -->
       <path d="M380,282 L380,200" fill="none" stroke="var(--accent-live)" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#la-arrow-live)" />

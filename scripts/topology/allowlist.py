@@ -2,14 +2,21 @@
 
 Shared by join-topology.py (scans the merged architecture.json) and
 scan-public.py (scans arbitrary files an automated author produced before
-they may be committed). It deliberately knows only what FICTIONAL data
-looks like — documentation addressing and example-family domains — never
-what real data looks like; a denylist here would itself be the leak.
+they may be committed). It knows what may be public: documentation
+addressing and example-family domains, plus, since 2026-12-19 (Ludo's call),
+the lab's own domains and private (RFC 1918) addresses, which publish as they
+are. It never lists what stays private (mailboxes, the names that keep an
+alias): that is the private denylist's job, a list of them here would itself
+be the leak. Public addresses and IPv6 prefixes still have to be the
+documentation ones.
 """
 import re
 
 ALLOWED_V4 = re.compile(
-    r"\b(192\.0\.2|198\.51\.100|203\.0\.113|198\.18\.0)\.\d{1,3}\b")
+    r"\b(192\.0\.2|198\.51\.100|203\.0\.113|198\.18\.0"
+    # private ranges: they route nowhere from outside
+    r"|10\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}|192\.168\.\d{1,3}"
+    r")\.\d{1,3}\b")
 ANY_V4 = re.compile(r"\b\d{1,3}(\.\d{1,3}){3}\b")
 ANY_V6 = re.compile(r"\b[0-9a-fA-F:]*::?[0-9a-fA-F:]+\b")
 HOSTLIKE = re.compile(r"\b[a-z0-9-]+(\.[a-z0-9-]+)+\b", re.I)
@@ -22,6 +29,9 @@ ALLOWED_SUFFIX = (
     # fictional by construction, and no lab name has ever looked like this
     "exemple.net", "exemple.com",
 )
+# The lab's own domains. Allowed for HOSTNAMES only: a mailbox on one of them
+# is still refused (see the email check in scan()).
+LAB_SUFFIX = ("telepitpit.com", "tptpt.in", "tptpt.net", "parola.ca", "lrl.io")
 # A dotted token is only treated as a HOSTNAME when its final label is a
 # public TLD — code identifiers (arch.nodes), filenames (foo.yaml) and
 # instance types (t3a.medium) all end in something that is not one. This
@@ -44,7 +54,8 @@ class Leak(Exception):
 
 def scan(value: str, where: str, extra_suffix: tuple = ()) -> None:
     """Raise Leak if the string contains anything outside the allowlist."""
-    allowed = ALLOWED_SUFFIX + tuple(extra_suffix)
+    mail_allowed = ALLOWED_SUFFIX + tuple(extra_suffix)
+    allowed = mail_allowed + LAB_SUFFIX
     for m in ANY_V4.finditer(value):
         if not ALLOWED_V4.match(m.group(0)):
             raise Leak(f"non-documentation IPv4 {m.group(0)!r} at {where}")
@@ -62,7 +73,7 @@ def scan(value: str, where: str, extra_suffix: tuple = ()) -> None:
     # email shape with a non-example domain is a leak
     for m in re.finditer(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})",
                          value):
-        if not m.group(1).lower().endswith(allowed):
+        if not m.group(1).lower().endswith(mail_allowed):
             raise Leak(f"email-shaped {m.group(0)!r} at {where}")
     for m in HOSTLIKE.finditer(value):
         s = m.group(0).lower()
@@ -95,14 +106,15 @@ def redact(value: str, extra_suffix: tuple = ()) -> str:
     """Replace everything scan() would refuse with its documentation twin.
 
     For prose that must be published unattended (the nightly console
-    snapshot): instead of refusing a whole window over one address, the
-    address becomes 192.0.2.x, the domain becomes site.example. The last
+    snapshot): instead of refusing a whole window over one address, a
+    public address becomes 192.0.2.x, a foreign domain becomes site.example. The last
     octet / group is kept so two different hosts stay two different hosts
     on the page. `extra_suffix` lets the caller allow well-known public
     domains (docs, vendors) that the infrastructure allowlist never needed.
     scan() must still pass afterwards; redact() narrows, it does not vouch.
     """
-    allowed = ALLOWED_SUFFIX + tuple(extra_suffix)
+    mail_allowed = ALLOWED_SUFFIX + tuple(extra_suffix)
+    allowed = mail_allowed + LAB_SUFFIX
 
     def v4(m):
         s = m.group(0)
@@ -118,7 +130,7 @@ def redact(value: str, extra_suffix: tuple = ()) -> str:
         return "2001:db8::" + last[0]
 
     def email(m):
-        if m.group(1).lower().endswith(allowed):
+        if m.group(1).lower().endswith(mail_allowed):
             return m.group(0)
         return "courriel@example.com"
 

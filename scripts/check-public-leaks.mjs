@@ -18,7 +18,8 @@
 //
 // Deux moitiés, comme les gardes des dépôts *-iac :
 //
-//  - publique : la liste blanche de scripts/topology/allowlist.py (adresses de
+//  - publique : la liste blanche de scripts/topology/allowlist.py (domaines
+//    du labo et adresses privées depuis le 2026-12-19, adresses de
 //    documentation, domaines de la famille example) et quelques formes sans
 //    lecture innocente (clés, jetons, MAC), plus bas ;
 //  - privée : la liste noire du vrai inventaire. L'écrire ici serait la fuite,

@@ -145,9 +145,12 @@ ne pas mélanger les deux.
 1. **Counts and names must come from `architecture.json` at build time**
    (the component already imports it — keep that pattern). Never hardcode a
    number the data can provide.
-2. **Only public naming may appear**: documentation IPs (192.0.2.x,
-   198.51.100.x, 203.0.113.x, 2001:db8::) and example-family domains. The
-   lab's machines appear under their real names since 2026-10-18 (bob,
+2. **Only public naming may appear**. Since 2026-12-19 the lab's own
+   domains (tptpt.in, tptpt.net, telepitpit.com...) and private addresses
+   (10.x, 172.16.x, 192.168.x) are public and appear as the data gives them.
+   A public IP address or an IPv6 prefix is always a documentation one
+   (192.0.2.x, 198.51.100.x, 203.0.113.x, 2001:db8::), and no mailbox ever
+   appears. The lab's machines appear under their real names since 2026-10-18 (bob,
    stella, luna, vega, automatron, worker2, aws...); the router and the
    NAS keep generic names (router, nas). Use only names the
    data gives you. Your output is

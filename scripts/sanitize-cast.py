@@ -128,7 +128,8 @@ with open(dst,"w") as f:
 # 4. grep bloquant : rejouer dans un émulateur et lire l'ÉCRAN après chaque événement
 import pyte
 scr = pyte.Screen(hdr["width"], hdr["height"]); st = pyte.Stream(scr)
-BAD = [__import__("os").environ.get("USER","ludorl82"),"tptpt","172.16.","10.10.","labodeludo.dev/api"]
+# Lab domains and private addresses left this list on 2026-12-19: they are public.
+BAD = [__import__("os").environ.get("USER","ludorl82"),"labodeludo.dev/api"]
 seen = {}
 for e in ev:
     st.feed(e[2])

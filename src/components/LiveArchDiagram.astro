@@ -159,6 +159,8 @@ const protectedNames = new Set(
 const ungated = dnsNodes.filter((n) => !protectedNames.has(n.id));
 const GATED_ELSEWHERE: Record<string, string> = {
   "dns:ollama.pub.example.com": "live/access-ollama.tf",
+  // Le même nom une fois les domaines du labo publiés tels quels (2026-12-19).
+  "dns:ollama.tptpt.net": "live/access-ollama.tf",
 };
 const gateGap = ungated
   .filter((n) => GATED_ELSEWHERE[n.id])

@@ -133,6 +133,7 @@ Ids are `namespace:rest`, lowercase, matching `[a-z0-9.:/@_-]+`.
    (`host:`, `cluster:`, `tunnel:`, `dns:`). The join step resolves those and
    fails on danglers.
 3. The join ([`join-topology.py`](join-topology.py)) additionally greps the
-   merged output against a forbidden-pattern list (real-looking RFC 1918
-   addresses, non-example domains) — belt and suspenders on top of each
+   merged output against the public allowlist (`allowlist.py`: the lab's
+   own domains and private addresses pass since 2026-12-19; public
+   addresses, IPv6 prefixes, mailboxes and foreign domains do not) — belt and suspenders on top of each
    snapshot's own gate.

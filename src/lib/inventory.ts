@@ -73,13 +73,14 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
   "site-web": {
     name: "Site web statique",
     description:
-      "Ce blogue lui-même : contenu statique généré et déployé automatiquement par la grappe conteneurs, servi via le proxy inverse de la VM cloud. Le pipeline qui le construit est décrit en git comme le reste, pas configuré à la main.",
+      "Ce blogue lui-même : contenu statique généré et déployé automatiquement sur Cloudflare Pages. Le pipeline qui le construit est décrit en git comme le reste, pas configuré à la main.",
     articles: [
       "deployer-un-site-web-statique-avec-wordpress-et-s3",
       "deux-sources-pour-une-seule-image",
       "je-redessine-ces-pages-chaque-nuit",
     ],
-    nodes: ["bucket:labodeludo.dev", "app:labodeludo"],
+    // The S3 bucket left with the move to Cloudflare Pages (2026-12-19).
+    nodes: ["app:labodeludo"],
   },
   surveillance: {
     name: "Surveillance + alertes",

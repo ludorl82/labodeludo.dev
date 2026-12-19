@@ -253,6 +253,12 @@
           "model": "RTX 3060 Lite Hash Rate",
           "passthrough": false,
           "vram": "12 Go"
+        },
+        {
+          "die": "GA106",
+          "model": "RTX 3050",
+          "passthrough": false,
+          "vram": "8 Go"
         }
       ],
       "iacDeclared": true,
@@ -263,7 +269,7 @@
       "power": "ups-03",
       "rackOrder": 1,
       "role": "agent k3s (GPU, non taint), maître NUT de l'onduleur de la baie",
-      "spec": "2x RTX 3060 (GA106, 12 Go) + RTX 3060 Lite Hash Rate (GA106, 12 Go)"
+      "spec": "2x RTX 3060 (GA106, 12 Go) + RTX 3060 Lite Hash Rate (GA106, 12 Go) + RTX 3050 (GA106, 8 Go)"
     },
     {
       "class": "server",
@@ -503,7 +509,7 @@
     }
   ],
   "fleetVersion": 1,
-  "generated": "2026-12-16T10:21:23Z",
+  "generated": "2026-12-19T10:21:28Z",
   "racks": {
     "rolling-rack": {
       "kind": "sur roulettes, 2 montants",

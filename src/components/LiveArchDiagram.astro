@@ -70,11 +70,12 @@ const externals = kind("external");
 // repo les pilote toujours (`ups-cp-1` est encore dans meta.modules de bob,
 // worker1 et worker2, donc dans la graine jointe) ET son scripts/emit-topology.py
 // en fabrique bel et bien un nœud `external:ups-<hôte>` par port USB, avec une
-// arête `powered-by`. Ce que la graine n'a pas, c'est le nœud : le
-// topology.json publié du repo est en retard sur son propre émetteur. Ça
-// s'écrit donc « le nœud manque, la trace est là » — la nuance déjà tenue plus
-// bas pour win11 — et surtout pas « l'IaC a cessé de les nommer » : le module
-// est là, l'émetteur est là, c'est l'artefact publié qui court derrière.
+// arête `powered-by`. Ce que la graine n'a pas, c'est le nœud : son
+// topology.json publié n'en porte aucun — il a été produit par un émetteur
+// antérieur à l'ajout de la passe `external:ups`. Ça s'écrit donc « le nœud
+// manque, la trace est là » — la nuance déjà tenue plus bas pour win11 — et
+// surtout pas « l'IaC a cessé de les nommer » : le module est là, l'émetteur
+// est là, c'est l'artefact publié qui a couru derrière.
 // upsCount reste le témoin du va-et-vient : il décide dans quelle bande ils
 // sont dessinés, et si les trois nœuds remontent ici au prochain join, seul ce
 // déplacement se produit — la bande du parc les lâche toute seule.

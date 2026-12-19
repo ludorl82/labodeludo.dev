@@ -25,17 +25,10 @@ const astro = String(pkg.dependencies.astro ?? "").replace(/^[^\d]*/, "");
 export const SITE_SELF = [
   `Le site est bâti avec Astro ${astro} et généré en statique : des fichiers HTML, pas de serveur d'application, pas de base de données.`,
   "Le contenu, ce sont des fichiers Markdown/MDX versionnés dans le dépôt Git du site — une collection française, une anglaise, plus les enregistrements de terminal.",
-  // The two halves were INVERTED here until 2026-09-10: this line said main
-  // deployed to Cloudflare Pages, which is what `dev` does. Prod has always
-  // been the S3 bucket — `aws s3 sync dist/ s3://labodeludo.dev/ --delete` in
-  // deploy.yml's prod job, and the S3 website endpoint's own `x-amz-*` headers
-  // still come back through Cloudflare on every response. The generated
-  // architecture diagram had it right the whole time; this sentence, which is
-  // the one a visitor actually gets when they ask, did not.
-  //
-  // Checkable, like everything else here: read the workflow, or `curl -I` the
-  // site and look for x-amz-request-id.
-  "Publication : une fusion vers la branche `main` déclenche GitHub Actions, qui bâtit le site et le téléverse dans un compartiment S3, servi au travers de Cloudflare. La branche `dev` déploie la préproduction sur Cloudflare Pages, derrière Cloudflare Access.",
+  // Production left S3 for Cloudflare Pages on 2026-12-16, and the S3 copy
+  // stopped on 2026-12-19. Checkable, like everything else here: read
+  // deploy.yml, or `curl -I` the site (no x-amz-* header any more).
+  "Publication : une fusion vers la branche `main` déclenche GitHub Actions, qui bâtit le site et le publie sur Cloudflare Pages. La branche `dev` déploie la préproduction sur un autre projet Cloudflare Pages, derrière Cloudflare Access.",
   "La recherche et la palette de commandes lisent /search-index.json, généré au moment du build ; il n'y a pas de moteur de recherche côté serveur.",
   // La sélection des EXTRAITS n'était décrite nulle part ici. Le 2026-09-19,
   // « quel modèle utilises-tu pour choisir les articles ? » a donné « une tâche

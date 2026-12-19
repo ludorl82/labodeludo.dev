@@ -2,7 +2,7 @@
 #
 # Since 2026-08-08 the generated architecture and rack elevations are public,
 # so their DATA has to stay fresh in prod: this rebuilds main with a freshly
-# joined architecture.json and syncs it to S3. Component changes still travel
+# joined architecture.json and publishes it to Cloudflare Pages. Component changes still travel
 # the normal dev -> PR -> main path; only the data is refreshed here.
 #
 # Clones the four PUBLIC sanitized snapshots — never the private repos; the
@@ -68,38 +68,15 @@ jobs:
         env:
           SHOW_LIVE_ARCH: "1"
           SHOW_TMUX: "1"
-      - name: Deploy to prod
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.LABODELUDO_S3_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.LABODELUDO_S3_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: us-east-1
-        # --exclude : l'instantané de la console (/console/) n'est pas dans le
-        # dépôt. La console le dépose chaque soir à côté du site ; --delete le
-        # supprimerait à chaque déploiement.
-        # Les résultats du banc d'essai (/banc/) aussi : veille.py les y dépose.
-        run: aws s3 sync dist/ s3://labodeludo.dev/ --delete --exclude 'console/instantane.json' --exclude 'banc/resultats.json'
-      # The sync above deletes every redirect object, since none is in dist/ —
-      # recreate them, same as deploy.yml does after its own sync. Without
-      # this, the old WordPress URLs 404 from this run until the next push to
-      # main. (The short links are not here: lbdl.dev serves them.)
-      - name: Recreate redirects
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.LABODELUDO_S3_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.LABODELUDO_S3_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: us-east-1
-        run: |
-          bash scripts/redirect-old-urls.sh
-      # The same build, also published to Cloudflare Pages (project
-      # `labodeludo`, cloudflare-iac live/pages-labodeludo.tf): production is
-      # moving there from S3. Until the domain is switched, visitors still get
-      # S3 and this copy is only on labodeludo.pages.dev, kept out of search
-      # engines by public/_headers. Last on purpose: a failure here turns the
-      # run red but leaves S3 up to date.
-      # BOTH deploy.yml and architecture.yml must publish here. After the
-      # switch, a workflow that forgot would leave the site a day behind.
+      # Production is Cloudflare Pages (project `labodeludo`, cloudflare-iac
+      # live/pages-labodeludo.tf) since 2026-12-16; the S3 bucket that served
+      # the site before received a copy of every deploy until 2026-12-19.
+      # BOTH deploy.yml and architecture.yml must publish here: a workflow
+      # that forgot would leave the site a day behind.
       # --branch=main is the project's production branch, the only one a custom
       # domain serves. The bench results and the console snapshot are not in
-      # dist/: the Worker labodeludo-live serves them from R2.
+      # dist/: the Worker labodeludo-live serves them from R2. The old
+      # WordPress URLs are public/_redirects.
       - name: Publish to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}

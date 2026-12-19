@@ -264,9 +264,15 @@ const extRows = Math.ceil(externals.length / H_COLS);
 const extBottom = EXT_Y0 + extRows * H_PITCH_Y - (H_PITCH_Y - H_H);
 const noteY1 = extBottom + 22;
 const noteY2 = noteY1 + 13;
+// La légende des pointillés dit « matériel non déclaré ». Une origine hébergée
+// (`originOnHost`) est dans la même rangée sans être du matériel : la légende
+// la nomme en exception sur une ligne à elle, au lieu de la contredire. La
+// ligne existe seulement si la rangée contient une origine hébergée.
+const noteY3 = noteY2 + 13;
+const lastNoteY = hostedOrigins.length ? noteY3 : noteY2;
 // le cadre des deux sites ne rétrécit jamais sous sa taille dessinée, mais il
 // grandit si le contenu le dépasse
-const SITE_BOTTOM = Math.max(980, noteY2 + 14);
+const SITE_BOTTOM = Math.max(980, lastNoteY + 14);
 
 // ---- le parc, hors IaC -------------------------------------------------
 // fleet.json carries the boxes no repo declares: the switches, the AP, the
@@ -981,6 +987,9 @@ const ariaLabel =
         <text x="64" y={noteY1} font-family="var(--font-mono)" font-size="9" fill="var(--text-faint)">« · k3s » : dans le cluster — {homeMembers.length} des {homeHosts.length} ; les autres : NixOS, zéro pod</text>
       )}
       <text x="64" y={noteY2} font-family="var(--font-mono)" font-size="9" fill="var(--text-faint)">pointillés : matériel non déclaré, mais que l'IaC nomme — donc cliquable</text>
+      {hostedOrigins.length > 0 && (
+        <text x="64" y={noteY3} font-family="var(--font-mono)" font-size="9" fill="var(--text-faint)">{`sauf ${hostedOrigins.map((b) => `${b.n.label} : un service déclaré sur ${b.onHost}`).join(", ")} — pas une machine`}</text>
+      )}
 
       <!-- AWS -->
       <rect x="490" y={SITE_TOP} width="230" height={SITE_BOTTOM - SITE_TOP} rx="8" fill="none" stroke="var(--panel-border)" stroke-width="1.2" />

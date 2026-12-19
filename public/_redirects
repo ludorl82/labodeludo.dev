@@ -1,9 +1,7 @@
 # Old WordPress URLs (category-prefixed) -> the Astro /blog/<slug>/ paths.
 #
-# Read by Cloudflare Pages. Same list as scripts/redirect-old-urls.sh, which
-# creates the same redirects as S3 objects while production is still served
-# from S3; that script goes away once production is on Pages, and this file
-# becomes the only list.
+# Read by Cloudflare Pages, and the only list since 2026-12-19: the script
+# that recreated them as S3 objects left with the S3 copy of the site.
 #
 # Each old path is listed with and without its trailing slash, and with the
 # /amp/ twin the WordPress AMP plugin used to serve (Google's AMP cache still

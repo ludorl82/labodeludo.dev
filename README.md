@@ -2,7 +2,7 @@
 
 Source for [labodeludo.dev](https://labodeludo.dev) — Ludo's homelab/DevOps blog. Built with [Astro](https://astro.build), content in Markdown, deployed to S3.
 
-Migrated from WordPress in July 2026. WordPress is fully decommissioned; this repo + S3 is the whole site now.
+Migrated from WordPress in July 2026. WordPress is fully decommissioned; this repo + Cloudflare Pages is the whole site now (S3 until December 2026).
 
 ## Project structure
 
@@ -22,7 +22,6 @@ Migrated from WordPress in July 2026. WordPress is fully decommissioned; this re
 │       └── [...slug].astro       # static pages (Mission, ...)
 ├── public/images/blog/     # article images, mirrors WordPress's wp-content/uploads relative paths
 ├── docker-compose.yml      # staging container (nginx serving dist/)
-├── scripts/redirect-old-urls.sh  # recreates 301s from old WordPress URLs, runs every prod deploy
 └── .github/workflows/deploy.yml
 ```
 
@@ -32,10 +31,10 @@ Tags in article frontmatter carry double duty: the WordPress category (`DevOps`/
 
 A self-hosted GitHub Actions runner lives on `docker.tptpt.in` (systemd service, labels `docker`) — see `.github/workflows/deploy.yml`.
 
-- **Push to `main`** (protected, PR required): builds and runs `aws s3 sync dist/ s3://labodeludo.dev/ --delete`, then re-runs `scripts/redirect-old-urls.sh` (the sync's `--delete` would otherwise wipe the old-URL redirect objects every time, since they live outside `dist/`). Uses a scoped IAM user (`labodeludo-deploy`, policy limited to this one bucket) via GitHub secrets.
+- **Push to `main`** (protected, PR required): builds and publishes to Cloudflare Pages (project `labodeludo`) with `wrangler pages deploy`. The old WordPress URLs are `public/_redirects`.
 - **Push to any other branch** (`dev`, feature branches): builds and runs `docker compose up -d --force-recreate` on the runner — serves the build locally on `docker.tptpt.in:80` via nginx (container `labodeludo-staging`). `--force-recreate` is required: `astro build` gives `dist/` a new inode every run, so a running container's bind mount otherwise goes stale and serves an empty directory.
 
-**Don't push to `main` with unfinished content** — the prod sync fully replaces the bucket's contents every time, there's no versioning safety net.
+**Don't push to `main` with unfinished content** — a merge to `main` is live within minutes.
 
 ## Local preview
 

@@ -461,6 +461,11 @@
       "to": "cluster:k3s"
     },
     {
+      "from": "host:bob",
+      "kind": "powered-by",
+      "to": "external:ups-bob"
+    },
+    {
       "from": "host:luna",
       "kind": "member-of",
       "to": "cluster:k3s"
@@ -491,9 +496,19 @@
       "to": "external:nas"
     },
     {
+      "from": "host:worker1",
+      "kind": "powered-by",
+      "to": "external:ups-worker1"
+    },
+    {
       "from": "host:worker2",
       "kind": "member-of",
       "to": "cluster:k3s"
+    },
+    {
+      "from": "host:worker2",
+      "kind": "powered-by",
+      "to": "external:ups-worker2"
     },
     {
       "from": "host:worker3",
@@ -886,7 +901,7 @@
       "to": "app:visites-outils"
     }
   ],
-  "generated": "2026-12-20T01:40:22+00:00",
+  "generated": "2026-12-20T03:11:07+00:00",
   "nodes": [
     {
       "id": "access:cronicle",
@@ -1747,6 +1762,39 @@
       "source": "live/tunnels.tf"
     },
     {
+      "id": "external:ups-bob",
+      "kind": "external",
+      "label": "ups (bob)",
+      "layer": "external",
+      "meta": {
+        "via": "ups-master"
+      },
+      "repo": "nixos-iac-public",
+      "source": "hosts/bob/configuration.nix"
+    },
+    {
+      "id": "external:ups-worker1",
+      "kind": "external",
+      "label": "ups (worker1)",
+      "layer": "external",
+      "meta": {
+        "via": "ups-master"
+      },
+      "repo": "nixos-iac-public",
+      "source": "hosts/worker1/configuration.nix"
+    },
+    {
+      "id": "external:ups-worker2",
+      "kind": "external",
+      "label": "ups (worker2)",
+      "layer": "external",
+      "meta": {
+        "via": "ups-master"
+      },
+      "repo": "nixos-iac-public",
+      "source": "hosts/worker2/configuration.nix"
+    },
+    {
       "id": "host:arcade1",
       "kind": "host",
       "label": "arcade1",
@@ -1823,7 +1871,7 @@
           "nvidia-driver",
           "private-ca",
           "rack-wake",
-          "ups-cp-1",
+          "ups-master",
           "vm-host"
         ],
         "networks": [
@@ -2013,7 +2061,7 @@
           "k3s-upstream",
           "nas-wake",
           "private-ca",
-          "ups-cp-1"
+          "ups-master"
         ],
         "networks": [
           "vlan10"
@@ -2041,7 +2089,7 @@
           "k3s-upstream",
           "private-ca",
           "rack-wake",
-          "ups-cp-1"
+          "ups-master"
         ],
         "networks": [
           "vlan10"
@@ -2766,20 +2814,20 @@
   ],
   "sources": {
     "aws-iac-public": {
-      "commit": "c5c7ea4",
-      "date": "2026-12-19T20:32:05-05:00"
+      "commit": "c61c6ed",
+      "date": "2026-12-19T22:03:29-05:00"
     },
     "cloudflare-iac-public": {
-      "commit": "0a3447f",
-      "date": "2026-12-19T19:32:29-05:00"
+      "commit": "a460e7a",
+      "date": "2026-12-19T22:03:31-05:00"
     },
     "k3s-iac-public": {
-      "commit": "d1f26f4",
-      "date": "2026-12-19T20:32:03-05:00"
+      "commit": "0d5cbf5",
+      "date": "2026-12-19T22:08:10-05:00"
     },
     "nixos-iac-public": {
-      "commit": "b30dd50",
-      "date": "2026-12-19T20:32:00-05:00"
+      "commit": "4f15b8b",
+      "date": "2026-12-19T22:08:07-05:00"
     }
   },
   "topologyVersion": 1

@@ -10,9 +10,9 @@
 import { readFileSync } from "node:fs";
 
 const md = readFileSync("src/data/bob-persona.md", "utf8");
-const voix = md.split(/^## /m).slice(1).find((p) => p.startsWith("Voix\n"));
-if (!voix) throw new Error("bob-persona.md: section Voix missing");
-const persona = voix.slice("Voix\n".length).trim().split("\n\n")[0].trim();
+const voiceSection = md.split(/^## /m).slice(1).find((p) => p.startsWith("Voix\n"));
+if (!voiceSection) throw new Error("bob-persona.md: section Voix missing");
+const persona = voiceSection.slice("Voix\n".length).trim().split("\n\n")[0].trim();
 if (!persona.startsWith("Tu es Bob")) throw new Error("Voix: first paragraph must be the spoken identity line");
 const rules = readFileSync("scripts/voice/voice-rules.txt", "utf8").replace(/\s+$/, "");
 

@@ -61,19 +61,19 @@ for (const dir of DIRS) {
     seen++;
     if (r.heading !== HEADING[dir]) {
       bad++;
-      console.error(`check-summary-length: ${dir}/${entry}: en-tête attendu « ${HEADING[dir]} »`);
+      console.error(`check-summary-length: ${dir}/${entry}: expected heading "${HEADING[dir]}"`);
     }
     if (r.bullets > MAX_BULLETS || r.words > MAX_WORDS) {
       bad++;
       console.error(
-        `check-summary-length: ${dir}/${entry}: ${r.bullets} puces, ${r.words} mots ` +
-          `(au plus ${MAX_BULLETS} puces, ${MAX_WORDS} mots)`,
+        `check-summary-length: ${dir}/${entry}: ${r.bullets} bullets, ${r.words} words ` +
+          `(at most ${MAX_BULLETS} bullets, ${MAX_WORDS} words)`,
       );
     }
   }
 }
 if (bad) {
-  console.error(`check-summary-length: ${bad} problème(s) sur ${seen} résumés`);
+  console.error(`check-summary-length: ${bad} problem(s) in ${seen} summaries`);
   process.exit(1);
 }
-console.log(`check-summary-length: ${seen} résumés, même en-tête, tous sous ${MAX_BULLETS} puces et ${MAX_WORDS} mots`);
+console.log(`check-summary-length: ${seen} summaries, same heading, all under ${MAX_BULLETS} bullets and ${MAX_WORDS} words`);

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# Lance le recorder asciinema depuis un pseudo-terminal de taille FIXE, attaché
-# à la session tmux `cast` : la barre tmux est dans l'image, et la géométrie
-# ne dépend d'aucun client. Usage : python3 scripts/cast-rec-attach.py 96 26 prise.cast
-# (la session `cast` existe déjà, window-size manual, 96x25 pour laisser la barre).
+# Starts the asciinema recorder from a pseudo-terminal of FIXED size, attached
+# to the tmux session `cast`: the tmux bar is in the frame, and the geometry
+# depends on no client. Usage: python3 scripts/cast-rec-attach.py 96 26 prise.cast
+# (the `cast` session already exists, window-size manual, 96x25 to leave room for the bar).
 import os, pty, sys, fcntl, termios, struct, signal
 cols, rows, out = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 pid, fd = pty.fork()

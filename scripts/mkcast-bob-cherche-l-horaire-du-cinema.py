@@ -49,7 +49,7 @@ T.banner()
 
 
 def stop(text, detail=None):
-    """L'agent s'arrête et rend la main : son message, puis la saisie attend."""
+    """The agent stops and hands back control: its message, then the input waits."""
     line()
     line(f"  {YELLOW}{BOLD}{text}{R}", 0.9)
     if detail:
@@ -58,7 +58,7 @@ def stop(text, detail=None):
 
 
 def day(label, start):
-    """Une nouvelle session : l'intertitre, et l'horloge de la barre saute au soir du 14."""
+    """A new session: the title card, and the status-bar clock jumps to the evening of the 14th."""
     T.separator(label)
     T.set_clock(start)
 

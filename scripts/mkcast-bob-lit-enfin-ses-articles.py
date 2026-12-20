@@ -72,8 +72,8 @@ def cont(text, d=0.9):
 
 
 def prompt(text, pasted=None):
-    """La demande tapée d'un trait ; une conversation collée arrive d'un bloc,
-    comme un collage dans la zone de saisie, et monte avec la demande."""
+    """The request typed in one go; a pasted conversation arrives as one block,
+    like a paste into the input box, and goes up with the request."""
     T.prompt(text, pasted=pasted)
     if pasted:
         T.pause(1.8)  # le temps de lire le collage

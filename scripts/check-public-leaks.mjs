@@ -1,45 +1,45 @@
-// La garde des enregistrements de terminal : rien du vrai labo ne passe à
-// l'écran d'un cast, ni dans sa fiche.
+// The guard for terminal recordings: nothing of the real lab gets onto the
+// screen of a cast, nor into its page.
 //
-//   node scripts/check-public-leaks.mjs [fichier …]
+//   node scripts/check-public-leaks.mjs [file …]
 //
-// Sans argument : public/casts/*.cast et src/content/casts{,-en}/*.md.
+// Without arguments: public/casts/*.cast and src/content/casts{,-en}/*.md.
 //
-// Un cast ne se lit pas comme un fichier texte. Le mot est rarement d'un bloc
-// dans le flux : zsh l'écrit lettre par lettre entre deux redessins de la
-// suggestion automatique, une barre tmux le recouvre, un \r le réécrit. On le
-// rejoue donc dans un vrai émulateur (@xterm/headless) et on lit l'écran après
-// chaque événement, ligne par ligne, comme un visiteur le verrait. Le flux
-// brut, débarrassé de ses séquences d'échappement, passe aussi : un mot écrit
-// puis effacé dans le même événement n'existe que là. Seulement devant les
-// règles nettes, pas devant la liste blanche : le flux colle les redessins de
-// la barre tmux bout à bout, et ses heures mises à la file ressemblent à de
-// l'IPv6 (vu sur les deux prises de la mauvaise patte).
+// A cast does not read like a text file. A word is rarely in one piece in the
+// stream: zsh writes it letter by letter between two redraws of the
+// autosuggestion, a tmux bar covers it, a \r rewrites it. So we replay it in a
+// real emulator (@xterm/headless) and read the screen after each event, line
+// by line, as a visitor would see it. The raw stream, stripped of its escape
+// sequences, goes through too: a word written then erased within the same
+// event only exists there. Only before the sharp rules, not before the
+// allowlist: the stream glues the tmux bar's redraws end to end, and its
+// times strung together look like IPv6 (seen on both takes of the wrong leg).
 //
-// Deux moitiés, comme les gardes des dépôts *-iac :
+// Two halves, like the guards of the *-iac repos:
 //
-//  - publique : la liste blanche de scripts/topology/allowlist.py (domaines
-//    du labo et adresses privées depuis le 2026-12-19, adresses de
-//    documentation, domaines de la famille example) et quelques formes sans
-//    lecture innocente (clés, jetons, MAC), plus bas ;
-//  - privée : la liste noire du vrai inventaire. L'écrire ici serait la fuite,
-//    alors elle vient de la variable PUBLIC_DENYLIST (secret du dépôt en CI)
-//    ou du fichier PUBLIC_DENYLIST_FILE, par défaut
-//    ~/git/ludorl82/labo/public-denylist.txt. Une ligne par règle :
-//        étiquette [drapeaux] | expression régulière   (iu par défaut)
-//    plus une ligne « !cle <hex> », la clé des acquittements privés.
-//    Sans elle, la garde tourne à moitié et le dit ; avec GARDE_EXIGEE=1
-//    (la CI), elle refuse.
+//  - public: the allowlist of scripts/topology/allowlist.py (lab domains and
+//    private addresses since 2026-12-19, documentation addresses, domains of
+//    the example family) and a few shapes with no innocent reading (keys,
+//    tokens, MACs), below;
+//  - private: the denylist of the real inventory. Writing it here would be the
+//    leak, so it comes from the PUBLIC_DENYLIST variable (repo secret in CI)
+//    or from the file PUBLIC_DENYLIST_FILE, by default
+//    ~/git/ludorl82/labo/public-denylist.txt. One line per rule:
+//        label [flags] | regular expression   (iu by default)
+//    plus one "!cle <hex>" line, the key of the private acks.
+//    Without it, the guard runs at half strength and says so; with
+//    GARDE_EXIGEE=1 (CI), it refuses.
 //
-// Le journal de la CI est public : en CI, une touche ne montre jamais le texte,
-// seulement le fichier, l'endroit (t= secondes dans le cast, ou la ligne) et
-// l'étiquette. En local, le texte est affiché.
+// The CI log is public: in CI, a hit never shows the text, only the file, the
+// place (t= seconds into the cast, or the line) and the label. Locally, the
+// text is shown.
 //
-// Faux positifs : plusieurs vrais noms d'hôte sont aussi des mots français.
-// Une ligne relue et jugée correcte s'acquitte dans scripts/public-leaks-ack.txt
-// avec l'empreinte que la garde imprime. Côté privé, l'empreinte est un HMAC
-// par la clé de la liste noire : sans la clé, on ne peut pas tester une ligne
-// publique contre le fichier pour apprendre qu'elle a touché un vrai nom.
+// False positives: several real hostnames are also French words. A line that
+// was reviewed and judged correct is acknowledged in
+// scripts/public-leaks-ack.txt with the fingerprint the guard prints. On the
+// private side, the fingerprint is an HMAC keyed by the denylist's key:
+// without the key, one cannot test a public line against the file to learn
+// that it hit a real name.
 import { createHash, createHmac } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -50,13 +50,12 @@ const { Terminal } = xterm;
 const ROOT = new URL("..", import.meta.url).pathname;
 const IN_CI = !!process.env.CI || process.env.GARDE_SILENCE === "1";
 
-// ESC 7 / ESC 8 (sauver / rendre le curseur) et ESC = / ESC > aussi : le
-// gabarit console (claude_tui.py) en entoure chaque ligne, et leur chiffre
-// restait collé au texte du flux brut.
+// ESC 7 / ESC 8 (save / restore cursor) and ESC = / ESC > too: the console
+// template (claude_tui.py) wraps every line in them, and their digit stayed
+// glued to the raw stream's text.
 const ESC = /\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[PX^_][^\x1b]*\x1b\\|[@-Z\\-_]|[78=>])/g;
 
-/* Toutes les lignes qu'un cast a affichées, avec l'instant de leur première
-   apparition. */
+/* Every line a cast displayed, with the moment of its first appearance. */
 async function castLines(path) {
   const [head, ...rest] = readFileSync(path, "utf8").split("\n").filter(Boolean);
   const hdr = JSON.parse(head);
@@ -65,8 +64,8 @@ async function castLines(path) {
     const t = text.replace(/\s+$/, "");
     if (t.trim() && !seen.has(t)) seen.set(t, { where, raw });
   };
-  note(hdr.title ?? "", "en-tête");
-  for (const v of Object.values(hdr.env ?? {})) note(String(v), "en-tête");
+  note(hdr.title ?? "", "header");
+  for (const v of Object.values(hdr.env ?? {})) note(String(v), "header");
 
   const term = new Terminal({
     cols: hdr.width,
@@ -85,8 +84,8 @@ async function castLines(path) {
     }
     raw += data;
     await new Promise((r) => term.write(data, r));
-    // Les lignes enroulées sont relues comme une seule : un nom coupé par la
-    // marge reste un nom.
+    // Wrapped lines are read again as one: a name cut by the margin is
+    // still a name.
     let logical = "";
     for (let y = 0; y < term.rows; y++) {
       const line = buf().getLine(buf().viewportY + y);
@@ -101,14 +100,14 @@ async function castLines(path) {
   }
   term.dispose();
 
-  // Le flux brut : séquences d'échappement retirées, retours arrière
-  // appliqués, une ligne par \n ou \r.
+  // The raw stream: escape sequences removed, backspaces applied, one line
+  // per \n or \r.
   let flat = "";
   for (const ch of raw.replace(ESC, "")) {
     if (ch === "\b") flat = flat.slice(0, -1);
     else flat += ch;
   }
-  for (const l of flat.split(/[\r\n]+/)) note(l, "flux brut", true);
+  for (const l of flat.split(/[\r\n]+/)) note(l, "raw stream", true);
 
   return [...seen].map(([text, { where, raw }]) => ({ text, where, raw }));
 }
@@ -116,7 +115,7 @@ async function castLines(path) {
 function textLines(path) {
   return readFileSync(path, "utf8")
     .split("\n")
-    .map((text, i) => ({ text, where: `ligne ${i + 1}` }));
+    .map((text, i) => ({ text, where: `line ${i + 1}` }));
 }
 
 function defaultFiles() {
@@ -147,11 +146,11 @@ const acks = new Set(
 const deny = loadDenylist();
 if (!deny) {
   if (process.env.GARDE_EXIGEE === "1") {
-    console.error("check-public-leaks : liste noire privée absente, et GARDE_EXIGEE=1 — refus.");
+    console.error("check-public-leaks: private denylist missing, and GARDE_EXIGEE=1 — refusing.");
     process.exit(2);
   }
   console.warn(
-    "check-public-leaks : liste noire privée absente — seule la moitié publique tourne.",
+    "check-public-leaks: private denylist missing — only the public half runs.",
   );
 }
 
@@ -185,26 +184,26 @@ for (const file of files) {
         continue;
       }
       unacked++;
-      console.error(`FUITE [${label}] ${rel} (${where})  ${ack}`);
+      console.error(`LEAK [${label}] ${rel} (${where})  ${ack}`);
       if (!IN_CI) console.error(`    ${text.trim().slice(0, 200)}`);
     }
   });
 }
 
-/* Un acquittement qui ne sert plus est une porte ouverte pour rien. On le
-   signale seulement quand on a vu tout le corpus et les deux moitiés. */
+/* An ack that no longer serves is a door left open for nothing. It is only
+   reported once the whole corpus and both halves have been seen. */
 if (deny && !process.argv.slice(2).length) {
-  for (const a of acks) if (!used.has(a)) console.warn(`acquittement inutilisé : ${a}`);
+  for (const a of acks) if (!used.has(a)) console.warn(`unused ack: ${a}`);
 }
 
 if (unacked) {
   console.error(
-    `\ncheck-public-leaks : ${unacked} touche(s) non acquittée(s). Corriger le cast ou sa fiche ;` +
-      `\nsi la ligne est correcte après relecture, ajouter son empreinte à scripts/public-leaks-ack.txt.`,
+    `\ncheck-public-leaks: ${unacked} unacknowledged hit(s). Fix the cast or its page;` +
+      `\nif the line is correct after review, add its fingerprint to scripts/public-leaks-ack.txt.`,
   );
   process.exit(1);
 }
 console.log(
-  `check-public-leaks : ${files.length} fichier(s) propres` +
-    (deny ? "" : " (moitié publique seulement)"),
+  `check-public-leaks: ${files.length} clean file(s)` +
+    (deny ? "" : " (public half only)"),
 );

@@ -43,7 +43,7 @@ const t = en
 </section>
 
 <script>
-  type Mesure = {
+  type Measurement = {
     date: string; modele: string; config: string; statut: string; quant?: string; moteur?: string;
     decode_jps?: number; qualite?: Record<string, string>;
   };
@@ -76,18 +76,18 @@ const t = en
     fetch("/banc/resultats.json", { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((res) => {
-        const mesures: Mesure[] = Array.isArray(res.mesures) ? res.mesures : [];
+        const measurements: Measurement[] = Array.isArray(res.mesures) ? res.mesures : [];
         // For each model and set of cards: the latest run of EACH engine, then
         // the fastest of those that fit. The same model is measured under
         // llama.cpp and Ollama, often a day apart and at different speeds; the
         // plain latest run would show whichever engine happened to go last.
-        const latest = new Map<string, Mesure>();
-        for (const m of mesures) {
+        const latest = new Map<string, Measurement>();
+        for (const m of measurements) {
           const k = `${m.modele}|${m.quant ?? ""}|${m.config}|${m.moteur ?? ""}`;
           if (!latest.has(k) || latest.get(k)!.date < m.date) latest.set(k, m);
         }
-        const speed = (r: Mesure) => (r.statut === "ok" ? r.decode_jps ?? 0 : -1);
-        const models = new Map<string, { name: string; runs: Record<string, Mesure> }>();
+        const speed = (r: Measurement) => (r.statut === "ok" ? r.decode_jps ?? 0 : -1);
+        const models = new Map<string, { name: string; runs: Record<string, Measurement> }>();
         for (const m of latest.values()) {
           const name = m.modele + (m.quant ? ` (${m.quant})` : "");
           if (!models.has(name)) models.set(name, { name, runs: {} });
@@ -99,8 +99,8 @@ const t = en
         // whichever engine and cards: they vary from one run to the next, and
         // tying them to the fastest run would rank on a number picked for
         // another reason.
-        const scored = new Map<string, Mesure>();
-        for (const m of mesures) {
+        const scored = new Map<string, Measurement>();
+        for (const m of measurements) {
           if (m.statut !== "ok" || !m.qualite?.quebecois) continue;
           const name = m.modele + (m.quant ? ` (${m.quant})` : "");
           if (!scored.has(name) || scored.get(name)!.date < m.date) scored.set(name, m);

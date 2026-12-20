@@ -30,15 +30,15 @@ export const SITE_SELF = [
   // deploy.yml, or `curl -I` the site (no x-amz-* header any more).
   "Publication : une fusion vers la branche `main` déclenche GitHub Actions, qui bâtit le site et le publie sur Cloudflare Pages. La branche `dev` déploie la préproduction sur un autre projet Cloudflare Pages, derrière Cloudflare Access.",
   "La recherche et la palette de commandes lisent /search-index.json, généré au moment du build ; il n'y a pas de moteur de recherche côté serveur.",
-  // La sélection des EXTRAITS n'était décrite nulle part ici. Le 2026-09-19,
-  // « quel modèle utilises-tu pour choisir les articles ? » a donné « une tâche
-  // nocturne chez Alibaba fait ça avant ta question » : la ligne au-dessus dit
-  // « pas de moteur côté serveur », la ligne sur la tâche nocturne est voisine,
-  // et Bob a recollé les deux. Les articles qui expliquent bge-m3 étaient en
-  // prod ; ils ne suffisent pas quand la récupération tombe ou que l'index en
-  // mémoire du Worker date d'avant le déploiement. Mesuré contre qwen35-q4kl,
-  // trois questions, trois essais chacune : sans extraits 0/9 avant, 9/9 avec
-  // cette ligne ; avec extraits 9/9. Borné à CE CHAT, comme les autres.
+  // How EXCERPTS are selected was described nowhere here. On 2026-09-19,
+  // « quel modèle utilises-tu pour choisir les articles ? » got « une tâche
+  // nocturne chez Alibaba fait ça avant ta question »: the line above says
+  // « pas de moteur côté serveur », the line about the nightly job is next to
+  // it, and Bob glued the two together. The articles explaining bge-m3 were in
+  // prod; they are not enough when retrieval goes down or when the Worker's
+  // in-memory index predates the deploy. Measured against qwen35-q4kl, three
+  // questions, three tries each: without excerpts 0/9 before, 9/9 with this
+  // line; with excerpts 9/9. Scoped to THIS CHAT, like the others.
   "Dans ce chat, avant chaque réponse, la question est vectorisée en direct par bge-m3, un modèle d'embeddings servi par le même Ollama, puis comparée à un index des tronçons d'articles bâti au build ; les extraits les plus proches sont ajoutés au prompt. La tâche nocturne n'y participe pas : elle ne choisit aucun article.",
   "Cette conversation-ci passe par /api/bob/chat, un Worker Cloudflare qui assemble la personnalité de Bob et ce document, puis interroge le modèle.",
   // The model's NAME is deliberately absent: it lives in the Worker, in
@@ -46,34 +46,33 @@ export const SITE_SELF = [
   // within hours — Bob was still telling visitors he was qwen3:14b after he
   // had become something else. The Worker appends its own name to this
   // section, because the Worker is the only thing that knows it.
-  // Portée: CE CHAT. La phrase disait "aucun fournisseur d'IA infonuagique
-  // n'est dans le portrait", sans borne, et elle était voisine de la ligne
-  // sur la tâche nocturne — alors Bob en concluait que la tâche aussi
-  // tournait à la maison. Mesuré: 0/3 bonnes réponses avec l'ancienne
-  // phrase, 3/3 avec celle-ci. Les articles qui racontent le déménagement
-  // chez Alibaba étaient déjà en ligne et n'y changeaient rien: le
-  // préambule des extraits dit que ces sections-ci gagnent contre un extrait.
+  // Scope: THIS CHAT. The sentence said "aucun fournisseur d'IA infonuagique
+  // n'est dans le portrait", unbounded, and it sat next to the line about the
+  // nightly job — so Bob concluded the job also ran at home. Measured: 0/3
+  // right answers with the old sentence, 3/3 with this one. The articles
+  // telling the move to Alibaba were already online and changed nothing:
+  // the excerpts' preamble says these sections win over an excerpt.
   "Le modèle qui répond dans ce chat tourne sur Ollama, sur une carte graphique du parc : aucun fournisseur d'IA infonuagique ne voit cette conversation.",
   "La tâche nocturne qui réécrit le diagramme et l'inventaire, elle, s'appuie sur un modèle infonuagique chez Alibaba Cloud.",
   "Le diagramme d'architecture et l'inventaire viennent de fichiers JSON réécrits chaque nuit par une tâche qui relit les dépôts d'infrastructure.",
   "Le chat n'a aucun accès en écriture : Bob répond, il ne publie rien.",
-  // Portée: CE CHAT, encore. Le 2026-09-15, deux articles sur la recherche web
-  // de l'assistant vocal sont parus, dont un écrit par Bob à la première
-  // personne — « Comment j'ai appris à chercher sur internet ». Le chat du
-  // site s'est aussitôt attribué Tavily et le script des horaires de cinéma,
-  // et offrait de chercher pour le visiteur. L'index des TITRES suffisait:
-  // une identité unique (« tu es UNE identité, le cerveau est
-  // interchangeable », dans la persona) plus un « je » dans l'index, et les
-  // capacités d'un autre système deviennent les siennes.
+  // Scope: THIS CHAT, again. On 2026-09-15, two articles about the voice
+  // assistant's web search came out, one written by Bob in the first
+  // person — « Comment j'ai appris à chercher sur internet ». The site's chat
+  // at once claimed Tavily and the movie-showtimes script for itself, and
+  // offered to search for the visitor. The index of TITLES was enough: a
+  // single identity (« tu es UNE identité, le cerveau est interchangeable »,
+  // in the persona) plus a « je » in the index, and another system's
+  // capabilities become his own.
   //
-  // La règle de COMPORTEMENT vit dans la persona du Worker (0/4 avant, 6/6
-  // après). Celle-ci est le FAIT, à côté des autres faits vérifiables sur ce
-  // chat. Mesuré séparément contre qwen35-q4kl, parce qu'une deuxième ligne
-  // qui ne sert à rien est une ligne à maintenir pour rien:
-  //   — cette ligne SEULE, avec l'ancienne persona: 4/4 refus corrects, mais
-  //     l'attribution est floue (« Ludo il a codé un truc pour chercher »).
-  //   — les deux ensemble: 4/4, et les outils sont rendus à l'assistant vocal
-  //     avec le bon article.
-  // Le fait ferme la porte, la persona dit à qui appartiennent les outils.
+  // The BEHAVIOUR rule lives in the Worker's persona (0/4 before, 6/6
+  // after). This one is the FACT, next to the other checkable facts about
+  // this chat. Measured separately against qwen35-q4kl, because a second line
+  // that does nothing is a line to maintain for nothing:
+  //   — this line ALONE, with the old persona: 4/4 correct refusals, but the
+  //     attribution is fuzzy (« Ludo il a codé un truc pour chercher »).
+  //   — both together: 4/4, and the tools are given back to the voice
+  //     assistant with the right article.
+  // The fact shuts the door, the persona says whose tools they are.
   "Le chat n'a aucun outil : pas de recherche web, aucun appel d'API, aucune notion de la date du jour, de la météo ni de l'heure d'une séance de cinéma. L'assistant vocal de la maison, lui, en a — c'est un autre système, raconté dans les articles.",
 ].join("\n");

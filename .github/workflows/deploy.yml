@@ -4,18 +4,17 @@ on:
   push:
 
 jobs:
-  # La garde des enregistrements de terminal (scripts/check-public-leaks.mjs) :
-  # aucun cast, aucune fiche de cast ne part avec un vrai nom, une vraie adresse
-  # ou un secret à l'écran. Sur chaque push, branches de travail comprises,
-  # pour qu'une fuite se voie avant d'arriver sur dev ; et les deux
-  # déploiements l'attendent.
+  # The guard on terminal recordings (scripts/check-public-leaks.mjs): no
+  # cast and no cast page ships with a real name, a real address or a secret
+  # on screen. On every push, work branches included, so that a leak shows
+  # before it reaches dev; and both deployments wait for it.
   #
-  # Sur un runner hébergé : elle n'a besoin de rien dans le cluster, et elle
-  # doit pouvoir refuser même quand le cluster est à terre. La liste noire
-  # privée vient du secret PUBLIC_DENYLIST (source : labo/public-denylist.txt) ;
-  # GARDE_EXIGEE fait échouer le job si le secret manque, au lieu de tourner
-  # à moitié. Le journal est public : la garde n'y écrit jamais la valeur
-  # trouvée, seulement le fichier, l'instant et l'étiquette.
+  # On a hosted runner: it needs nothing in the cluster, and it must be able
+  # to refuse even when the cluster is down. The private denylist comes from
+  # the PUBLIC_DENYLIST secret (source: labo/public-denylist.txt);
+  # GARDE_EXIGEE fails the job if the secret is missing, instead of running
+  # half-armed. The log is public: the guard never writes the value it found
+  # there, only the file, the timestamp and the label.
   garde-publique:
     runs-on: ubuntu-latest
     steps:
@@ -128,9 +127,9 @@ jobs:
         env:
           SHOW_LIVE_ARCH: "1"
           SHOW_TMUX: "1"
-      # /banc/ lit /banc/resultats.json, que le banc dépose seulement à côté
-      # du site de prod : staging en prend une copie au moment du build pour
-      # que la page s'y affiche. Absent ou illisible = la page le dit.
+      # /banc/ reads /banc/resultats.json, which the bench drops only next to
+      # the prod site: staging takes a copy at build time so the page shows
+      # there. Missing or unreadable = the page says so.
       - name: Copy the bench results from prod
         run: |
           mkdir -p dist/banc

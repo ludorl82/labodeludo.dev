@@ -708,7 +708,6 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
       say.innerHTML = describe(id, sel);
       showFiche(id);
     }
-    document.getElementById("fiche-close")?.addEventListener("click", hideFiche);
     document.querySelectorAll<HTMLElement>("[data-zone-id]").forEach((b) =>
       b.addEventListener("click", () => selectId(b.dataset.zoneId!)),
     );
@@ -753,6 +752,9 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
       });
     });
     clearBtn.addEventListener("click", clear);
+    // × on the sheet must also drop the selection, otherwise the boxes stay
+    // dimmed with no way out on a phone (no Escape key there).
+    document.getElementById("fiche-close")?.addEventListener("click", clear);
     document.addEventListener("keydown", (ev) => {
       if (ev.key === "Escape") clear();
     });

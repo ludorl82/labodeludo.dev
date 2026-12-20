@@ -49,9 +49,9 @@ const homeHosts = hosts.filter((h) => h.meta.class !== "cloud-vm");
 const cloudHost = hosts.find((h) => h.meta.class === "cloud-vm");
 const agents = hosts.filter((h) => h.meta.k3sRole === "agent");
 const k3sAgents = agents.length;
-// NixOS machine ≠ cluster node. The house now hosts several that are managed
-// by the IaC without ever joining k3s — the marker is read from the member-of
-// edges, not from membership in the "house" band.
+// Machine NixOS ≠ nœud du cluster. La maison en héberge maintenant plusieurs
+// qui sont gérées par l'IaC sans jamais joindre k3s — le repère se lit sur
+// les arêtes member-of, pas sur l'appartenance à la bande « maison ».
 const clusterNode = kind("cluster")[0];
 const memberIds = new Set(
   (arch.edges as any[])
@@ -65,20 +65,20 @@ const pinCount = (arch.edges as any[]).filter(
   (e) => e.kind === "pinned-to",
 ).length;
 const externals = kind("external");
-// The UPSes have left this list once already, and nothing says they have
-// left it for good. Checked tonight against nixos-iac-public: the repo still
-// drives them (`ups-cp-1` is still in meta.modules of bob, worker1 and
-// worker2, hence in the joined seed) AND its scripts/emit-topology.py does
-// build an `external:ups-<host>` node per USB port, with a `powered-by` edge.
-// What the seed lacks is the node: its published topology.json carries none —
-// it was produced by an emitter older than the `external:ups` pass. So it
-// reads "the node is missing, the trace is there" — the nuance already held
-// below for win11 — and above all not "the IaC stopped naming them": the
-// module is there, the emitter is there, it is the published artifact that
-// lags behind.
-// upsCount stays the witness of the back-and-forth: it decides which band
-// they are drawn in, and if the three nodes come back here at the next join,
-// only that move happens — the fleet band drops them on its own.
+// Les onduleurs ont déjà quitté cette liste une fois, et rien ne dit qu'ils
+// l'ont définitivement quittée. Vérifié ce soir contre nixos-iac-public : le
+// repo les pilote toujours (`ups-cp-1` est encore dans meta.modules de bob,
+// worker1 et worker2, donc dans la graine jointe) ET son scripts/emit-topology.py
+// en fabrique bel et bien un nœud `external:ups-<hôte>` par port USB, avec une
+// arête `powered-by`. Ce que la graine n'a pas, c'est le nœud : son
+// topology.json publié n'en porte aucun — il a été produit par un émetteur
+// antérieur à l'ajout de la passe `external:ups`. Ça s'écrit donc « le nœud
+// manque, la trace est là » — la nuance déjà tenue plus bas pour win11 — et
+// surtout pas « l'IaC a cessé de les nommer » : le module est là, l'émetteur
+// est là, c'est l'artefact publié qui a couru derrière.
+// upsCount reste le témoin du va-et-vient : il décide dans quelle bande ils
+// sont dessinés, et si les trois nœuds remontent ici au prochain join, seul ce
+// déplacement se produit — la bande du parc les lâche toute seule.
 const upsNodes = externals.filter((n) => n.id.startsWith("external:ups"));
 const upsCount = upsNodes.length;
 const tunnel = kind("tunnel")[0];
@@ -131,25 +131,25 @@ const servedAtEdge = dnsNodes.filter(
   (n) => !routesTo.some((e) => e.from === n.id),
 );
 
-// The "Access apps" count drawn on the edge box is that of the JOINED nodes,
-// and nothing more. Checked tonight against cloudflare-iac-public:
-// `live/access-apps.tf` does declare the applications the seed carries, but
-// the repo declares others on the very name whose connector dials a LAN
-// origin — `live/access-ollama.tf` puts a gate on all of
-// `ollama.pub.example.com` and two narrow holes on `/api/chat` and
-// `/api/embed`, with the comment that says why the gate must land before the
-// name. They do not come up in the join, and the reason is in the emitter,
-// not in the repo: the Access pass of `scripts/emit-topology.py` is a lone
-// `read("live/access-apps.tf")` — a single file, never a glob. It is the
-// same kind of gap as the UPSes and win11, held by the same nuance: the node
-// is missing, the gate is there. The number therefore stays the seed's (it is
-// the one the checker demands, and the only one the data provides), but it
-// must not read as "this name is not protected": the consequence is in the
-// click, which lights the `protects` edges of the other names and has nothing
-// to light on that one.
-// Not an invented node, a trace taken from the snapshot, like `originOnHost`.
-// If the join ends up carrying these applications, `ungated` leaves the table
-// with nothing to grip and the line disappears on its own.
+// Le compte « apps Access » dessiné sur la boîte de l'edge est celui des
+// nœuds JOINTS, et rien de plus. Vérifié ce soir contre cloudflare-iac-public :
+// `live/access-apps.tf` déclare bien les applications que la graine porte, mais
+// le repo en déclare d'autres sur le nom même dont le connecteur compose
+// l'origine en LAN — `live/access-ollama.tf` pose une porte sur tout
+// `ollama.pub.example.com` et deux trouées étroites sur `/api/chat` et
+// `/api/embed`, avec le commentaire qui dit pourquoi la porte doit poser
+// avant le nom. Elles ne remontent pas dans le join, et la raison est dans
+// l'émetteur, pas dans le repo : la passe Access de `scripts/emit-topology.py`
+// est un `read("live/access-apps.tf")` solitaire — un seul fichier, jamais un
+// glob. C'est le même genre de trou que les onduleurs et que win11, tenu par la
+// même nuance : le nœud manque, la porte est là. Le chiffre reste donc celui de
+// la graine (c'est lui que le checker réclame, et le seul que la donnée
+// fournit), mais il ne doit pas se lire « ce nom n'est pas protégé » : la
+// conséquence est dans le clic, qui allume les `protects` des autres noms et
+// n'a rien à allumer sur celui-là.
+// Pas un nœud inventé, une trace relevée dans l'instantané, comme `originOnHost`.
+// Si le join finit par porter ces applications, `ungated` laisse la table
+// sans prise et la ligne disparaît d'elle-même.
 const protectedNames = new Set(
   (arch.edges as any[])
     .filter((e) => e.kind === "protects")
@@ -158,19 +158,19 @@ const protectedNames = new Set(
 const ungated = dnsNodes.filter((n) => !protectedNames.has(n.id));
 const GATED_ELSEWHERE: Record<string, string> = {
   "dns:ollama.pub.example.com": "live/access-ollama.tf",
-  // The same name once the lab's domains are published as they are (2026-12-19).
+  // Le même nom une fois les domaines du labo publiés tels quels (2026-12-19).
   "dns:ollama.tptpt.net": "live/access-ollama.tf",
 };
 const gateGap = ungated
   .filter((n) => GATED_ELSEWHERE[n.id])
   .map((n) => ({ n, where: GATED_ELSEWHERE[n.id] }));
 
-// ---- the "house" band ---------------------------------------------------
-// The machines AND the non-IaC boxes are placed from the data. They used to
-// be listed by hand, which ended up showing: the day the UPSes disappeared
-// from the topology, their box stayed empty in the middle of the row. A row
-// that counts itself does not keep the hole of the one that leaves — and
-// takes in the one that arrives without breaking anything.
+// ---- la bande « maison » ------------------------------------------------
+// Les machines ET les boîtes hors IaC se placent à partir des données. Elles
+// étaient énumérées à la main, ce qui a fini par se voir : le jour où les
+// onduleurs ont disparu de la topologie, leur case est restée vide au milieu
+// de la rangée. Une rangée qui se compte toute seule ne garde pas le trou de
+// celle qui s'en va — et accueille sans rien casser celle qui arrive.
 const SITE_TOP = 620;
 const H_X0 = 64;
 const H_COLS = 3;
@@ -184,34 +184,34 @@ const cell = (i: number, y0: number) => ({
   y: y0 + Math.floor(i / H_COLS) * H_PITCH_Y,
 });
 const hostRows = Math.ceil(homeHosts.length / H_COLS);
-// the non-IaC row moves down with the machine grid: one more machine pushes
-// the rest down instead of running into it
+// la rangée hors IaC descend avec la grille des machines : une machine de plus
+// pousse le reste vers le bas au lieu de lui rentrer dedans
 const EXT_Y0 = HOST_Y0 + hostRows * H_PITCH_Y + 26;
 const usesCount = (id: string) =>
   (arch.edges as any[]).filter((e) => e.kind === "uses" && e.to === id).length;
-// the non-IaC boxes the connector dials directly: that is what makes the
-// "off-cluster origins" line true, and it now aims at the real boxes
+// les hors-IaC que le connecteur compose directement : c'est ce qui rend le
+// trait « origines hors cluster » vrai, et il vise maintenant les vraies cases
 const originIds = new Set(
   routesTo.filter((e) => externalIds.has(e.to)).map((e) => e.to),
 );
-// The dotted outline does not mean "nothing behind it", and one case proves
-// it: `external:ollama` is the service one of the repos does declare, on a
-// machine already drawn with a solid outline in the top grid. Seen in
-// nixos-iac (hosts/bob/configuration.nix): the tunnel's LAN origin is the
-// machine's VLAN10 address, the port is open, the service is enabled there.
-// architecture.json carries no machine address — the seed cannot make the
-// connection, only the snapshot sees it. The displayed name still comes from
-// `byId`, so a renamed chassis follows on its own; if the origin disappears
-// or moves to another box, diagram-delta will flag it.
+// Le pointillé ne veut pas dire « rien derrière », et un cas le prouve :
+// `external:ollama` est le service qu'un des repos déclare bel et bien, sur
+// une machine déjà dessinée en trait plein dans la grille du haut. Vu dans
+// nixos-iac (hosts/bob/configuration.nix) : l'origine LAN du tunnel est
+// l'adresse VLAN10 de la machine, le port est ouvert, le service est activé
+// là. architecture.json ne porte aucune adresse de machine — la graine ne
+// peut pas faire le rapprochement, seul le snapshot le voit. Le nom affiché
+// vient quand même de `byId`, pour qu'un châssis renommé suive tout seul ;
+// si l'origine disparaît ou change de bécane, diagram-delta le signalera.
 const originOnHost: Record<string, string> = {
   "external:ollama": "host:bob",
 };
-// Tunnel origins go FIRST in the row. The green rail starts from the left
-// and drops to 16 px above its row: for an origin on the second row, those
-// 16 px fall into the boxes of the first, and the line struck through
-// "origine de tunnel" on automatron. Putting the origins first keeps them on
-// the first row as long as they fit on one line; the seed's order is kept
-// within each group.
+// Les origines de tunnel passent EN TÊTE de la rangée. Le rail vert part de
+// la gauche et descend à 16 px au-dessus de sa rangée : pour une origine de
+// la deuxième rangée, ces 16 px tombent dans les cases de la première, et le
+// trait barrait « origine de tunnel » sur automatron. Mettre les origines
+// d'abord les garde sur la première rangée tant qu'elles tiennent dans une
+// ligne ; l'ordre de la graine est conservé à l'intérieur de chaque groupe.
 const extOrdered = [
   ...externals.filter((n) => originIds.has(n.id)),
   ...externals.filter((n) => !originIds.has(n.id)),
@@ -239,18 +239,18 @@ const extBoxes = extOrdered.map((n, i) => {
   };
 });
 const extOrigins = extBoxes.filter((b) => b.origin);
-// the dotted boxes that are not unknown hardware but a service sitting on a
-// declared machine — this list is what keeps the aria-label true
+// les pointillés qui ne sont pas du matériel inconnu, mais un service posé
+// sur une machine déclarée — c'est cette liste qui garde l'aria-label vrai
 const hostedOrigins = extBoxes.filter((b) => b.onHost);
-// "the name is shared between a pod and the host's service" is not a
-// deduction, it is an edge. It used to be true: the tunnel carried an
-// /api/embed rule to a cluster pod and the rest of the name went to the
-// host's LAN address. The rule is gone (cloudflare-iac, live/tunnels.tf,
-// 2026-09-15) and the join no longer carries any `app:` edge on that name —
-// `sharedPath` is empty, and the aria-label must not tell of a path that no
-// edge declares any more. The split is therefore checked on the hosted origin
-// itself, not on the global bucket: another name could be cut by URL path
-// while this one stays whole.
+// « le nom se partage entre un pod et le service du host » n'est pas une
+// déduction, c'est une arête. Ça a été vrai : le tunnel portait une règle
+// /api/embed vers un pod du cluster et le reste du nom partait à l'adresse LAN
+// du host. La règle est retirée (cloudflare-iac, live/tunnels.tf, 2026-09-15)
+// et le join ne porte plus aucune arête `app:` sur ce nom — `sharedPath` est
+// vide, et l'aria-label ne doit pas raconter un chemin que plus aucune arête
+// ne déclare. Le partage se vérifie donc sur l'origine hébergée elle-même, pas
+// sur le bucket global : un autre nom pourrait être coupé par chemin d'URL que
+// celui-ci resterait entier.
 const hostedSplit = hostedOrigins.some((b) =>
   routesTo
     .filter((e) => e.to === b.n.id)
@@ -266,16 +266,16 @@ const extRows = Math.ceil(externals.length / H_COLS);
 const extBottom = EXT_Y0 + extRows * H_PITCH_Y - (H_PITCH_Y - H_H);
 const noteY1 = extBottom + 22;
 const noteY2 = noteY1 + 13;
-// the frame of the two sites never shrinks below its drawn size, but it
-// grows if the content overflows it
+// le cadre des deux sites ne rétrécit jamais sous sa taille dessinée, mais il
+// grandit si le contenu le dépasse
 const SITE_BOTTOM = Math.max(980, noteY2 + 14);
 
-// ---- the fleet, outside the IaC -----------------------------------------
+// ---- le parc, hors IaC -------------------------------------------------
 // fleet.json carries the boxes no repo declares: the switches, the AP, the
-// BMCs, the printer, the personal machines, the home automation. A device is
+// BMCs, the printer, the personal machines, the domotique. A device is
 // drawn ONCE: anything architecture.json already names has a box above —
-// hosts and the non-IaC nodes the IaC references by name — plus the
-// UPSes, but ONLY while the topology still carries them. It no longer
+// hosts and the hors-IaC nodes the IaC references by name — plus the
+// onduleurs, but ONLY while the topology still carries them. It no longer
 // does, so they land here instead of vanishing between the two bands. An
 // empty devices array simply means the seed has not run: nothing is drawn
 // and nothing is said.
@@ -295,45 +295,44 @@ const drawnNames = new Set(
     .filter((n) => n.kind === "host" || n.kind === "external")
     .map((n) => n.label),
 );
-// Deduplication is done on what architecture.json REALLY contains, not on
-// the fleet's iacDeclared flag: the flag says "already drawn above", and it
-// is wrong as soon as a machine leaves the IaC between two passes of the
-// seed. Trusting it would make the device vanish from both bands at once —
-// exactly the blind spot this band exists to light up.
+// Le dédoublonnage se fait sur ce qu'architecture.json contient VRAIMENT, pas
+// sur le drapeau iacDeclared du parc : le drapeau dit « déjà dessiné plus
+// haut », et il se trompe dès qu'une machine sort de l'IaC entre deux passes
+// du seed. S'y fier ferait disparaître l'appareil des deux bandes à la fois —
+// exactement l'angle mort que cette bande existe pour éclairer.
 const fleetExtras = fleetDevices.filter(
   (d) => !drawnNames.has(d.name) && !(d.class === "ups" && upsCount > 0),
 );
-// Drift in the other direction: the fleet's `iacDeclared` flag says "already
-// in architecture.json" and, for those, the topology of the four public repos
-// knows no node for them. Do not say more: not "no repo names them". That
-// was checked in the snapshot and it knocks the sentence down — win11 does
-// appear in nixos-iac-public (guests/win11/libvirt-domain.xml, and the
-// labo.vmHost.alwaysOn lists of both hosts/bob and hosts/luna), but its
-// definition lives under guests/ and not under hosts/, where emit-topology
-// does not look: the script only walks the nixosConfigurations. So the two
-// seeds can each be right in their own register, and "the inventory is
-// wrong" cannot be decided from here. They stay plugged in, they draw power —
-// that can be said, and nothing more: the flag is set in the private repo's
-// labo/fleet.json, kept by hand, and its emitter only cross-checks it with
-// the hosts/ of that same private repo (scripts/emit-fleet.py,
-// check_declared; its docstring says bluntly that nothing else reconciles
-// this file). The public snapshot is not kept at the same pace, and the join
-// only reads the snapshot.
-// So neither "the IaC stopped naming them" nor "never declared" holds — only
-// the disagreement between the two seeds is a fact, and it is about a node.
-// EXCEPT one — and that "except one" no longer holds tonight, which is
-// something to check rather than inherit. The table dated `vm-03` to
-// 2026-09-26 citing four places in nixos-iac-public, including
-// hosts/gaming-01 and hosts/gpu-01: those paths no longer exist, the machines
-// publishing under their real name since 2026-10-18. The name left the fleet
-// seed with them — nothing named vm-03 among today's devices — and the
-// snapshot no longer mentions it anywhere except a piece of test scrap
-// (scripts/tests/emit-fleet-gpus-test.sh): neither a hosts/ nor
-// modules/jumphost.nix talks about it. So nothing to date, nothing to draw.
-// The table stays, empty, because the case it holds — a name the snapshot
-// dates while the seed still counts it — is not argued, it is noted: the box
-// stays for the record, and the diagram's agent count must stay that of the
-// joined nodes.
+// La dérive dans l'autre sens : le drapeau `iacDeclared` du parc dit « déjà
+// dans architecture.json » et, pour ceux-là, la topologie des quatre repos
+// publics ne leur connaît aucun nœud. Ne pas dire de plus : pas « aucun repo
+// ne les nomme ». Ça s'est vérifié dans l'instantané et ça fait tomber la
+// phrase — win11 se lit bel et bien dans nixos-iac-public (guests/win11/libvirt-
+// domain.xml, et les listes labo.vmHost.alwaysOn de hosts/bob comme de
+// hosts/luna), mais sa définition vit sous guests/ et non sous hosts/, là où
+// emit-topology ne regarde pas : le script ne marche que les
+// nixosConfigurations. Les deux graines peuvent donc avoir raison
+// chacune dans son registre, et « l'inventaire a tort » n'est pas décidable
+// d'ici. Ils restent branchés, ils tirent du courant — ça se dit, et rien de
+// plus : le drapeau se pose dans le labo/fleet.json du repo privé, tenu à
+// la main, et son émetteur ne le croise qu'avec les hosts/ de ce même repo
+// privé (scripts/emit-fleet.py, check_declared ; son docstring dit sans détour
+// que rien d'autre ne reconcilie ce fichier). L'instantané public n'est pas
+// tenu au même rythme que lui, et le join ne lit que l'instantané.
+// Donc ni « l'IaC a cessé de les nommer » ni « jamais déclarés » ne tiennent —
+// seul le désaccord des deux graines est un fait, et il porte sur un nœud.
+// SAUF un — et ce « sauf un » ne tient plus ce soir, ce qui se vérifie plutôt
+// que ça s'hérite. La table datait `vm-03` du 2026-09-26 en citant quatre
+// endroits de nixos-iac-public, dont hosts/gaming-01 et hosts/gpu-01 : ces
+// chemins n'existent plus, les machines publiant sous leur vrai nom depuis le
+// 2026-10-18. Le nom a quitté la graine du parc avec eux — rien nommé vm-03
+// dans les appareils d'aujourd'hui — et l'instantané ne l'appelle plus
+// nulle part hors une ferraille de test (scripts/tests/emit-fleet-gpus-test.sh) :
+// ni un hosts/, ni modules/jumphost.nix n'en parlent. Donc rien à dater, rien
+// à dessiner. La table reste, vide, parce que le cas qu'elle tient — un nom
+// que l'instantané date pendant que la graine le compte encore — ne se
+// discute pas, il se note : la case reste pour la trace, et le compte des
+// agents du schéma doit rester celui des nœuds joints.
 const RETIRED: Record<string, string> = {};
 const retired = fleetExtras.filter((d) => RETIRED[d.name]);
 const oneRetired = retired.length === 1;
@@ -342,87 +341,89 @@ const orphans = fleetDevices.filter(
     d.iacDeclared === true && !drawnNames.has(d.name) && !RETIRED[d.name],
 );
 const oneOrphan = orphans.length === 1;
-// Two orphans are not alike. Traced: the name appears somewhere in one of
-// the four public repos without emit-topology making it a node — win11,
-// defined under guests/ and therefore outside the nixosConfigurations the
-// emitter walks. Then we hold "the node is missing, the trace is there", and
-// it is cited. Absent: neither node nor trace. Rechecked tonight, name by
-// name, in the four snapshots: today's orphans are two — nova, robin — and
-// they fall on the same side, absent. win11 is no longer one: the fleet seed
-// set its flag back to false, so it calls it undeclared itself, and there is
-// no disagreement left to nuance between the two seeds. Its trace in the
-// repo, though, is still there and rechecked: guests/win11/libvirt-domain.xml,
-// plus the labo.vmHost.alwaysOn lists of hosts/bob and hosts/luna. So the
-// table keeps it, inactive — the day the flag goes back to true, the drawing
-// must not swear "nothing, neither node nor trace" about a file the repo
-// contains, and I have already blamed the network once in my life, I am not
-// going to blame a guests/. On the other side: `aria` and `robin` do not
-// appear there once — only a "round-robin" in a comment, in
-// scripts/gen-dns-imports.sh, nearly got robin counted — and neither does
-// `nova`, since it replaced aria as the speaker (the fleet seed says so, not
-// me). So the seed alone counts those two; aria is not even an orphan any
-// more: the seed says it is declared false, and it stays drawn as a fleet
-// device. The table keeps the slot, like RETIRED and SNAPSHOT_GUEST_HOST: a
-// name found in a repo goes in with its location, the nuance comes back on
-// its own, and nobody has to correct the sentence by hand next week.
+// Deux orphelins ne se ressemblent pas. Tracé : le nom se lit quelque part
+// dans un des quatre dépôts publics sans que emit-topology en fasse un nœud —
+// win11, définie sous guests/ et donc hors des nixosConfigurations que
+// l'émetteur parcourt. On tient alors « le nœud manque, la trace est là », et
+// c'est cité. Absent : ni nœud ni trace. Revérifié ce soir, nom par nom, dans
+// les quatre instantanés : les orphelins du jour sont deux — nova, robin — et
+// ils tombent du même côté, absent. win11 n'en est plus : la graine du parc a
+// rendu son drapeau à faux, elle le dit donc non déclaré elle-même, et il n'y
+// a plus de désaccord à nuancer entre les deux graines. Sa trace dans le dépôt,
+// elle, est toujours là et revérifiée : guests/win11/libvirt-domain.xml, plus
+// les listes labo.vmHost.alwaysOn de hosts/bob et de hosts/luna. La table la
+// garde donc, inactive — le jour où le drapeau repassera à vrai, le dessin ne
+// devra pas jurer « rien, ni nœud ni trace » sur un fichier que le dépôt
+// contient, et j'ai déjà accusé le réseau une fois dans ma vie, je ne
+// vais pas accuser un guests/. De l'autre côté : `aria` et `robin` n'y
+// apparaissent pas une seule fois — seul un « round-robin » de commentaire,
+// dans scripts/gen-dns-imports.sh, a failli faire compter robin — et `nova` non
+// plus, depuis qu'il a remplacé aria comme haut-parleur (c'est la graine du
+// parc qui le dit, pas moi). La graine est donc seule à compter ces deux-là ;
+// aria, lui, n'est même plus orphelin : le seed le dit déclaré faux, et il
+// reste dessiné comme appareil du parc. La table garde la place, comme RETIRED
+// et SNAPSHOT_GUEST_HOST : un nom relevé dans un dépôt y entre avec son
+// endroit, la nuance revient toute seule, et personne n'a à corriger la phrase
+// au crayon la semaine prochaine.
 const SNAPSHOT_TRACE: Record<string, string> = {
   win11: "guests/win11/libvirt-domain.xml",
 };
 const traced = orphans.filter((d) => SNAPSHOT_TRACE[d.name]);
 const untraced = orphans.filter((d) => !SNAPSHOT_TRACE[d.name]);
 const oneUntraced = untraced.length === 1;
-// an orphan the inventory calls a k3s agent is the only case where the bottom
-// band contradicts a count drawn above: that count is the declared ones'.
-// The word "k3s" alone is not enough to say so — the fleet also writes "pas
-// un nœud k3s", and quoting the negation as an affirmation made the diagram
-// assert the exact opposite of what the inventory declares. It is the phrase
-// `agent k3s` that must be read, with nothing next to it negating it.
+// un orphelin que l'inventaire dit agent k3s est le seul cas où la bande du bas
+// contredit un compte dessiné plus haut : ce compte-là est celui des déclarés.
+// Le mot « k3s » tout seul ne suffit pas à le dire — le parc écrit aussi « pas
+// un nœud k3s », et citer la négation à l'endroit faisait affirmer au schéma le
+// contraire exact de ce que l'inventaire déclare. C'est la formule `agent k3s`
+// qu'il faut lire, et rien qui la nie à côté.
 const orphanAgents = orphans.filter((d) => {
   const role = d.role ?? "";
   return /agent k3s/i.test(role) && !/pas un|n'est pas|jamais un/i.test(role);
 });
 const fleetUnits = fleetExtras.reduce((n, d) => n + (d.count ?? 1), 0);
-// "bien branchés" is not a deduction, it is a fact the seed can state or
-// keep quiet: a box's `role` can declare it powered off. A spare board stored
-// in a bay is part of the fleet, yet it draws no power — and its tooltip
-// already says so, which put the legend in contradiction with its own band.
-// So the adjective is checked in the seed's text, and the name cited comes
-// from it too, never from here.
+// « bien branchés » n'est pas une déduction, c'est un fait que la graine sait
+// dire ou taire : le `role` d'une boîte peut la déclarer à l'arrêt. Une carte
+// de rechange rangée dans une baie fait partie du parc, elle ne tire aucun
+// courant pour autant — et son infobulle le dit déjà, ce qui mettait la
+// légende en contradiction avec sa propre bande. L'adjectif se vérifie donc
+// dans le texte du seed, et le nom cité vient de lui aussi, jamais d'ici.
 const unpowered = fleetExtras.filter((d) =>
   /\bhors tension\b/i.test(d.role ?? ""),
 );
 const oneUnpowered = unpowered.length === 1;
-// The same adjective is checked a second way: a `class` ending in "vm" never
-// had a power outlet of its own. The band's chip already shows it (CLASS_FR
-// below), so the subtitle cannot promise "bien branchés" for those boxes
-// without contradicting itself. The host is named only if it is drawn above —
-// that was the only cross-check the fleet seed allowed, and the only one this
-// diagram believed it could vouch for. For one box it is wrong, and the
-// public repo names it elsewhere.
+// Le même adjectif se vérifie une deuxième façon : un `class` qui finit par
+// « vm » n'a jamais eu de prise à lui. La puce de la bande l'affiche déjà
+// (CLASS_FR plus bas), donc le sous-titre ne peut pas promettre « bien
+// branchés » à ces cases-là sans se contredire lui-même. L'hôte n'est nommé
+// que s'il est dessiné plus haut — c'était le seul rapprochement que la graine
+// du parc permettait, et le seul que ce schéma croyait pouvoir attester. Pour
+// une boîte, il se trompe, et le repo public la nomme ailleurs.
 //
-// `hostedBy` is written by hand in the fleet seed, and the script that
-// validates that seed says so bluntly (nixos-iac-public, scripts/emit-fleet.py:
-// nothing reconciles this file, it can age silently). That entry even
-// contradicted itself — a card in `gpus` while `role` says "sans carte
-// graphique", and no `spec` where the emitter would have rendered it — so it
-// does not check itself either.
+// `hostedBy` s'écrit à la main dans la graine du parc, et le script qui valide
+// cette graine le dit sans détour (nixos-iac-public, scripts/emit-fleet.py :
+// rien ne reconcilie ce fichier, il peut vieillir en silence). Cette entrée-là
+// s'est d'ailleurs contredite toute seule — une carte dans `gpus` pendant que
+// `role` écrit « sans carte graphique », et pas de `spec` là où l'émetteur
+// l'aurait rendu — donc elle ne se vérifie pas toute seule non plus.
 //
-// The public snapshot, for its part, does not keep quiet — and it no longer
-// contradicts the seed: guests/win11/libvirt-domain.xml opens with "a Windows
-// 11 Pro desktop VM on `bob` or `stella`", and hosts/bob keeps it in its
-// labo.vmHost.alwaysOn, with its VNC proxy. The table only listed win11
-// because the snapshot defined it on a different box than the seed; since
-// then, hosts/luna writes that "win11 left this list" (2026-10-08) and no
-// longer lends it a card. The disagreement fell away on its own, and so did
-// the sentence the drawing stated with it. The box stays; the name comes from
-// the seed, as for the other guests.
+// L'instantané public, lui, ne se tait pas — et il ne contredit plus la
+// graine : guests/win11/libvirt-domain.xml s'ouvre sur « a Windows 11 Pro
+// desktop VM on `bob` or `stella` », et hosts/bob la tient dans son
+// labo.vmHost.alwaysOn, avec son proxy VNC. La table n'inscrivait win11 que
+// parce que l'instantané la définissait sur une autre bécane que la graine ;
+// depuis, hosts/luna écrit que « win11 left this list » (2026-10-08) et ne lui
+// prête plus de carte. Le désaccord est tombé de lui-même, et la phrase que le
+// dessin posait avec lui. La case reste ; le nom vient de la graine, comme
+// pour les autres invités.
 //
-// What is not settled for all that, and says why the table stays open instead
-// of being deleted: the repo's three files do not say the same thing — the
-// domain and hosts/bob say bob or stella, hosts/luna, which does list it in
-// alwaysOn, says bob or here. Picking the box is not the drawing's job;
-// naming a contradiction is. So the table only keeps what is drawn above, and
-// only when contradicted; everywhere else the drawing follows the seed.
+// Ce qui n'est pas départagé pour autant, et qui dit pourquoi la table reste
+// ouverte au lieu d'être supprimée : les trois fiches du repo ne disent pas la
+// même chose — le domaine et hosts/bob disent bob ou stella, hosts/luna, qui
+// la liste pourtant en alwaysOn, dit bob ou ici. Choisir la bécane n'est pas
+// le travail du dessin ; nommer une contradiction, si. La table ne retient donc
+// que ce qui est dessiné plus haut, et seulement en contradiction ; partout
+// ailleurs le dessin suit la graine.
 const SNAPSHOT_GUEST_HOST: Record<string, string> = {};
 const virtuals = fleetExtras.filter((d) => /(^|-)vm$/.test(d.class));
 const oneVirtual = virtuals.length === 1;
@@ -445,26 +446,27 @@ const virtualList = virtuals
     return host ? `${d.name}, posée sur ${host}` : d.name;
   })
   .join(", ");
-// The class word of the top chassis is checked against the fleet too.
-// `meta.class` no longer comes from a name-prefix heuristic: since the
-// machines publish under their real name, scripts/emit-topology.py sets it in
-// a per-host table and returns "server" for anything not listed there —
-// arcade1 and arcade2 therefore stay labelled servers in the topology, and
-// they are the only two boxes of the grid the fleet says otherwise about
-// (`class: vm`, `hostedBy: luna`). This time the two seeds agree, and the
-// chassis carries the proof: hosts/luna/configuration.nix names its "gaming
-// guests (arcade1 on a GTX 1650, arcade2 on a GTX 1660)" and gives them
-// arcade-ctl plus the VNC proxies. Their own files still open with "a NixOS
-// libvirt guest on `stella`" — arcade1 with the RTX 3050, arcade2 with a
-// GTX 960 — and I blamed the headers. Checked tonight: they carry a name from
-// before 2026-10-17, because the machine defined under hosts/stella is the
-// former encodeur. Both the fleet and the host now give it a card, but it is
-// an RTX 3060 Laptop the host drives itself for k3s, never passed through
-// with vfio — neither the guests' 1650 nor their 1660, which are in luna's
-// list. So the box renders the host's version. With the chassis that carries
-// them drawn right next to them, the top grid is the only place in the
-// diagram where that link could be read: the bottom band deduplicates them
-// and so notes them nowhere.
+// Le mot de classe des châssis du haut se vérifie, lui aussi, contre le parc.
+// `meta.class` ne sort plus d'un heuristic de préfixe de nom : depuis que les
+// machines publient sous leur vrai nom, scripts/emit-topology.py le pose dans
+// une table par hôte et rend « server » à tout ce qui n'y est pas inscrit —
+// arcade1 et arcade2 restent donc étiquetés serveurs dans la topologie, et ce
+// sont les deux seules cases de la grille dont le parc dit autre chose
+// (`class: vm`, `hostedBy: luna`). Les deux graines, cette fois, tombent
+// d'accord, et c'est le châssis qui porte la preuve :
+// hosts/luna/configuration.nix nomme ses « gaming guests (arcade1 on a GTX
+// 1650, arcade2 on a GTX 1660) » et leur donne arcade-ctl plus les proxys VNC.
+// Ses fiches à elles s'ouvrent encore sur « a NixOS libvirt guest on `stella` »
+// — arcade1 avec la RTX 3050, arcade2 avec une GTX 960 — et j'ai accusé les
+// en-têtes. Vérifié ce soir : ils portent un nom d'avant le 2026-10-17, car
+// la machine définie sous hosts/stella est l'ex-encodeur. Le parc comme
+// l'hôte lui mettent bien une carte, désormais, mais c'est une RTX 3060
+// Laptop que le host conduit lui-même pour k3s, jamais passée en vfio — ni
+// la 1650 ni la 1660 des invitées, qui sont dans la liste de luna. C'est
+// donc la version de l'hôte que la case rend. Le châssis qui les
+// porte étant dessiné juste à côté, la grille du haut est la seule du schéma
+// où ce lien pouvait se lire : la bande du bas, elle, les dédoublonne et ne
+// les note donc nulle part.
 const fleetIsGuest = (h: TNode) => {
   const d = fleetDevices.find((f) => f.name === h.label);
   const host = d?.hostedBy;
@@ -476,10 +478,11 @@ const fleetIsGuest = (h: TNode) => {
     : undefined;
 };
 const homeGuests = homeHosts.filter((h) => fleetIsGuest(h));
-// The boxes the topology already calls "vm": the count of machines that are
-// not bare metal does not stop at the two whose label the fleet contradicts.
-// Written in the frontmatter rather than implied in the aria-label, so the
-// sentence gives the full count and not just the corrected subset.
+// Les cases que la topologie dit déjà « vm » : le compte des machines qui ne
+// sont pas du fer ne s'arrête pas aux deux dont le parc contredit
+// l'étiquette. Écrites dans le frontmatter plutôt que sous-entendues dans le
+// aria-label, pour que la phrase rende le compte complet et pas le seul
+// sous-ensemble corrigé.
 const homeVms = homeHosts.filter((h) =>
   /(^|-)vm$/.test(String(h.meta.class ?? "")),
 );
@@ -495,9 +498,9 @@ const offDuty = unpowered.length
       oneUnpowered ? "compte" : "comptent"
     } quand même —`
   : "";
-// "qui tire du courant", in the legend, is checked like the subtitle's
-// adjective: a guest domain has no plug anywhere, and it is the seed's
-// `class` that says so — not the look of the band.
+// « qui tire du courant », dans la légende, se vérifie comme l'adjectif du
+// sous-titre : un domaine invité n'a pas de fiche quelque part, et c'est le
+// `class` du seed qui le dit — pas l'allure de la bande.
 const pluggedClause = virtuals.length
   ? "tire du courant pour la plupart"
   : "tire du courant";
@@ -535,8 +538,8 @@ const CLASS_FR: Record<string, string> = {
   ups: "onduleur",
   vm: "machine virtuelle",
 };
-// spoken aloud in the aria-label rather than listed by hand: the list follows
-// the fleet instead of ageing with it
+// dit à voix haute dans l'aria-label plutôt qu'énuméré à la main : la liste
+// suit le parc au lieu de vieillir avec lui
 const fleetClasses = [
   ...new Set(fleetExtras.map((d) => CLASS_FR[d.class] ?? d.class)),
 ];
@@ -571,7 +574,7 @@ const fleetBands = netKeys.map((net) => {
   return { net, label: NET_FR[net] ?? net, items };
 });
 const fleetBottom = fCursor;
-// the seams that only crossing the two seeds can see
+// les coutures que seul le croisement des deux graines voit
 const fleetNotes = [
   ...carriers.map(
     (c) =>
@@ -595,9 +598,9 @@ const fleetNotes = [
           : []),
       ]
     : []),
-  // a name the snapshot does date is not a disagreement to tell from both
-  // sides: the public repo speaks. The line says so with the date, and no
-  // longer lets the diagram's agent count read as an oversight.
+  // un nom que l'instantané date, lui, n'est pas un désaccord à raconter des
+  // deux côtés : le repo public parle. La ligne le dit avec la date, et ne
+  // laisse plus le compte des agents du schéma se lire comme un oubli.
   ...(retired.length
     ? [
         `↑ ${retired
@@ -609,12 +612,13 @@ const fleetNotes = [
         }`,
       ]
     : []),
-  // the reverse seam of `carriers`: a device the seed says sits on a machine
-  // that IS declared. The top of the diagram draws the chassis, the bottom
-  // draws the guest, and nobody draws the link — so this is where it gets
-  // named, with the host only when it really is drawn above.
-  // When the two seeds do not point at the same box, the line names both and
-  // picks neither: what the box must render is the disagreement, not a guess.
+  // la couture inverse de `carriers` : un appareil que la graine dit posé sur
+  // une machine, elle, déclarée. Le haut du schéma dessine le châssis, le bas
+  // dessine l'invité, et personne ne dessine le lien — c'est donc ici qu'il se
+  // nomme, avec l'hôte seulement quand il est vraiment dessiné plus haut.
+  // Quand les deux graines ne désignent pas la même bécane, la ligne les nomme
+  // toutes les deux et n'en choisit aucune : ce que la case doit rendre, c'est
+  // le désaccord, pas une hypothèse.
   ...virtuals.map(
     (d) =>
       `↑ ${d.name} : domaine invité, pas une prise — ${
@@ -626,16 +630,17 @@ const fleetNotes = [
       }.`,
   ),
 ];
-// "jamais déclarés" would be wrong twice. First as soon as an orphan is in
-// the band: the fleet flag calls it declared, and the public topology does
-// not confirm it — without denying it either, since a repo may well name it
-// outside the nodes emit-topology collects (win11, again: hosts/bob and
-// hosts/luna both keep it in labo.vmHost.alwaysOn, but its definition is
-// under guests/, with no nixosConfiguration, hence no node). Then for the
-// UPSes, moved back down here because no topology node names them any more,
-// while the NixOS repo still drives them, NUT module by NUT module. The only
-// fact the seed guarantees is the absence of a node — and that alone already
-// explains why there is nothing to click.
+// « jamais déclarés » serait faux deux fois. D'abord dès qu'un orphelin est
+// dans la bande : lui, le drapeau du parc le dit déclaré, et la topologie
+// publique ne le confirme pas — sans le nier non plus, car un repo peut fort
+// bien le nommer hors des nœuds qu'emit-topology ramasse (win11, encore :
+// hosts/bob et hosts/luna la tiennent tous deux dans labo.vmHost.alwaysOn,
+// mais sa définition est sous guests/, sans nixosConfiguration, donc sans
+// nœud). Ensuite pour les
+// onduleurs, redescendus ici parce qu'aucun nœud de topologie ne les nomme
+// plus, alors que le repo NixOS les pilote toujours, module NUT par module
+// NUT. Le seul fait que la graine garantisse, c'est l'absence de nœud — et
+// c'est déjà tout ce qui explique qu'il n'y ait rien à cliquer.
 const fleetSubtitle = orphans.length
   ? `${pluggedIn}, dont ${oneOrphan ? "un" : orphans.length} que l'inventaire croit déclaré : rien à allumer, aucune source à ouvrir`
   : `${pluggedIn}, hors de la topologie : rien à allumer, aucune source à ouvrir`;
@@ -825,20 +830,20 @@ const ariaLabel =
         </marker>
       </defs>
 
-      <!-- visitors (decorative) -->
+      <!-- visiteurs (décoratif) -->
       <ellipse cx="190" cy="46" rx="82" ry="28" fill="var(--panel)" stroke="var(--panel-border)" />
       <text x="190" y="43" text-anchor="middle" font-family="var(--font-mono)" font-size="12" fill="var(--text)">visiteurs</text>
       <text x="190" y="58" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">HTTPS</text>
 
-      <!-- the blog bucket used to be here, and it no longer exists: the site
-           moved to Cloudflare Pages (2026-12-16), the labodeludo.dev bucket
-           was deleted (aws-iac-public, targeted apply, 2026-12-19 — the repo's
-           README notes it, live/s3.tf no longer carries it), and NO public
-           name points to the bucket any more. No box: the node left the seed,
-           and an empty box is not a drawing. The "0 to S3" count on the edge
-           box carries the fact on its own. -->
+      <!-- le bucket du blog a existé ici, et il n'existe plus : le site est
+           passé sur Cloudflare Pages (2026-12-16), le bucket labodeludo.dev
+           supprimé (aws-iac-public, targeted apply, 2026-12-19 — le README du
+           repo le note, live/s3.tf ne le porte plus), et plus AUCUN nom public
+           ne pointe vers le bucket. Pas de case : le nœud a quitté la graine,
+           et une case vide n'est pas un dessin. Le compte « 0 vers S3 » de la
+           boîte edge porte le fait tout seul. -->
 
-      <!-- Cloudflare edge = the tunnel and its names -->
+      <!-- Cloudflare edge = le tunnel et ses noms -->
       <a class="svg-node" data-node={tunnel?.id} href={tunnel && src(tunnel)}>
         <title>l'edge Cloudflare — le tunnel et ses noms publics</title>
         <rect x="80" y="120" width="600" height="78" rx="6" fill="var(--panel)" stroke="var(--panel-border)" stroke-width="1.5" />
@@ -852,15 +857,15 @@ const ariaLabel =
 
       <path d="M190,74 L190,118" fill="none" stroke="var(--text-faint)" stroke-width="1.5" marker-end="url(#la-arrow)" />
 
-      <!-- outbound tunnel (decorative — the edge box carries the node) -->
+      <!-- tunnel sortant (décoratif — la boîte edge porte le nœud) -->
       <path d="M380,282 L380,200" fill="none" stroke="var(--accent-live)" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#la-arrow-live)" />
       <text x="394" y="228" font-family="var(--font-mono)" font-size="10.5" fill="var(--accent-live)">tunnel cloudflared — sortant, initié du cluster</text>
 
-      <!-- the names whose connector dials a LAN address: the cluster is not
-           on the path of any of them through the ingress. Some do not enter
-           it at all; the others enter it anyway, sorted by URL path — that
-           is the "+N" on the bypass line, on the right.
-           (decorative — the non-IaC boxes carry the nodes) -->
+      <!-- les noms dont le connecteur compose une adresse LAN : le cluster
+           n'est sur le chemin d'aucun d'eux par l'ingress. Les uns n'y
+           entrent pas du tout ; les autres y entrent quand même, triés par
+           chemin d'URL — c'est le « +N » du trait de contournement, à droite.
+           (décoratif — les boîtes hors IaC portent les nœuds) -->
       {toLanOrigin.length > 0 && extOrigins.length > 0 && (
         <g>
           <path d={`M100,200 L100,206 L22,206 L22,${railBottom}`} fill="none" stroke="var(--accent-live)" stroke-width="1.4" stroke-dasharray="5 4" />
@@ -884,10 +889,10 @@ const ariaLabel =
         <text x="380" y="329" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">{viaIngress.length} noms publics · TLS interne</text>
       </a>
 
-      <!-- ingress bypass: these names aim at the Service directly
-           (decorative — the apps aggregate carries the nodes). The "+N" is
-           the name the tunnel splits by URL path: part of its requests come
-           down here, the rest goes back out to a non-IaC box. -->
+      <!-- contournement de l'ingress : ces noms visent le Service directement
+           (décoratif — l'agrégat applications porte les nœuds). Le « +N » est
+           le nom que le tunnel coupe par chemin d'URL : une partie de ses
+           requêtes descend ici, le reste ressort vers une boîte hors IaC. -->
       {directToService.length > 0 && (
         <g>
           <path d="M380,270 L560,270 L560,405 L519,405" fill="none" stroke="var(--accent-live)" stroke-width="1.5" marker-end="url(#la-arrow-live)" />
@@ -900,7 +905,7 @@ const ariaLabel =
         </g>
       )}
 
-      <!-- apps (aggregate: a click lights exactly its members) -->
+      <!-- apps (agrégat : un clic allume exactement ses membres) -->
       <g class="svg-node" data-nodes={appIds}>
         <title>les applications du cluster — cliquer pour les allumer toutes</title>
         <rect x="245" y="376" width="270" height="58" rx="6" fill="var(--panel)" stroke="var(--panel-border)" stroke-width="1.5" />
@@ -909,7 +914,7 @@ const ariaLabel =
       </g>
       <path d="M380,340 L380,374" fill="none" stroke="var(--text-faint)" stroke-width="1.5" marker-end="url(#la-arrow)" />
 
-      <!-- house agents (aggregate) -->
+      <!-- agents maison (agrégat) -->
       <g class="svg-node" data-nodes={agentIds}>
         <title>les agents k3s de la maison</title>
         <rect x="80" y="470" width="230" height="80" rx="6" fill="var(--panel)" stroke="var(--panel-border)" stroke-width="1.5" />
@@ -919,7 +924,7 @@ const ariaLabel =
       </g>
       <path d="M310,455 L360,436" fill="none" stroke="var(--text-faint)" stroke-width="1.5" marker-end="url(#la-arrow)" />
 
-      <!-- EC2 control-plane (in the cluster) -->
+      <!-- control-plane EC2 (dans le cluster) -->
       <a class="svg-node" data-node={cloudHost?.id} href={cloudHost && src(cloudHost)}>
         <title>aws — cliquer pour allumer les chemins qui passent par lui</title>
         <rect x="450" y="470" width="230" height="80" rx="6" fill="var(--panel)" stroke="var(--panel-border)" stroke-width="1.5" />
@@ -930,19 +935,19 @@ const ariaLabel =
       </a>
       <path d="M450,455 L400,436" fill="none" stroke="var(--text-faint)" stroke-width="1.5" marker-end="url(#la-arrow)" />
 
-      <!-- WireGuard between the two halves of the cluster (decorative).
-           Direction: aws is the hub (it listens), its only peer is the
-           firewall and has no endpoint — so it is the house that dials.
-           The house opens nothing, which matches the edge's "0 open port". -->
+      <!-- WireGuard entre les deux moitiés du cluster (décoratif).
+           Direction : aws est le hub (il écoute), son unique pair est le
+           pare-feu et n'a pas d'endpoint — c'est donc la maison qui compose.
+           La maison n'ouvre rien, ce qui rejoint le « 0 port ouvert » de l'edge. -->
       <path d="M310,510 H448" fill="none" stroke="var(--accent-live)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#la-arrow-live)" />
       <text x="380" y="560" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--accent-live)">WireGuard — la maison compose vers le hub {cloudHost?.label ?? "aws"}</text>
       <text x="380" y="573" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--accent-live)">côté maison : le pare-feu, hors IaC · aucun port ouvert</text>
 
-      <!-- ============ the two sites, physically ============ -->
+      <!-- ============ les deux sites, physiquement ============ -->
       <path d="M195,550 L195,618" fill="none" stroke="var(--text-faint)" stroke-width="1.2" stroke-dasharray="2 3" />
       <path d="M565,550 L565,618" fill="none" stroke="var(--text-faint)" stroke-width="1.2" stroke-dasharray="2 3" />
 
-      <!-- house -->
+      <!-- maison -->
       <rect x="40" y={SITE_TOP} width="420" height={SITE_BOTTOM - SITE_TOP} rx="8" fill="none" stroke="var(--panel-border)" stroke-width="1.2" />
       <text x="58" y="644" font-family="var(--font-mono)" font-size="11" fill="var(--text-faint)">maison — {homeHosts.length} machines NixOS</text>
       {
@@ -960,8 +965,8 @@ const ariaLabel =
         })
       }
 
-      <!-- the `external:` nodes, seen from their edges: the row follows
-           `externals`, it no longer lists anyone by hand -->
+      <!-- les `external:`, vus depuis leurs bords : la rangée suit
+           `externals`, elle n'énumère plus personne à la main -->
       {extBoxes.map(({ n, x, y, note, onHost }) => (
         <a class="svg-node" data-node={n.id} href={src(n)}>
           <title>{n.label} — {onHost ? "origine de tunnel : un service que l'IaC déclare sur une machine déclarée, pas une machine en soi" : "matériel qu'aucun repo ne déclare"}, {note}{n.meta.via ? ` · ${n.meta.via}` : ""} · cliquer pour allumer les chemins qui y aboutissent</title>
@@ -994,12 +999,12 @@ const ariaLabel =
       <text x="508" y="770" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">sauvegardes · pipelines · scans</text>
       <text x="508" y="784" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">— le blog, lui, vit sur Pages</text>
 
-      <!-- ============ the rest of the fleet ============
-           What the fleet contains and no repo declares. Dotted like the
-           other non-IaC boxes, but with no topology node: there is nothing
-           to light and no source to open — which is exactly what the band
-           tells. (Decorative: no topology data, hence neither data-node nor
-           data-nodes.) -->
+      <!-- ============ le reste du parc ============
+           Ce que le parc contient et qu'aucun repo ne déclare. Pointillés
+           comme les autres boîtes hors IaC, mais sans nœud de topologie :
+           il n'y a rien à allumer ni de source à ouvrir — c'est justement
+           ce que la bande raconte. (Décoratif : aucune donnée topologique,
+           donc ni data-node ni data-nodes.) -->
       {fleetExtras.length > 0 && (
         <g>
           <path d={`M250,${SITE_BOTTOM} L250,${F_TOP}`} fill="none" stroke="var(--text-faint)" stroke-width="1.2" stroke-dasharray="2 3" />

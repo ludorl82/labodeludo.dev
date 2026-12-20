@@ -83,7 +83,6 @@ const upsNodes = externals.filter((n) => n.id.startsWith("external:ups"));
 const upsCount = upsNodes.length;
 const tunnel = kind("tunnel")[0];
 const traefik = byId("app:traefik");
-const blogBucket = byId("bucket:labodeludo.dev");
 
 // How each public name actually leaves the edge. The tunnel no longer lands
 // on the ingress alone: some names are dialled straight at an in-cluster
@@ -836,17 +835,13 @@ const ariaLabel =
       <text x="190" y="43" text-anchor="middle" font-family="var(--font-mono)" font-size="12" fill="var(--text)">visiteurs</text>
       <text x="190" y="58" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">HTTPS</text>
 
-      <!-- le blog lui-même : servi en statique. Depuis le passage de l'apex
-           sur Cloudflare Pages (live/pages-labodeludo.tf, live/dns-labodeludo-dev.tf),
-           plus AUCUN nom ne pointe vers ce bucket — l'arête dns→bucket a disparu
-           de la graine. Le bucket reste réel (aws-iac live/s3.tf, prevent_destroy,
-           les workflows publient encore dessus) : la case se tient pour lui seul. -->
-      <a class="svg-node" data-node={blogBucket?.id} href={blogBucket && src(blogBucket)}>
-        <title>le bucket S3 du blog — fichiers statiques servis par Cloudflare Pages ; plus aucun nom public ne pointe ici — cliquer pour allumer son chemin</title>
-        <rect x="470" y="18" width="230" height="56" rx="6" fill="var(--panel)" stroke="var(--panel-border)" stroke-width="1.5" />
-        <text x="585" y="40" text-anchor="middle" font-family="var(--font-mono)" font-size="11.5" fill="var(--text)">s3://labodeludo.dev</text>
-        <text x="585" y="57" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">ce blog — servi par Pages, S3 en réserve</text>
-      </a>
+      <!-- le bucket du blog a existé ici, et il n'existe plus : le site est
+           passé sur Cloudflare Pages (2026-12-16), le bucket labodeludo.dev
+           supprimé (aws-iac-public, targeted apply, 2026-12-19 — le README du
+           repo le note, live/s3.tf ne le porte plus), et plus AUCUN nom public
+           ne pointe vers le bucket. Pas de case : le nœud a quitté la graine,
+           et une case vide n'est pas un dessin. Le compte « 0 vers S3 » de la
+           boîte edge porte le fait tout seul. -->
 
       <!-- Cloudflare edge = le tunnel et ses noms -->
       <a class="svg-node" data-node={tunnel?.id} href={tunnel && src(tunnel)}>
@@ -1001,8 +996,8 @@ const ariaLabel =
         <title>les buckets S3</title>
         <text x="508" y="748" font-family="var(--font-mono)" font-size="10.5" fill="var(--text)">s3 {bucketCount} buckets</text>
       </g>
-      <text x="508" y="770" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">sauvegardes · pipelines ·</text>
-      <text x="508" y="784" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">le blog lui-même</text>
+      <text x="508" y="770" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">sauvegardes · pipelines · scans</text>
+      <text x="508" y="784" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">— le blog, lui, vit sur Pages</text>
 
       <!-- ============ le reste du parc ============
            Ce que le parc contient et qu'aucun repo ne déclare. Pointillés

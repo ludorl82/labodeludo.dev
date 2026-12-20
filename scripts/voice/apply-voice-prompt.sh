@@ -26,16 +26,19 @@ STORE=/config/.storage/core.config_entries
 # only passed because an empty prompt adds a trailing newline that $( )
 # strips; a non-empty one there would read as drift).
 #
-# Since 2026-10-26 Bob is the OpenRouter entry's conversation agent (Claude
-# Haiku 5.5, ha-iac#51); the Ollama agent on bob stays as the fallback and is
-# no longer written. There is one OpenRouter entry: scoped to its domain.
-BOB='select(.domain=="open_router")'
-# The entry holds TWO agents since 2026-10-26: Bob (the house, the app) and
-# « Bob téléphone » (the phone line, with labo-mcp). Each is addressed by id,
+# Since 2026-12-20 Bob runs on qwen4: Home Assistant's llama.cpp entry, which
+# points at bob's llama-server (http://bob.tptpt.in:11434/v1). Before that,
+# from 2026-10-26, the OpenRouter entry's agents (Claude Haiku 5.5, ha-iac#51):
+# they stay in HA as the FALLBACK (put them back in the pipelines) and are no
+# longer written, so their prompt keeps saying « Claude Haiku ». There is one
+# llama.cpp entry: scoped to its domain.
+BOB='select(.domain=="llama_cpp")'
+# The entry holds TWO agents: Bob (the house, the app) and « Bob téléphone »
+# (the office Voice PE, with labo-mcp). Each is addressed by id,
 # each gets its own render: the phone one is the same persona with the lab
 # sentence swapped (render-voice-prompt.mjs --telephone). --check reads both,
 # so Kuma 76 sees the phone prompt drift too; --apply writes both in one stop.
-AGENTS="01M5WR05PB5TD0TAHCKKRFF5P0:bob 01M5X1R3J1ZMTNN0Y1WQXNR58V:telephone"
+AGENTS="01MAAHASK6E3RPFQSPXFR8MEPY:bob 01MAAHCRQK11TWKAMNXYA76CT8:telephone"
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 for a in $AGENTS; do
   id=${a%%:*} nom=${a#*:}
@@ -69,7 +72,7 @@ case "${1:-}" in
       ha core stop --no-progress >/dev/null
       cp '"$STORE"' '"$STORE"'.bak-$(date +%Y%m%d%H%M)
       for id in '"$(for a in $AGENTS; do printf '%s ' "${a%%:*}"; done)"'; do
-        jq --arg id "$id" --rawfile p /config/.bob-voice-prompt-$id.txt '"'"'.data.entries |= map(if .domain=="open_router" then (.subentries |= map(if .subentry_id==$id then (.data.prompt=$p) else . end)) else . end)'"'"' '"$STORE"' > '"$STORE"'.new
+        jq --arg id "$id" --rawfile p /config/.bob-voice-prompt-$id.txt '"'"'.data.entries |= map(if .domain=="llama_cpp" then (.subentries |= map(if .subentry_id==$id then (.data.prompt=$p) else . end)) else . end)'"'"' '"$STORE"' > '"$STORE"'.new
         mv '"$STORE"'.new '"$STORE"'
         rm -f /config/.bob-voice-prompt-$id.txt
       done'

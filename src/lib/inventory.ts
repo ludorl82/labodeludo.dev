@@ -120,13 +120,12 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       "le-nas-le-courant-et-l-appel-de-reveil",
       "debrancher-le-nas-pour-la-science",
     ],
-    // The three UPS nodes this claimed have left the topology, and nothing
-    // said so: roleForNode fails soft by design, so a role pointing at
-    // vanished ids renders as an empty section, not an error. The drawing
-    // already copes (they go to the non-clickable fleet band); this list
-    // had never been told. Empty is the honest state: the power layer is
-    // real, but no repo declares it — the same hors-IaC story.
-    nodes: [],
+    // The three UPS nodes left the topology for months and nothing said so.
+    // The cause was the public copy's old "master" -> "cp-1" host rule: it
+    // also rewrote the `ups-master` module name before emit-topology read it,
+    // so no host was seen holding a UPS. The rule went on 2026-12-19 and the
+    // nodes are back.
+    nodes: ["external:ups-bob", "external:ups-worker1", "external:ups-worker2"],
   },
   "pare-feu": {
     name: "Pare-feu domicile",

@@ -31,6 +31,9 @@ if (process.argv.includes("--telephone")) {
   const tel = readFileSync("scripts/voice/telephone.txt", "utf8").trim();
   identity = `${persona.slice(0, at)}${tel}`;
 }
-// No `/no_think` first line since 2026-10-26: that was Qwen's switch, and Bob
-// now runs on Claude Haiku 5.5 (Home Assistant's OpenRouter integration).
+// No `/no_think` line: Bob runs on qwen4 again since 2026-12-20 (Home
+// Assistant's llama.cpp integration, bob's llama-server), and Qwen4's template
+// ignores that switch (measured 2026-12-20: it still reasons). Thinking off
+// needs reasoning_effort "none" in the request, which HA's integration does
+// not send; the reasoning is short (~100 tokens) and HA drops it.
 process.stdout.write(`${identity}\n\n${rules}\n`);

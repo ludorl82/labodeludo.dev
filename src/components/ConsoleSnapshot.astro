@@ -1,15 +1,14 @@
 ---
-/* La console, en tête de la page Terminal : la session tmux « claude » telle
-   qu'elle était au dernier instantané. Les données ne sont pas dans le dépôt :
-   scripts/console/instantane.mjs les produit chaque soir sur la console,
-   assainies, et les dépose à côté du site, dans /console/instantane.json, que
-   le déploiement ne supprime pas. Une fuite se corrige en remplaçant le
-   fichier ; elle ne reste dans l'historique d'aucun dépôt public.
+/* The console, at the top of the Terminal page: the tmux session "claude" as
+   it was at the latest snapshot. The data is not in the repo:
+   scripts/console/instantane.mjs produces it every evening on the console,
+   sanitized, and drops it next to the site, in /console/instantane.json,
+   which the deployment does not delete. A leak is fixed by replacing the
+   file; it stays in the history of no public repo.
 
-   Chaque fenêtre montre un récapitulatif par jour, écrit par le modèle du
-   labo à partir de la conversation assainie, pas la conversation elle-même.
-   Tout ce texte est posé en textContent, jamais en HTML. Il est en français,
-   sur les deux pages. */
+   Each window shows a recap per day, written by the lab's model from the
+   sanitized conversation, not the conversation itself. All of that text is
+   set with textContent, never as HTML. It is in French, on both pages. */
 interface Props {
   lang?: "fr" | "en";
 }
@@ -113,7 +112,7 @@ const t = {
       minute: "2-digit",
     });
 
-  // « 2026-10-11 » est une date locale : midi évite qu'un fuseau la décale.
+  // "2026-10-11" is a local date: noon keeps a time zone from shifting it.
   const day = (d: string) =>
     new Date(`${d}T12:00:00`).toLocaleDateString(S.locale, {
       weekday: "long",
@@ -149,9 +148,9 @@ const t = {
         pane.append(el("div", "msg note", S.removed));
       }
     }
-    // On arrive sur le présent : le dernier jour, en bas.
+    // We land on the present: the latest day, at the bottom.
     pane.scrollTop = pane.scrollHeight;
-    // Seulement sur un clic : à l'arrivée, l'adresse de la page ne bouge pas.
+    // Only on a click: on arrival, the page's address does not change.
     if (clicked) history.replaceState(null, "", `#fenetre-${w.index}`);
   }
 

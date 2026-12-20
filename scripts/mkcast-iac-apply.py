@@ -42,7 +42,7 @@ T.disclaimer("Demandes et messages réels, minutage compressé,",
 T.banner()
 
 
-# L'ancien script rythmait ses réponses à 1,35 s par ligne : on garde son rythme.
+# The old script paced its answers at 1.35 s per line: keep its pace.
 def says(text, d=1.35):
     T.says(text, d)
 
@@ -52,7 +52,7 @@ def cont(text, d=1.35):
 
 
 def stop(text, detail=None, d=3.2):
-    """Ancienne aide : le message d'arrêt en jaune, puis l'agent rend la main."""
+    """Old helper: the stop message in yellow, then the agent hands back control."""
     line(f"  {YELLOW}{BOLD}{text}{R}", 0.9)
     if detail:
         line(f"  {YELLOW}{detail}{R}", 0.6)

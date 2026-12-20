@@ -1,44 +1,42 @@
-// L'instantané public de la console : chaque fenêtre de la session tmux
-// « claude », avec l'historique de sa conversation, assaini, pour la
-// section console de /casts. Tourne sur la console, chaque soir.
+// The console's public snapshot: every window of the "claude" tmux session,
+// with its conversation history, sanitized, for the console section of
+// /casts. Runs on the console, every evening.
 //
 //   node scripts/console/instantane.mjs --out instantane.json [--sans-relecture]
 //
-// POURQUOI LA TRANSCRIPTION ET PAS L'ÉCRAN. Claude Code tourne en plein écran :
-// tmux ne garde aucun historique de ces fenêtres (history_size = 0), et
-// capture-pane ne rend que l'écran du moment. L'historique est dans le .jsonl
-// de la session, que le titre de la fenêtre retrouve (enregistrement
-// « custom-title »).
+// WHY THE TRANSCRIPT AND NOT THE SCREEN. Claude Code runs full screen: tmux
+// keeps no history for these windows (history_size = 0), and capture-pane only
+// returns the current screen. The history is in the session's .jsonl, which
+// the window title finds (the "custom-title" record).
 //
-// CE QUI EST LU : les demandes de Ludo, les réponses, et chaque appel
-// d'outil réduit à une ligne (« Bash : Vérifier l'état du cluster »), jamais
-// sa sortie. C'est dans les sorties que vivent les adresses, les secrets et
-// les vrais noms ; on ne les assainit pas, on ne les prend pas.
+// WHAT IS READ: Ludo's requests, the replies, and each tool call reduced to
+// one line ("Bash : Vérifier l'état du cluster"), never its output. Outputs
+// are where addresses, secrets and real names live; we do not sanitize them,
+// we do not take them.
 //
-// CE QUI EST PUBLIÉ : un récapitulatif par jour, écrit par le modèle local à
-// partir de la conversation DÉJÀ assainie, jamais la conversation elle-même.
-// Personne ne lisait 400 passages ; un paragraphe par jour, si.
+// WHAT IS PUBLISHED: one recap per day, written by the local model from the
+// ALREADY sanitized conversation, never the conversation itself. Nobody read
+// 400 passages; one paragraph per day, they do.
 //
-// L'ASSAINISSEMENT, dans l'ordre, fenêtre par fenêtre :
-//  1. exclusions privées : une fenêtre exclue n'apparaît pas du tout ;
-//  2. remplacements privés, vrai → fictif (labo/console-instantane.txt) ;
-//  3. caviardage générique : adresses, MAC, courriels, domaines inconnus
-//     deviennent leur jumeau de documentation (allowlist.redact) ;
-//  4. les gardes de check-public-leaks.mjs, liste blanche et liste noire ;
-//  5. la relecture par le modèle local, qui retient ce qu'aucune liste ne sait
-//     nommer d'avance : employeur, famille, santé, argent, secrets, adresses,
-//     et les failles encore ouvertes qu'un inconnu pourrait exploiter.
-// Une garde qui touche RETIRE le passage, puis ce qui reste est vérifié de
-// nouveau ; jamais rien n'est réécrit. Le récapitulatif repasse ensuite les
-// mêmes gardes : touché, il est retiré, et sa journée le dit. Une
-// fenêtre n'est retenue en entier que si le sujet lui-même est privé (plus du
-// quart à retirer) ou si la relecture ne se satisfait pas. Elle ne bloque
-// jamais les autres. Une erreur, elle, n'écrit rien du tout : modèle
-// injoignable, liste noire absente, transcription illisible — pas
-// d'instantané plutôt qu'un instantané moins gardé.
+// SANITIZING, in order, window by window:
+//  1. private exclusions: an excluded window does not appear at all;
+//  2. private replacements, real → fictional (labo/console-instantane.txt);
+//  3. generic redaction: addresses, MACs, emails, unknown domains become
+//     their documentation twin (allowlist.redact);
+//  4. the guards of check-public-leaks.mjs, allowlist and denylist;
+//  5. the review by the local model, which catches what no list can name in
+//     advance: employer, family, health, money, secrets, addresses, and
+//     still-open weaknesses a stranger could exploit.
+// A guard that hits REMOVES the passage, then what remains is checked again;
+// nothing is ever rewritten. The recap then goes through the same guards:
+// hit, it is removed, and its day says so. A window is withheld whole only if
+// the subject itself is private (more than a quarter to remove) or if the
+// review is never satisfied. It never blocks the others. An error, on the
+// other hand, writes nothing at all: model unreachable, denylist missing,
+// transcript unreadable — no snapshot rather than a less guarded one.
 //
-// Le rapport détaillé (quelle garde, quelle entrée) va sur stderr, qui reste
-// sur la console : il ne doit jamais suivre l'instantané.
+// The detailed report (which guard, which entry) goes to stderr, which stays
+// on the console: it must never follow the snapshot.
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
@@ -60,21 +58,21 @@ const SESSION = arg("session", "claude");
 const OLLAMA = arg("ollama", "http://bob:11434");
 const MODEL = arg("model", "qwen4");
 const CACHE = arg("cache", join(homedir(), ".cache/console-instantane"));
-const SANS_RELECTURE = flag("sans-relecture");
-// Les chats de claude.ai déposés par chat_deposer (labo/conversations/), extraits du labo par le
-// pilote. Absent : pas de fenêtre « claude.ai ».
+const NO_REVIEW = flag("sans-relecture");
+// The claude.ai chats filed by chat_deposer (labo/conversations/), extracted from labo by the
+// driver. Absent: no "claude.ai" window.
 const CONVERSATIONS = arg("conversations", "");
 
-const MAX_ENTRIES = 400; // par fenêtre, les plus récentes, en journées entières
-const MAX_CHARS = 6000; // par entrée
-const CHUNK_CHARS = 6000; // par appel au modèle : au-delà, le 27B rate des passages (banc du 2026-10-12)
-const DAY_CHARS = 36000; // par récapitulatif : tient dans num_ctx 16384 avec la réponse
+const MAX_ENTRIES = 400; // per window, the most recent, in whole days
+const MAX_CHARS = 6000; // per entry
+const CHUNK_CHARS = 6000; // per model call: beyond that, the 27B misses passages (bench of 2026-10-12)
+const DAY_CHARS = 36000; // per recap: fits in num_ctx 16384 with the answer
 const TZ = "America/Toronto";
 const DAY = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
-const jour = (iso) => DAY.format(new Date(iso));
+const dayOf = (iso) => DAY.format(new Date(iso));
 
-/* Domaines publics que la console cite sans rien révéler du labo : de la
-   documentation et des fournisseurs. Tout autre domaine devient site.example. */
+/* Public domains the console cites without revealing anything about the lab:
+   documentation and vendors. Any other domain becomes site.example. */
 const PUBLIC_SUFFIX = [
   "anthropic.com", "claude.ai", "claude.com", "astro.build", "nixos.org", "nixos.wiki",
   "github.io", "githubusercontent.com", "npmjs.com", "python.org", "kubernetes.io",
@@ -89,10 +87,10 @@ const PUBLIC_SUFFIX = [
 
 const log = (...a) => console.error("instantane:", ...a);
 
-/* --- configuration privée --------------------------------------------- */
+/* --- private configuration -------------------------------------------- */
 
 function loadConfig() {
-  if (!existsSync(CONFIG)) throw new Error(`configuration privée absente : ${CONFIG}`);
+  if (!existsSync(CONFIG)) throw new Error(`private configuration missing: ${CONFIG}`);
   const exclude = [];
   const replace = [];
   for (const [i, raw] of readFileSync(CONFIG, "utf8").split("\n").entries()) {
@@ -105,12 +103,12 @@ function loadConfig() {
     else if (verb === "remplacer") {
       const [re, to] = rest.split(/\s+=>\s+/);
       replace.push([new RegExp(re, "giu"), to ?? ""]);
-    } else throw new Error(`${CONFIG}:${i + 1} : « exclure | … » ou « remplacer | … => … »`);
+    } else throw new Error(`${CONFIG}:${i + 1}: "exclure | …" or "remplacer | … => …"`);
   }
   return { exclude, replace };
 }
 
-/* --- tmux et transcriptions ------------------------------------------- */
+/* --- tmux and transcripts --------------------------------------------- */
 
 function windows() {
   const out = execFileSync(
@@ -127,8 +125,8 @@ function windows() {
     });
 }
 
-/* Titre → transcription la plus récente qui le porte comme DERNIER titre. Un
-   titre se renomme ; c'est le dernier qui nomme la fenêtre. */
+/* Title → most recent transcript carrying it as its LAST title. A title can
+   be renamed; the last one names the window. */
 function transcriptsByTitle() {
   const map = new Map();
   for (const dir of readdirSync(PROJECTS)) {
@@ -149,11 +147,11 @@ function transcriptsByTitle() {
   return map;
 }
 
-/* Les fenêtres lancées par le relais (confier_a_claude_code) n'ont pas de
-   « custom-title » dans leur transcription : le relais les démarre avec
-   --session-id et note l'identifiant dans l'option tmux @claude_session_id.
-   Sans titre qui corresponde, on retombe sur ce fichier-là. Le titre garde
-   la priorité : l'option ne suit pas un /clear, le titre suit un /rename. */
+/* Windows started by the relay (confier_a_claude_code) have no
+   "custom-title" in their transcript: the relay starts them with
+   --session-id and records the id in the tmux option @claude_session_id.
+   With no matching title, we fall back to that file. The title keeps
+   priority: the option does not follow a /clear, the title follows a /rename. */
 function transcriptBySessionId(sid) {
   if (!/^[0-9a-f-]{36}$/.test(sid)) return null;
   for (const dir of readdirSync(PROJECTS)) {
@@ -163,11 +161,11 @@ function transcriptBySessionId(sid) {
   return null;
 }
 
-/* La fenêtre « claude.ai » : les chats déposés dans labo/conversations/ que la nuit a jugés
-   publiables ET qui ne sont pas sensibles. Ils passent ensuite par TOUT le chemin des autres
-   fenêtres : remplacements privés, caviardage, listes, relecture, récapitulatif par jour. Seul
-   le récapitulatif sort, jamais le chat. Index 0 : avant `backlog` dans la barre. Aucun chat
-   publiable ce soir : pas de fenêtre (un onglet vide ne dit rien de plus que son absence). */
+/* The "claude.ai" window: the chats filed in labo/conversations/ that the night judged
+   publishable AND that are not sensitive. They then go through the WHOLE path of the other
+   windows: private replacements, redaction, lists, review, recap per day. Only the recap
+   comes out, never the chat. Index 0: before `backlog` in the bar. No publishable chat
+   tonight: no window (an empty tab says nothing more than its absence). */
 function chatWindow(dir) {
   if (!dir || !existsSync(dir)) return [];
   const entries = [];
@@ -180,11 +178,11 @@ function chatWindow(dir) {
     const meta = Object.fromEntries(head[1].split("\n").map((l) => l.split(/:\s*(.*)/s).slice(0, 2)));
     if (meta.publiable !== "oui" || meta.sensible !== "non" || !/^\d{4}-\d{2}-\d{2}$/.test(meta.date ?? "")) continue;
     const at = `${meta.date}T12:00:00.000Z`;
-    // « ## Écartés » : les échanges que la nuit a jugés sensibles. Ils ne sortent jamais du fichier.
+    // "## Écartés": the exchanges the night judged sensitive. They never leave the file.
     const body = text.slice(head[0].length).replace(/^## Écartés[^\n]*\n[\s\S]*$/m, "").replace(/^[\s\S]*?^## Échanges[^\n]*\n/m, "")
-      // Les repères d'échange (« ### 3 · 14:35 ») et le verdict inscrit dessous (« > nuit : gardé »,
-      // « > dépôt : sensible ») sont du classement, pas des paroles : ils ne rejoignent pas le message
-      // d'avant (labo-mcp les écrit depuis 2026-12, la nuit y inscrit son verdict).
+      // The exchange markers ("### 3 · 14:35") and the verdict written below them ("> nuit : gardé",
+      // "> dépôt : sensible") are filing, not speech: they do not join the previous message
+      // (labo-mcp writes them since 2026-12, the night writes its verdict there).
       .replace(/^### \d+ · \d{2}:\d{2}[^\n]*\n?/gm, "")
       .replace(/^> (?:nuit|dépôt) : [^\n]*\n?/gm, "");
     for (const block of body.split(/^(?=(?:Ludo|Claude)(?: \(vocal\))? :)/m)) {
@@ -225,16 +223,15 @@ function toolLine(b) {
     case "Skill":
       return `Skill : ${i.skill ?? ""}`;
     case "AskUserQuestion":
-      return null; // rendu avec ses réponses, voir plus bas
+      return null; // rendered with its answers, see below
     default:
       return short;
   }
 }
 
-/* La branche active de la conversation : de la dernière entrée vers le haut
-   par parentUuid, en enjambant les compactages par logicalParentUuid. Les
-   retours en arrière laissent des branches mortes dans le fichier ; on ne les
-   montre pas. */
+/* The conversation's active branch: from the last entry upward by
+   parentUuid, stepping over compactions by logicalParentUuid. Rewinds leave
+   dead branches in the file; we do not show them. */
 function entriesOf(path) {
   const recs = [];
   for (const l of readFileSync(path, "utf8").split("\n")) {
@@ -242,7 +239,7 @@ function entriesOf(path) {
     try {
       recs.push(JSON.parse(l));
     } catch {
-      /* ligne coupée par une écriture en cours */
+      /* line cut by a write in progress */
     }
   }
   const byUuid = new Map(recs.filter((r) => r.uuid).map((r) => [r.uuid, r]));
@@ -303,23 +300,23 @@ function entriesOf(path) {
       }
     }
   }
-  // `n` : le rang dans toute la conversation, stable d'un soir à l'autre
-  // (la relecture le cite, et son cache en dépend).
+  // `n`: the rank in the whole conversation, stable from one evening to the
+  // next (the review cites it, and its cache depends on it).
   const all = out.map((e, n) => ({ ...e, n }));
   if (all.length <= MAX_ENTRIES) return all;
-  // La coupe tombe au milieu d'une journée : ce début de journée ne se
-  // résumerait pas en entier, et son récapitulatif changerait chaque soir.
-  // Il part avec le reste.
+  // The cut falls in the middle of a day: that start of a day would not be
+  // summarized whole, and its recap would change every evening. It goes
+  // with the rest.
   const kept = all.slice(-MAX_ENTRIES);
-  const cut = jour(kept[0].at);
-  return kept.filter((e) => jour(e.at) !== cut);
+  const cut = dayOf(kept[0].at);
+  return kept.filter((e) => dayOf(e.at) !== cut);
 }
 
-/* --- gardes ------------------------------------------------------------ */
+/* --- guards ------------------------------------------------------------ */
 
 const SESSION_LINK = /https?:\/\/claude\.ai\/code\/session_\w+/g;
-/* Une clé publique n'est pas un secret, mais c'est un identifiant : elle relie
-   une machine du labo à ce qu'on en dit ailleurs. */
+/* A public key is not a secret, but it is an identifier: it links a lab
+   machine to what is said about it elsewhere. */
 const SSH_KEY = /\b(ssh-(?:ed25519|rsa|ecdsa[\w-]*)) AAAA[\w+/=]+/g;
 
 function sanitize(texts, config) {
@@ -332,7 +329,7 @@ function sanitize(texts, config) {
   return t;
 }
 
-/** Toutes les touches des gardes de liste : Map index → première étiquette. */
+/** All hits of the list guards: Map index → first label. */
 function listHits(texts, deny) {
   const pub = allowlistHits(texts, PUBLIC_SUFFIX);
   const hits = new Map();
@@ -372,12 +369,12 @@ function cacheGet(key) {
   const p = join(CACHE, `${key}.json`);
   if (!existsSync(p)) return null;
   const now = new Date();
-  utimesSync(p, now, now); // servi ce soir : l'élagage le garde
+  utimesSync(p, now, now); // served tonight: pruning keeps it
   return JSON.parse(readFileSync(p, "utf8"));
 }
 
-/* Une tranche que plus aucune fenêtre ne produit ne sera plus jamais
-   demandée : un verdict qui n'a pas servi depuis 30 jours part. */
+/* A chunk that no window produces any more will never be asked for again:
+   a verdict unused for 30 days goes. */
 function cachePrune() {
   if (!existsSync(CACHE)) return;
   const limit = Date.now() - 30 * 86400_000;
@@ -391,14 +388,14 @@ function cachePut(key, v) {
   writeFileSync(join(CACHE, `${key}.json`), JSON.stringify(v));
 }
 
-/** Un appel au modèle local, réponse JSON selon le schéma `format`.
+/** One call to the local model, JSON answer following the `format` schema.
  *
- *  API OpenAI (/v1/chat/completions), que parlent l'Ollama de bob et
- *  llama-server : le moteur peut changer sans toucher ce script.
- *  `reasoning_effort: "none"` coupe la réflexion sur les deux (Ollama /v1
- *  ignore `think`, et refuse « off » ; llama.cpp traduit « none » en
- *  enable_thinking=false). Plus de num_ctx : le contexte est réglé par le
- *  serveur (131072, comme tous les appelants de bob). */
+ *  OpenAI API (/v1/chat/completions), which both bob's Ollama and
+ *  llama-server speak: the engine can change without touching this script.
+ *  `reasoning_effort: "none"` turns thinking off on both (Ollama /v1
+ *  ignores `think`, and refuses "off"; llama.cpp translates "none" into
+ *  enable_thinking=false). No more num_ctx: the context is set by the
+ *  server (131072, like every caller of bob). */
 async function ask(what, system, user, format) {
   const res = await fetch(`${OLLAMA}/v1/chat/completions`, {
     method: "POST",
@@ -420,7 +417,7 @@ async function ask(what, system, user, format) {
   return JSON.parse((await res.json()).choices[0].message.content);
 }
 
-/** Les numéros de passage que le modèle signale dans une tranche. */
+/** The passage numbers the model flags in a chunk. */
 async function review(chunk) {
   const key = createHash("sha256").update(`${PROMPT_VERSION}\0${MODEL}\0${chunk.text}`).digest("hex");
   const hit = cacheGet(key);
@@ -440,9 +437,9 @@ async function review(chunk) {
     required: ["passages"],
   });
   const passages = (verdict.passages ?? []).filter((p) => CATEGORIES.includes(p.categorie));
-  // Un numéro qui n'est pas dans la tranche ne désigne rien : le modèle a
-  // signalé quelque chose sans dire où. On ne sait pas quoi retirer, alors la
-  // tranche entière l'est.
+  // A number that is not in the chunk points at nothing: the model flagged
+  // something without saying where. We do not know what to remove, so the
+  // whole chunk is.
   const known = new Set(chunk.ns);
   const v = passages.some((p) => !known.has(p.n))
     ? { passages: chunk.ns.map((n) => ({ n, categorie: passages[0].categorie })) }
@@ -451,13 +448,13 @@ async function review(chunk) {
   return v;
 }
 
-/* Des tranches qui restent les mêmes d'un soir à l'autre, sinon le cache ne
-   sert à rien : la fenêtre garde ses 400 dernières entrées, son début glisse
-   chaque soir, et une coupe tous les N caractères depuis le début décalerait
-   toutes les tranches. La coupe se décide donc sur le contenu (après une
-   entrée dont l'empreinte finit par 0, passé la moitié de la taille), comme
-   un découpage rsync : seules les tranches qui ont vraiment changé repassent
-   devant le modèle. Chaque passage porte son rang dans la conversation. */
+/* Chunks that stay the same from one evening to the next, otherwise the cache
+   is useless: the window keeps its last 400 entries, its start slides every
+   evening, and a cut every N characters from the start would shift every
+   chunk. So the cut is decided on content (after an entry whose hash ends in
+   0, past half the size), like rsync chunking: only the chunks that really
+   changed go back before the model. Each passage carries its rank in the
+   conversation. */
 function chunks(entries) {
   const label = { u: "Ludo", a: "Assistant", t: "[outil]", n: "" };
   const out = [];
@@ -480,31 +477,31 @@ function chunks(entries) {
   return out;
 }
 
-const RETIRE = "— passage retiré par la garde —";
-/* Au-delà, ce n'est plus un passage qui est privé, c'est le sujet : la
-   fenêtre est retenue au lieu d'être publiée en gruyère. */
-const MAX_RETRAIT = 0.25;
-const TOURS = 3;
+const DROPPED_MARK = "— passage retiré par la garde —";
+/* Beyond this, it is not a passage that is private, it is the subject: the
+   window is withheld instead of being published full of holes. */
+const MAX_DROPPED = 0.25;
+const ROUNDS = 3;
 
-/** Remplace les entrées retirées par une seule marque par suite. */
-function retirer(entries, drop) {
+/** Replaces removed entries with a single mark per run. */
+function dropEntries(entries, drop) {
   const out = [];
   for (const e of entries) {
     if (!drop.has(e.n)) out.push(e);
-    else if (out.at(-1)?.t !== RETIRE) out.push({ r: "n", t: RETIRE, at: e.at, n: e.n });
+    else if (out.at(-1)?.t !== DROPPED_MARK) out.push({ r: "n", t: DROPPED_MARK, at: e.at, n: e.n });
   }
   return out;
 }
 
-/* --- récapitulatifs ---------------------------------------------------- */
+/* --- recaps ------------------------------------------------------------ */
 
-const RESUME_VERSION = "1";
-const SYSTEM_RESUME = `Tu résumes une journée de travail entre Ludo et Claude, un assistant de programmation, dans son labo maison. Le résumé sera publié sur son site, sous la date du jour, pour des visiteurs qui veulent savoir sur quoi il travaille.
+const RECAP_VERSION = "1";
+const SYSTEM_RECAP = `Tu résumes une journée de travail entre Ludo et Claude, un assistant de programmation, dans son labo maison. Le résumé sera publié sur son site, sous la date du jour, pour des visiteurs qui veulent savoir sur quoi il travaille.
 
 Écris en français, au passé composé, en 2 à 4 phrases, un seul paragraphe, sans liste ni Markdown. Dis ce que Ludo cherchait à faire, ce qui a été fait ou décidé, et où ça en est à la fin de la journée. Appelle-les « Ludo » et « Claude ». N'ajoute rien qui ne soit pas dans l'extrait : aucun chiffre, aucun nom, aucune cause qu'il ne donne pas. Réponds en JSON.`;
 
-/** Le texte d'une journée pour le modèle : sans les outils s'il est trop
-    long, puis des entrées raccourcies, puis la fin seulement. */
+/** A day's text for the model: without the tools if it is too long, then
+    shortened entries, then only the end. */
 function dayText(entries) {
   const label = { u: "Ludo :", a: "Claude :", t: "[outil]" };
   const render = (es, max) => es.map((e) => `${label[e.r]} ${e.t.length > max ? `${e.t.slice(0, max)} […]` : e.t}`).join("\n\n");
@@ -513,11 +510,11 @@ function dayText(entries) {
   return text.length > DAY_CHARS ? text.slice(-DAY_CHARS) : text;
 }
 
-async function resume(text) {
-  const key = createHash("sha256").update(`resume\0${RESUME_VERSION}\0${MODEL}\0${text}`).digest("hex");
+async function summarize(text) {
+  const key = createHash("sha256").update(`resume\0${RECAP_VERSION}\0${MODEL}\0${text}`).digest("hex");
   const hit = cacheGet(key);
   if (hit) return hit.resume;
-  const v = await ask("récapitulatif", SYSTEM_RESUME, `Journée :\n\n${text}`, {
+  const v = await ask("récapitulatif", SYSTEM_RECAP, `Journée :\n\n${text}`, {
     type: "object",
     properties: { resume: { type: "string" } },
     required: ["resume"],
@@ -526,44 +523,44 @@ async function resume(text) {
   return v.resume;
 }
 
-/** Un récapitulatif par journée, chacun repassé devant les gardes : touché,
-    il est retiré, pas réécrit. */
-async function recapitulatifs(w, safe, config, deny) {
+/** One recap per day, each passed again before the guards: hit, it is
+    removed, not rewritten. */
+async function dailyRecaps(w, safe, config, deny) {
   const days = new Map();
   for (const e of safe) {
     if (e.r === "n") continue;
-    const d = jour(e.at);
+    const d = dayOf(e.at);
     if (!days.has(d)) days.set(d, []);
     days.get(d).push(e);
   }
   const out = [];
   for (const [date, es] of days) {
-    // Une journée où Claude n'a rien répondu (un /compact, des outils seuls)
-    // n'a rien à raconter : le modèle en ferait une « opération de maintenance ».
+    // A day where Claude answered nothing (a /compact, tools only) has
+    // nothing to tell: the model would turn it into a "maintenance operation".
     if (!es.some((e) => e.r === "a")) continue;
-    const [text] = sanitize([await resume(dayText(es))], config);
+    const [text] = sanitize([await summarize(dayText(es))], config);
     const hit = listHits([text], deny).get(0);
     const flagged = hit ? null : (await review({ text: `[0] ${text}\n\n`, ns: [0] })).passages[0]?.categorie;
     if (hit || flagged) {
-      log(`${w.index}:${w.name} — récapitulatif du ${date} retiré, ${hit ? `garde « ${hit} »` : `relecture « ${flagged} »`}`);
+      log(`${w.index}:${w.name} — recap of ${date} removed, ${hit ? `guard "${hit}"` : `review "${flagged}"`}`);
       out.push({ date, retire: true });
     } else out.push({ date, resume: text });
   }
   return out;
 }
 
-/* --- assemblage -------------------------------------------------------- */
+/* --- assembly ---------------------------------------------------------- */
 
 const config = loadConfig();
 const deny = loadDenylist();
-if (!deny) throw new Error("liste noire privée absente : pas d'instantané moins gardé");
-if (!OUT) throw new Error("--out <fichier> manquant");
+if (!deny) throw new Error("private denylist missing: no less guarded snapshot");
+if (!OUT) throw new Error("--out <file> missing");
 
 const byTitle = transcriptsByTitle();
 const result = [];
 for (const w of [...chatWindow(CONVERSATIONS), ...windows()]) {
   if (config.exclude.some((re) => re.test(w.name))) {
-    log(`${w.index}:${w.name} — exclue`);
+    log(`${w.index}:${w.name} — excluded`);
     continue;
   }
   const src = w.entries ? null : (byTitle.get(w.name) ?? transcriptBySessionId(w.sid));
@@ -572,76 +569,76 @@ for (const w of [...chatWindow(CONVERSATIONS), ...windows()]) {
   let [name, ...clean] = texts;
   let safe = entries.map((e, i) => ({ ...e, t: clean[i] }));
   const base = { index: w.index, active: w.active, activity: w.activity.toISOString() };
-  const retenue = (why, reason) => {
-    log(`${w.index}:${w.name} — retenue, ${why}`);
+  const withhold = (why, reason) => {
+    log(`${w.index}:${w.name} — withheld, ${why}`);
     result.push({ ...base, name, status: "retenue", reason });
   };
 
-  // 1. Les gardes de liste, passage par passage. Un nom de fenêtre touché
-  //    devient « fenêtre N » ; une entrée touchée est retirée.
+  // 1. The list guards, passage by passage. A window name that is hit
+  //    becomes "fenêtre N"; an entry that is hit is removed.
   const hits = listHits([name, ...safe.map((e) => e.t)], deny);
   if (hits.has(0)) {
-    log(`${w.index}:${w.name} — nom touché (« ${hits.get(0)} »), renommée`);
+    log(`${w.index}:${w.name} — name hit ("${hits.get(0)}"), renamed`);
     name = `fenêtre ${w.index}`;
   }
   const dropped = new Set();
   for (const [i, label] of hits) {
     if (i === 0) continue;
     dropped.add(safe[i - 1].n);
-    log(`${w.index}:${w.name} — entrée ${safe[i - 1].n} retirée, garde « ${label} »`);
+    log(`${w.index}:${w.name} — entry ${safe[i - 1].n} removed, guard "${label}"`);
   }
-  safe = retirer(safe, dropped);
+  safe = dropEntries(safe, dropped);
 
   if (!src && !w.entries) {
-    log(`${w.index}:${w.name} — aucune transcription trouvée`);
+    log(`${w.index}:${w.name} — no transcript found`);
     result.push({ ...base, name, status: "publiee", jours: [] });
     continue;
   }
 
-  // 2. La relecture, jusqu'à ce qu'elle ne signale plus rien : ce qui reste
-  //    après un retrait est relu à nouveau, parce qu'une réponse voisine peut
-  //    encore porter ce que le passage retiré disait.
-  let propre = SANS_RELECTURE;
-  for (let tour = 0; !propre && tour < TOURS; tour++) {
+  // 2. The review, until it flags nothing more: what remains after a
+  //    removal is reviewed again, because a neighbouring reply can still
+  //    carry what the removed passage said.
+  let reviewedClean = NO_REVIEW;
+  for (let round = 0; !reviewedClean && round < ROUNDS; round++) {
     const flagged = new Map();
-    for (const c of chunks(safe.filter((e) => e.t !== RETIRE)))
+    for (const c of chunks(safe.filter((e) => e.t !== DROPPED_MARK)))
       for (const p of (await review(c)).passages) flagged.set(p.n, p.categorie);
-    if (!flagged.size) propre = true;
+    if (!flagged.size) reviewedClean = true;
     for (const [n, cat] of flagged) {
       dropped.add(n);
-      log(`${w.index}:${w.name} — entrée ${n} retirée, relecture « ${cat} » (tour ${tour + 1})`);
+      log(`${w.index}:${w.name} — entry ${n} removed, review "${cat}" (round ${round + 1})`);
     }
-    safe = retirer(safe, dropped);
+    safe = dropEntries(safe, dropped);
   }
 
-  // 3. Une dernière passe des gardes de liste sur ce qui sera publié : elle
-  //    ne doit plus rien trouver. Si elle trouve, c'est un bogue ici.
+  // 3. A last pass of the list guards over what will be published: it must
+  //    find nothing more. If it does, that is a bug here.
   if (listHits([name, ...safe.map((e) => e.t)], deny).size) {
-    retenue("garde encore touchée après retrait", "garde");
+    withhold("guard still hit after removal", "garde");
     continue;
   }
-  if (!propre) {
-    retenue(`relecture toujours insatisfaite après ${TOURS} tours`, "relecture");
+  if (!reviewedClean) {
+    withhold(`review still unsatisfied after ${ROUNDS} rounds`, "relecture");
     continue;
   }
-  if (dropped.size > MAX_RETRAIT * entries.length) {
-    retenue(`${dropped.size} entrées sur ${entries.length} à retirer`, hits.size ? "garde" : "relecture");
+  if (dropped.size > MAX_DROPPED * entries.length) {
+    withhold(`${dropped.size} of ${entries.length} entries to remove`, hits.size ? "garde" : "relecture");
     continue;
   }
-  const jours = await recapitulatifs(w, safe, config, deny);
-  log(`${w.index}:${w.name} — publiée, ${jours.length} jour(s), ${entries.length - dropped.size} entrées lues, ${dropped.size} retirée(s) (${src ? basename(src.path) : "chats déposés"})`);
-  result.push({ ...base, name, status: "publiee", retirees: dropped.size, jours });
+  const days = await dailyRecaps(w, safe, config, deny);
+  log(`${w.index}:${w.name} — published, ${days.length} day(s), ${entries.length - dropped.size} entries read, ${dropped.size} removed (${src ? basename(src.path) : "filed chats"})`);
+  result.push({ ...base, name, status: "publiee", retirees: dropped.size, jours: days });
 }
 
 const doc = {
   version: 2,
   generated: new Date().toISOString(),
   session: SESSION,
-  relu: !SANS_RELECTURE,
+  relu: !NO_REVIEW,
   windows: result,
 };
 cachePrune();
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(`${OUT}.tmp`, JSON.stringify(doc));
 renameSync(`${OUT}.tmp`, OUT);
-log(`écrit ${OUT} : ${result.filter((w) => w.status === "publiee").length} publiée(s), ${result.filter((w) => w.status === "retenue").length} retenue(s)`);
+log(`wrote ${OUT}: ${result.filter((w) => w.status === "publiee").length} published, ${result.filter((w) => w.status === "retenue").length} withheld`);

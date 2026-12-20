@@ -48,9 +48,8 @@ from claude_tui import BOLD, DIM, GREEN, R, RED, YELLOW, calling, cont, line, sa
 
 
 def prompt(*parts, speed=1.0):
-    """T.prompt, mais les longues demandes dictées se tapent plus vite
-    (speed < 1), comme dans l'ancien script : seul le délai entre les
-    caractères change."""
+    """T.prompt, but long dictated requests are typed faster (speed < 1),
+    as in the old script: only the delay between characters changes."""
     uniform = random.uniform
     random.uniform = lambda a, b: uniform(a, b) * speed
     try:

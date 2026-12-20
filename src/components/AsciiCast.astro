@@ -109,9 +109,9 @@ const type = entry?.data.type;
       idleTimeLimit: 2,
       fit: "width",
       theme: "labo",
-      // Le lecteur impose sinon sa propre liste (Cascadia Code en tête), qui a
-      // les flèches powerline mais pas les icônes Nerd Font du prompt : l'icône
-      // de dossier sortait en rectangle vide. La police du site les a toutes.
+      // Otherwise the player imposes its own list (Cascadia Code first), which
+      // has the powerline arrows but not the prompt's Nerd Font icons: the
+      // folder icon came out as an empty rectangle. The site's font has them all.
       terminalFontFamily: '"Hack Nerd Font Mono", ui-monospace, "SFMono-Regular", monospace',
     });
 
@@ -151,13 +151,13 @@ const type = entry?.data.type;
   .asciinema-player-theme-labo {
     --term-color-background: #181818;
     --term-color-foreground: #d8d8d8;
-    /* Les seize couleurs de base, celles que p10k demande par numéro (0, 3,
-       4, 254…) : sans elles le lecteur les rendait en gris. Fond et texte
-       ci-dessus sont les valeurs par défaut d'Alacritty, donc la palette est
-       la sienne aussi (2026-09-20) — à resampler si le terminal change. */
+    /* The sixteen base colours, the ones p10k asks for by number (0, 3,
+       4, 254…): without them the player rendered them grey. Background and
+       text above are Alacritty's defaults, so the palette is its own too
+       (2026-09-20) — resample if the terminal changes. */
     --term-color-0: #181818;
     --term-color-1: #ac4242;
-    --term-color-2: #5fbf5f;   /* le vert du site (--accent-live) : le « :~$ » de l'invite */
+    --term-color-2: #5fbf5f;   /* the site's green (--accent-live): the prompt's ":~$" */
     --term-color-3: #f4bf75;
     --term-color-4: #6a9fb5;
     --term-color-5: #aa759f;
@@ -170,7 +170,7 @@ const type = entry?.data.type;
     --term-color-12: #82b8c8;
     --term-color-13: #c28cb8;
     --term-color-14: #93d3c3;
-    --term-color-15: #ffffff;   /* le blanc du site (--text) : le « ludo@labo » de l'invite */
+    --term-color-15: #ffffff;   /* the site's white (--text): the prompt's "ludo@labo" */
   }
 
   .cast .ap-player {

@@ -1,20 +1,21 @@
 ---
-/* Mention d'écriture assistée par IA, en tête de chaque article.
-   Le niveau vient du champ `ia` du frontmatter, obligatoire (content.config.ts).
-   Avec `certificat` (Humanums), l'original français ajoute le bouton de copie
-   et le lien de vérification; la traduction anglaise renvoie au certificat de
-   l'original. Le certificat parle de lui-même : la mention ne le paraphrase pas.
-   Une étiquette par niveau (ÉCRIT + IA, IA · RELU, IA · BOB), qui mène à la
-   politique, et une phrase courte (Ludo, 2026-10-06 : moins de texte à lire).
-   Pas de badge Humanums : la page ne charge rien de leur domaine.
-   Leur vérificateur compare l'empreinte SHA-256 du texte COMPLET, octet par
-   octet : le texte publié, corrigé pour la forme, ne peut pas passer. L'original
-   exact vit dans public/textes-certifies/<id>.txt (ce que leur éditeur garde
-   dans `contentText`, sauts de ligne finaux compris) et le bouton le copie.
-   `modele` (clé de src/data/modeles.json) nomme le modèle qui a rédigé : le
-   « cerveau du jour » de Bob, ou celui du premier jet. `inconnu` garde la
-   phrase d'avant, sans nom inventé. `relecture` : un modèle qui a vérifié
-   les faits sans réécrire. */
+/* AI-assisted writing notice, at the top of every article.
+   The level comes from the frontmatter's `ia` field, mandatory (content.config.ts).
+   With `certificat` (Humanums), the French original adds the copy button and
+   the verification link; the English translation links to the original's
+   certificate. The certificate speaks for itself: the notice does not
+   paraphrase it.
+   One label per level (ÉCRIT + IA, IA · RELU, IA · BOB), linking to the
+   policy, and a short sentence (Ludo, 2026-10-06: less text to read).
+   No Humanums badge: the page loads nothing from their domain.
+   Their verifier compares the SHA-256 fingerprint of the COMPLETE text, byte
+   for byte: the published text, corrected for form, cannot pass. The exact
+   original lives in public/textes-certifies/<id>.txt (what their editor keeps
+   in `contentText`, trailing newlines included) and the button copies it.
+   `modele` (a key of src/data/modeles.json) names the model that wrote it:
+   Bob's "brain of the day", or the one behind the first draft. `inconnu`
+   keeps the earlier sentence, with no invented name. `relecture`: a model
+   that checked the facts without rewriting. */
 import modeles from "../data/modeles.json";
 interface Props {
   ia: "aucune" | "reecrite" | "assistee" | "redigee";
@@ -26,23 +27,23 @@ interface Props {
 }
 
 const { ia, outils, certificat, lang = "fr", modele, relecture } = Astro.props;
-type Fiche = { nom: string; lieu: string; ou?: string };
-const fiche = (k?: string) =>
-  k && k !== "inconnu" ? ((modeles as Record<string, Fiche>)[k] ?? undefined) : undefined;
-const m = fiche(modele);
-const r = fiche(relecture);
-const lieu = (f: Fiche, l: "fr" | "en") =>
+type ModelInfo = { nom: string; lieu: string; ou?: string };
+const modelInfo = (k?: string) =>
+  k && k !== "inconnu" ? ((modeles as Record<string, ModelInfo>)[k] ?? undefined) : undefined;
+const m = modelInfo(modele);
+const r = modelInfo(relecture);
+const where = (f: ModelInfo, l: "fr" | "en") =>
   f.lieu === "local"
     ? l === "fr" ? `en local sur ${f.ou}` : `running locally on ${f.ou}`
     : l === "fr" ? "dans le nuage" : "in the cloud";
 const policy = "/politique-de-confidentialite/";
 const verify = certificat && `https://humanums.com/verify/${certificat}`;
 const original = !!verify && lang === "fr";
-const traduction = !!verify && lang === "en";
+const translation = !!verify && lang === "en";
 
 const text = {
   fr: {
-    etiquette: { reecrite: "ÉCRIT + IA", assistee: "IA · RELU", redigee: "IA · BOB" },
+    badge: { reecrite: "ÉCRIT + IA", assistee: "IA · RELU", redigee: "IA · BOB" },
     reecrite: m
       ? `Écrit par Ludo à partir d'un premier jet de ${m.nom}.`
       : "Écrit par Ludo à partir d'un premier jet de l'IA.",
@@ -50,19 +51,19 @@ const text = {
       ? `Rédigé par ${m.nom}${outils ? ` avec ${outils}` : ""}, relu et validé par Ludo.`
       : `Rédigé par ${outils}, relu et validé par Ludo.`,
     redigee: m
-      ? `Rédigé par Bob (cerveau : ${m.nom}, ${lieu(m, "fr")}), pas nécessairement relu.`
+      ? `Rédigé par Bob (cerveau : ${m.nom}, ${where(m, "fr")}), pas nécessairement relu.`
       : modele === "inconnu"
         ? "Rédigé par Bob (cerveau non noté à l'époque), pas nécessairement relu."
         : "Rédigé par Bob, pas nécessairement relu.",
-    relecture: r ? `Faits vérifiés par ${r.nom}.` : "",
+    review: r ? `Faits vérifiés par ${r.nom}.` : "",
     more: "Comment l'IA est utilisée ici",
-    certificat: "Certificat",
-    copier: "Copier l'original",
-    copie: "Copié!",
+    certificate: "Certificat",
+    copy: "Copier l'original",
+    copied: "Copié!",
     original: "Traduction d'un texte que Ludo a écrit à partir d'un premier jet de l'IA.",
   },
   en: {
-    etiquette: { reecrite: "WRITTEN + AI", assistee: "AI · REVIEWED", redigee: "AI · BOB" },
+    badge: { reecrite: "WRITTEN + AI", assistee: "AI · REVIEWED", redigee: "AI · BOB" },
     reecrite: m
       ? `Written by Ludo from a first draft by ${m.nom}.`
       : "Written by Ludo from an AI first draft.",
@@ -70,15 +71,15 @@ const text = {
       ? `Written by ${m.nom}${outils ? ` with ${outils}` : ""}, reviewed and approved by Ludo.`
       : `Written by ${outils}, reviewed and approved by Ludo.`,
     redigee: m
-      ? `Written by Bob (brain: ${m.nom}, ${lieu(m, "en")}), not necessarily reviewed.`
+      ? `Written by Bob (brain: ${m.nom}, ${where(m, "en")}), not necessarily reviewed.`
       : modele === "inconnu"
         ? "Written by Bob (brain not recorded at the time), not necessarily reviewed."
         : "Written by Bob, not necessarily reviewed.",
-    relecture: r ? `Facts checked by ${r.nom}.` : "",
+    review: r ? `Facts checked by ${r.nom}.` : "",
     more: "How AI is used here (French)",
-    certificat: "Certificate",
-    copier: "Copy the original",
-    copie: "Copied!",
+    certificate: "Certificate",
+    copy: "Copy the original",
+    copied: "Copied!",
     original: "Translation of a text Ludo wrote from an AI first draft.",
   },
 }[lang];
@@ -86,15 +87,15 @@ const text = {
 
 {ia !== "aucune" && (
   <p class="ai-notice" role="note">
-    <a class="tag" href={policy} title={text.more}>{text.etiquette[ia]}</a>
+    <a class="tag" href={policy} title={text.more}>{text.badge[ia]}</a>
     <span>
       {text[ia]}
-      {text.relecture && <>{" "}{text.relecture}</>}
-      {traduction && <>{" "}{text.original}{" "}<a href={verify} rel="noopener">{text.certificat}</a></>}
+      {text.review && <>{" "}{text.review}</>}
+      {translation && <>{" "}{text.original}{" "}<a href={verify} rel="noopener">{text.certificate}</a></>}
       {original && (
         <>
-          {" "}<button type="button" class="copier" data-src={`/textes-certifies/${certificat}.txt`} data-fait={text.copie}>{text.copier}</button>{" · "}
-          <a href={verify} rel="noopener">{text.certificat}</a>
+          {" "}<button type="button" class="copier" data-src={`/textes-certifies/${certificat}.txt`} data-fait={text.copied}>{text.copy}</button>{" · "}
+          <a href={verify} rel="noopener">{text.certificate}</a>
         </>
       )}
     </span>
@@ -102,15 +103,15 @@ const text = {
 )}
 
 <script>
-  // Copie l'original certifié tel quel : fetch du .txt, puis presse-papiers.
-  // Pas de sélection dans la page, qui changerait les octets.
+  // Copies the certified original as is: fetch the .txt, then the clipboard.
+  // No selection in the page, which would change the bytes.
   for (const b of document.querySelectorAll<HTMLButtonElement>(".ai-notice .copier")) {
     b.addEventListener("click", async () => {
       const t = await (await fetch(b.dataset.src!)).text();
       await navigator.clipboard.writeText(t);
-      const avant = b.textContent;
+      const before = b.textContent;
       b.textContent = b.dataset.fait!;
-      setTimeout(() => (b.textContent = avant), 2000);
+      setTimeout(() => (b.textContent = before), 2000);
     });
   }
 </script>

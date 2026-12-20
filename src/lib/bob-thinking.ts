@@ -21,25 +21,23 @@
  */
 
 /**
- * LES IMAGES SE REMPLACENT, ELLES NE DÉFILENT PAS.
+ * THE FRAMES REPLACE EACH OTHER, THEY DO NOT SCROLL.
  *
- * La version d'avant faisait glisser les lunettes depuis la droite
- * (`( •_•)>⌐■-■`) et laissait les images à des largeurs différentes — 5, 6
- * puis 11 caractères. Comme la boîte CSS est alignée à DROITE, le visage
- * repartait vers la gauche à chaque image : mesuré dans la police du site,
- * **58,7 px de glissement, cinq fois par seconde**. Et l'image de transition
- * montrait `•_•` à côté de `■-■`, donc deux paires d'yeux côte à côte.
+ * The previous version slid the glasses in from the right
+ * (`( •_•)>⌐■-■`) and left the frames at different widths — 5, 6, then 11
+ * characters. Since the CSS box is RIGHT-aligned, the face jumped back to the
+ * left on every frame: measured in the site's font, **58.7 px of sliding,
+ * five times a second**. And the transition frame showed `•_•` next to
+ * `■-■`, so two pairs of eyes side by side.
  *
- * Maintenant : un clignement, puis les lunettes d'un coup. Toutes les images
- * commencent au même caractère et la boîte est alignée à gauche, donc le bord
- * gauche ne bouge plus du tout. Seule la parenthèse fermante avance de 7 px
- * quand les lunettes arrivent, ce qui se lit comme des lunettes plus larges et
- * pas comme un soubresaut.
+ * Now: a blink, then the glasses all at once. Every frame starts at the same
+ * character and the box is left-aligned, so the left edge no longer moves at
+ * all. Only the closing parenthesis moves 7 px to the right when the glasses
+ * arrive, which reads as wider glasses and not as a jolt.
  *
- * Le clignement est en ASCII pur, donc exactement la même largeur que les yeux
- * (48,17 px pour les deux). Le carré ■ vient d'une police de repli 1,68 px plus
- * étroite : c'est la seule raison pour laquelle la parité n'est pas parfaite sur
- * l'image des lunettes.
+ * The blink is pure ASCII, so exactly the same width as the eyes (48.17 px
+ * for both). The ■ square comes from a fallback font 1.68 px narrower: that
+ * is the only reason the widths are not a perfect match on the glasses frame.
  */
 const FRAMES = [
   "(•_•)",

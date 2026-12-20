@@ -68,7 +68,7 @@ const t = copy[lang];
         </marker>
       </defs>
 
-      <!-- grappe k3s -->
+      <!-- k3s cluster -->
       <rect x="20" y="60" width="230" height="220" rx="8" fill="none" stroke="var(--panel-border)" stroke-width="1.5" />
       <text x="38" y="82" font-family="var(--font-display)" font-size="12" font-weight="600" fill="var(--text)">{t.cluster}</text>
 
@@ -84,12 +84,12 @@ const t = copy[lang];
       <text x="135" y="235" text-anchor="middle" font-family="var(--font-mono)" font-size="11.5" fill="var(--text)">{t.pvStatique}</text>
       <text x="135" y="251" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="var(--text-faint)">{t.pvStatiqueSub}</text>
 
-      <!-- convergence des trois références vers le chemin d'export -->
+      <!-- the three references converging on the export path -->
       <path d="M230,120 L280,120 L280,170" fill="none" stroke="var(--text-faint)" stroke-width="1.5" />
       <path d="M230,240 L280,240 L280,190" fill="none" stroke="var(--text-faint)" stroke-width="1.5" />
       <path d="M230,180 L328,180" fill="none" stroke="var(--text-faint)" stroke-width="1.5" marker-end="url(#nfs-arrow)" />
 
-      <!-- chemin d'export : le pivot invariant -->
+      <!-- export path: the invariant pivot -->
       <rect x="330" y="148" width="180" height="66" rx="6" fill="var(--panel)" stroke="var(--accent-live)" stroke-width="2" />
       <text x="420" y="169" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">{t.cheminExport}</text>
       <text x="420" y="191" text-anchor="middle" font-family="var(--font-mono)" font-size="16" font-weight="600" fill="var(--accent-live)">/k8s</text>
@@ -97,7 +97,7 @@ const t = copy[lang];
 
       <text x="420" y="240" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">{t.aucunObjet}</text>
 
-      <!-- avant : disque dur -->
+      <!-- before: hard drive -->
       <rect x="620" y="55" width="255" height="90" rx="6" fill="var(--panel)" stroke="var(--panel-border)" stroke-width="1.5" />
       <text x="747" y="82" text-anchor="middle" font-family="var(--font-display)" font-size="12" font-weight="600" fill="var(--text-faint)">{t.disqueDur}</text>
       <text x="747" y="104" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--text-faint)">{t.disqueDurSub}</text>
@@ -106,7 +106,7 @@ const t = copy[lang];
       <path d="M510,168 L560,168 L560,100 L618,100" fill="none" stroke="var(--text-faint)" stroke-width="1.5" marker-end="url(#nfs-arrow)" />
       <text x="566" y="72" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">{t.avant}</text>
 
-      <!-- après : SSD -->
+      <!-- after: SSD -->
       <rect x="620" y="215" width="255" height="90" rx="6" fill="none" stroke="var(--accent-live)" stroke-width="1.5" stroke-dasharray="5 4" />
       <text x="747" y="242" text-anchor="middle" font-family="var(--font-display)" font-size="12" font-weight="600" fill="var(--accent-live)">{t.ssd}</text>
       <text x="747" y="264" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--accent-live)">{t.ssdSub}</text>

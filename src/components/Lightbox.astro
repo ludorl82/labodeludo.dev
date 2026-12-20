@@ -31,8 +31,8 @@
     box-shadow: 0 20px 60px -20px rgb(0 0 0 / 0.6);
   }
 
-  /* Schéma sur téléphone : à la largeur de son dessin, qu'on parcourt du
-     doigt, au lieu d'être réduit à la largeur de l'écran. */
+  /* A diagram on a phone: at the width of its drawing, panned with a finger,
+     instead of being shrunk to the width of the screen. */
   .lightbox.is-svg {
     display: block;
     padding: 0;
@@ -113,10 +113,9 @@
     img.addEventListener("click", () => open(img.currentSrc || img.src, img.alt));
   });
 
-  /* Schémas d'article, sur un écran étroit seulement (même seuil que
-     global.css, « Schémas »). LiveArch reste à part : ses boîtes sont des
-     boutons, un toucher doit les allumer. Un lien dans un dessin marche
-     toujours. */
+  /* Article diagrams, on a narrow screen only (same threshold as
+     global.css, "Schémas"). LiveArch stays apart: its boxes are buttons, a
+     tap must light them. A link inside a drawing always works. */
   const narrow = window.matchMedia("(max-width: 44rem)");
   document.querySelectorAll<HTMLElement>(".prose figure:not(.live-arch) > .diagram-wrap").forEach((wrap) => {
     wrap.addEventListener("click", (e) => {

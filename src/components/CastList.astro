@@ -94,8 +94,8 @@ const typesLabel = lang === "en" ? "What each type is" : "Ce que chaque type veu
 }
 
 <script>
-  /* Sans JavaScript, la liste reste complète et les pastilles rechargent la
-     page sur ?type=… sans effet : rien n'est caché qu'on ne puisse revoir. */
+  /* Without JavaScript, the list stays complete and the chips reload the
+     page on ?type=… with no effect: nothing is hidden that cannot be seen again. */
   function applyFilter(nav: HTMLElement, type: string) {
     const known = [...nav.querySelectorAll<HTMLElement>("[data-filter]")].some(
       (a) => a.dataset.filter === type,

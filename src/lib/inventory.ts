@@ -108,7 +108,7 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       "app:radar-chart",
       // Visit counters for the tools site, read from Cloudflare's own
       // analytics once a night and kept in Loki: a measurement, not a site.
-      "app:visites-outils",
+      "app:visites-pitonnes",
     ],
   },
   alimentation: {

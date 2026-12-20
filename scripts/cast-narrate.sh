@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
-# Narration d'une prise, dans un panneau qui lui est réservé.
+# Narration of a take, in a pane reserved for it.
 #
-#   scripts/cast-narrate.sh open  <cible tmux>   → le panneau n'affiche plus que
-#       la narration : ni invite, ni commande. (Un tube nommé + `cat` en boucle,
-#       lancé puis effacé de l'écran.)
-#   scripts/cast-narrate.sh say   <texte>        → une ligne, en gris pâle (246,
-#       le « dim » de la palette maison), qui apparaît d'un coup : on lit une
-#       phrase, on ne la regarde pas s'écrire.
-#   scripts/cast-narrate.sh close               → ferme le tube.
+#   scripts/cast-narrate.sh open  <tmux target>  → the pane shows nothing but
+#       the narration: no prompt, no command. (A named pipe + `cat` in a loop,
+#       started then cleared from the screen.)
+#   scripts/cast-narrate.sh say   <text>         → one line, in pale grey (246,
+#       the "dim" of the house palette), that appears at once: a sentence is
+#       read, not watched being typed.
+#   scripts/cast-narrate.sh close               → closes the pipe.
 set -eu
 F=/tmp/cast-narration
 case "${1:?open|say|close}" in
   open)
     rm -f "$F"; mkfifo "$F"
-    # `clear` fait partie de la commande : il efface l'invite et la commande
-    # elles-mêmes. Surtout pas de C-l après, il tomberait dans l'entrée du
-    # `cat` et s'afficherait en « ^L ».
-    tmux -L console send-keys -t "${2:?cible}" "clear; while :; do cat $F; done" Enter
+    # `clear` is part of the command: it erases the prompt and the command
+    # themselves. Above all no C-l afterwards, it would land in `cat`'s input
+    # and show up as "^L".
+    tmux -L console send-keys -t "${2:?target}" "clear; while :; do cat $F; done" Enter
     sleep 1.5 ;;
   say)
-    printf '\033[38;5;246m  %s\033[0m\n' "${2:?texte}" > "$F" ;;
+    printf '\033[38;5;246m  %s\033[0m\n' "${2:?text}" > "$F" ;;
   close)
-    tmux -L console send-keys -t "${2:?cible}" C-c 2>/dev/null || true
+    tmux -L console send-keys -t "${2:?target}" C-c 2>/dev/null || true
     rm -f "$F" ;;
 esac

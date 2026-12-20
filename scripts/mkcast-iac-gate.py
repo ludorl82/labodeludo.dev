@@ -50,7 +50,7 @@ T.banner()
 
 
 def stop(text, detail=None, d=3.2):
-    """Ancienne aide : le message d'arrêt en jaune, puis l'agent rend la main."""
+    """Old helper: the stop message in yellow, then the agent hands back control."""
     line(f"  {YELLOW}{BOLD}{text}{R}", 0.9)
     if detail:
         line(f"  {YELLOW}{detail}{R}", 0.6)
@@ -106,9 +106,9 @@ says("A domain in a sentence leaks exactly as well as a domain in code.", 2.6)
 says("Adding it in two places, not one: the substitution, so it gets", 0.8)
 cont("replaced — and the gate, so the next run catches it without me.", 1.6)
 calling("Edit", 1)
-# La barre tmux redessine son heure chaque seconde. Entre ces deux lignes,
-# aucune seconde ne doit tomber : le flux brut collerait l'heure à la ligne
-# « + sub », dont l'acquittement (check-public-leaks) vaut pour elle seule.
+# The tmux bar redraws its clock every second. No second may tick between
+# these two lines: the raw stream would glue the time onto the « + sub »
+# line, whose acknowledgement (check-public-leaks) covers that line alone.
 line(f"  {GREEN}+ sub \"lrl.io\"  \"shrt.example\"{R}", 0.25)
 line(f"  {GREEN}+ check \"real domain\" '(…|lrl\\.io|…)'{R}", 1.85)
 line()

@@ -96,25 +96,25 @@ STOPWORDS = {"have", "link", "another", "there", "which", "what", "when", "does"
 
 
 PROMPT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts")
-# Un exemple du prompt, cité entre guillemets ou entre accents graves.
+# An example from the prompt, quoted in guillemets or in backticks.
 _QUOTED = re.compile(r"«\s*([^»\n]{6,120}?)\s*»|`([^`\n]{6,120})`")
 
 
 def prompt_examples(name):
-    """Les questions citées en exemple dans un prompt, pour qu'aucune ne soit
-    publiée.
+    """The questions quoted as examples in a prompt, so that none of them gets
+    published.
 
-    Un prompt qui enseigne par l'exemple peut se faire rendre ses exemples. Le
-    2026-09-13, le modèle local a choisi comme question suggérée la prémisse
-    fausse que ce prompt-ci lui donne en contre-exemple — « gpu-02 a deux RTX
-    3060, hein ? », première de la liste avec dix-sept occurrences. C'est ce
-    qui avait fait migrer la session vers un modèle hébergé.
+    A prompt that teaches by example can have its examples handed back. On
+    2026-09-13 the local model picked as a suggested question the false
+    premise this very prompt gives it as a counter-example — « gpu-02 a deux
+    RTX 3060, hein ? », first in the list with seventeen occurrences. That is
+    what had moved the session to a hosted model.
 
-    Mesuré le 2026-09-15 sur la vraie liste de candidates : le modèle local la
-    choisit UNE FOIS SUR DIX. Ce n'est donc pas une précaution théorique.
+    Measured on 2026-09-15 on the real list of candidates: the local model
+    picks it ONE TIME IN TEN. So this is not a theoretical precaution.
 
-    Lu dans le fichier plutôt que recopié ici : un exemple ajouté demain est
-    gardé le jour où il est écrit, pas le jour où quelqu'un y pense.
+    Read from the file rather than copied here: an example added tomorrow is
+    guarded the day it is written, not the day someone thinks of it.
     """
     try:
         text = open(os.path.join(PROMPT_DIR, name), encoding="utf-8").read()
@@ -193,8 +193,8 @@ def main():
     for q in openers:
         if not isinstance(q, str):
             fail(f"not a string: {q!r}")
-        # Un contre-exemple du prompt n'est pas une question à publier, même
-        # si un visiteur l'a vraiment posée — voir prompt_examples().
+        # A counter-example from the prompt is not a question to publish, even
+        # if a visitor really asked it — see prompt_examples().
         if q.strip() in examples:
             fail(f"{q!r} is a counter-example from openers.md — the prompt names it "
                  "to be rejected, not selected")

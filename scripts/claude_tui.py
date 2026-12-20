@@ -1,31 +1,31 @@
-"""Le gabarit des reconstitutions : la vraie console de Ludo, pas une imitation.
+"""The template for reconstructions: Ludo's real console, not an imitation.
 
-Relevé le 2026-10-12 sur la console elle-même (tmux capture-pane -e de
-fenêtres Claude Code vivantes, et un Claude Code lancé à blanc pour la
-bannière), parce que l'ancien gabarit venait de captures d'écran de juillet
-et ne ressemblait plus à rien que Ludo reconnaisse :
+Sampled on 2026-10-12 from the console itself (tmux capture-pane -e of live
+Claude Code windows, and a Claude Code started blank for the banner),
+because the old template came from July screenshots and no longer looked
+like anything Ludo would recognise:
 
-  - la bannière ▐▛███▜▌ en saumon (174), modèle et dossier en gris 246 ;
-  - les demandes de Ludo dans l'historique : « ❯ » gris sur fond 237, texte
-    blanc 231 sur le même fond ;
-  - les réponses : « ● » blanc 231, texte par défaut, suite indentée de 2 ;
-  - les appels d'outils repliés : « Ran 2 shell commands », gris 246, chiffre
-    en gras ; le détail éventuel sous « ⎿ » ;
-  - pendant le travail : « ✢ Verbe… (2m 4s · ↓ 9.0k tokens) », glyphe 174,
-    verbe 180, parenthèse 246 ; à la fin du tour, « ✻ Worked for 45s · done
-    9:24 PM » en gris ;
-  - la zone de saisie entre deux règles grises 244, le nom de la session à
-    droite de la première ; dessous, « ⏵⏵ auto mode on » en jaune 220 ;
-  - tout en bas, la vraie barre tmux de la console (session « claude »,
-    séparateurs powerline, fenêtres au centre, heure, date, hôte), avec le
-    nom d'hôte remplacé comme dans les prises réelles.
+  - the ▐▛███▜▌ banner in salmon (174), model and folder in grey 246;
+  - Ludo's requests in the history: "❯" grey on background 237, text white
+    231 on the same background;
+  - the answers: "●" white 231, default text, continuation indented by 2;
+  - folded tool calls: "Ran 2 shell commands", grey 246, number in bold;
+    any detail under "⎿";
+  - while working: "✢ Verb… (2m 4s · ↓ 9.0k tokens)", glyph 174, verb 180,
+    parenthesis 246; at the end of the turn, "✻ Worked for 45s · done
+    9:24 PM" in grey;
+  - the input box between two grey 244 rules, the session name on the right
+    of the first one; below, "⏵⏵ auto mode on" in yellow 220;
+  - at the very bottom, the console's real tmux bar (session "claude",
+    powerline separators, windows in the middle, time, date, host), with the
+    host name replaced as in the real takes.
 
-Le cast se joue sans cadre (frame: "none" dans la fiche) : la barre tmux est
-DANS l'enregistrement, comme pour les prises réelles.
+The cast plays without a frame (frame: "none" in its entry): the tmux bar is
+IN the recording, as for the real takes.
 
-Mêmes noms d'aides que les anciens scripts mkcast-*.py (line, says, cont,
-prompt, calling, spinner, waiting), pour qu'une conversion ne touche pas au
-contenu : seul l'habillage change.
+Same helper names as the old mkcast-*.py scripts (line, says, cont, prompt,
+calling, spinner, waiting), so that a conversion does not touch the content:
+only the dressing changes.
 
     import claude_tui as T
     T.setup(out="public/casts/x.cast", title="…", session="x",
@@ -43,7 +43,7 @@ import re
 import textwrap
 from datetime import datetime, timedelta
 
-# --- couleurs relevées sur la console ------------------------------------
+# --- colours sampled from the console -------------------------------------
 R = "\x1b[0m"
 BOLD = "\x1b[1m"
 FG = "\x1b[38;5;231m"
@@ -72,9 +72,9 @@ t = 0.0
 def setup(out, title, session, windows, current, start, cwd="~/git/labo",
           model="Opus 5 · Claude Max", version="v2.1.220", host="console-labo",
           seed=7, cols=96, rows=26):
-    """`windows` : les noms des fenêtres de la session tmux à ce moment-là ;
-    `current` : celle où se passe le cast. `start` : « 16-Sep-26 21:14:07 »,
-    l'heure affichée par la barre au début (elle avance avec le cast)."""
+    """`windows`: the names of the tmux session's windows at that moment;
+    `current`: the one the cast happens in. `start`: "16-Sep-26 21:14:07",
+    the time the bar shows at the start (it moves forward with the cast)."""
     global COLS, ROWS
     COLS, ROWS = cols, rows
     random.seed(seed)
@@ -82,7 +82,7 @@ def setup(out, title, session, windows, current, start, cwd="~/git/labo",
               current=current, clock=datetime.strptime(start, "%d-%b-%y %H:%M:%S"),
               cwd=cwd, model=model, version=version, host=host,
               filled=0, turn=None, input="", bar_at=-1.0, skew=0.0)
-    # bas de la zone d'historique : barre tmux, mode, règle, saisie, règle
+    # bottom of the history area: tmux bar, mode, rule, input, rule
     _s["bottom"] = ROWS - 5
     out_(f"\x1b[H\x1b[2J\x1b[1;{_s['bottom']}r")
     _footer()
@@ -105,7 +105,7 @@ def _visible(s):
 
 
 def _hist(s):
-    """Une ligne d'historique, au bas de la zone qui défile."""
+    """One history line, at the bottom of the scrolling area."""
     b = _s["bottom"]
     if _s["filled"] < b:
         _s["filled"] += 1
@@ -115,15 +115,15 @@ def _hist(s):
 
 
 def _now():
-    """L'heure de la console : le temps du cast, plus les durées de travail
-    annoncées par les tours (un tour de 61 min fait avancer l'horloge de 61 min,
-    sans que le cast les montre)."""
+    """The console's time: the cast's time, plus the working durations the
+    turns announce (a 61 min turn moves the clock forward by 61 min, without
+    the cast showing them)."""
     return _s["clock"] + timedelta(seconds=t + _s["skew"])
 
 
 def set_clock(when):
-    """Le cast saute à une autre session (un autre jour) : la barre tmux et les
-    « done » repartent de cette heure-là. « 24-Sep-26 13:05:40 »."""
+    """The cast jumps to another session (another day): the tmux bar and the
+    "done" lines restart from that time. "24-Sep-26 13:05:40"."""
     _s["clock"] = datetime.strptime(when, "%d-%b-%y %H:%M:%S") - timedelta(seconds=t + _s["skew"])
     _footer(working=_s.get("turn") is not None)
 
@@ -156,8 +156,8 @@ def _tmux_bar():
                 w += f"{c(240, 233)}  {i}:{name}  "
         return w
 
-    # Comme tmux quand la barre déborde : les autres fenêtres partent d'abord,
-    # la courante reste entière avec son astérisque tant qu'elle tient.
+    # Like tmux when the bar overflows: the other windows go first, the
+    # current one stays whole with its asterisk as long as it fits.
     entries = list(enumerate(_s["windows"], 1))
     cur = _s["current"]
     wins = render(entries, cur)
@@ -190,7 +190,7 @@ def _footer(working=False):
 
 
 def _tick():
-    # la barre tmux redessine son horloge chaque seconde, comme la vraie
+    # the tmux bar redraws its clock every second, like the real one
     if t - _s.get("bar_at", 0) >= 1.0:
         b = _s["bottom"]
         out_(f"\x1b7\x1b[{b + 5};1H{_tmux_bar()}\x1b8")
@@ -201,13 +201,13 @@ def _wrap(text, width, indent):
     plain = _visible(text)
     if plain == text:
         return textwrap.wrap(text, width, subsequent_indent=indent) or [""]
-    return [text]  # une ligne colorée : on la garde telle quelle
+    return [text]  # a coloured line: keep it as is
 
 
-# --- les aides des scripts ------------------------------------------------
+# --- the scripts' helpers ------------------------------------------------
 
 def line(s="", d=0.55):
-    """Une ligne d'historique telle quelle : sortie réécrite, séparateur."""
+    """A history line as is: rewritten output, separator."""
     _hist(s)
     pause(d)
 
@@ -242,9 +242,9 @@ def _end_turn():
 
 
 def prompt(*parts, pasted=None):
-    """Ludo tape dans la zone de saisie, puis la demande monte dans
-    l'historique, sur fond gris. Les morceaux sont recollés : le texte reste
-    mot pour mot, seul le retour à la ligne est celui de l'écran."""
+    """Ludo types in the input box, then the request goes up into the
+    history, on a grey background. The pieces are joined back: the text stays
+    word for word, only the line wrapping is the screen's."""
     global t
     _end_turn()
     text = " ".join(p.strip() for p in parts)
@@ -257,8 +257,8 @@ def prompt(*parts, pasted=None):
         out_(f"\x1b7\x1b[{b + 2};1H\x1b[2K❯ {shown}\x1b8")
         t += random.uniform(0.045, 0.11)
     if pasted:
-        # Un collage s'affiche replié dans la saisie, comme dans la console,
-        # puis monte en entier dans l'historique avec la demande.
+        # A paste shows folded in the input box, as in the console, then goes
+        # up whole into the history with the request.
         tag = f" [Pasted text #1 +{len(pasted)} lines]"
         pause(0.5)
         out_(f"\x1b7\x1b[{b + 2};1H\x1b[2K❯ {(typed + tag)[-(COLS - 3):]}\x1b8")
@@ -298,26 +298,26 @@ _TOOL_WORDS = {
 
 
 def calling(tool, n=1, d=0.7):
-    """L'appel replié, comme la console l'affiche une fois fait."""
+    """The folded call, as the console shows it once done."""
     verb, one, many = _TOOL_WORDS.get(tool, (f"Called {tool}", "time", "times"))
     _hist(f"  {DIM}{verb} {BOLD}{n}{R}{DIM} {one if n == 1 else many}{R}")
     pause(d)
 
 
 def detail(text, d=0.5):
-    """Une ligne de détail sous un appel : « ⎿ ». """
+    """A detail line under a call: "⎿". """
     _hist(f"  {DIM}⎿{R}  {text}")
     pause(d)
 
 
 def spinner(word, secs, tokens, d=1.5):
-    """Le tour en cours : le glyphe tourne sous la dernière ligne de
-    l'historique, puis s'efface. Durée et jetons : ceux que donne le script."""
+    """The turn in progress: the glyph spins under the last history line,
+    then clears. Duration and tokens: the ones the script gives."""
     global t
     if _s["filled"] >= _s["bottom"]:
-        _hist("")  # fait de la place en bas de la zone
+        _hist("")  # make room at the bottom of the area
         row = _s["bottom"]
-        _s["filled"] -= 1  # la ligne vide sera réécrite par la suivante
+        _s["filled"] -= 1  # the blank line will be overwritten by the next one
     else:
         row = _s["filled"] + 1
     steps = max(4, int(d / 0.12))
@@ -334,7 +334,7 @@ def spinner(word, secs, tokens, d=1.5):
 
 
 def waiting():
-    """L'agent rend la main : le tour se termine, la saisie attend."""
+    """The agent hands back control: the turn ends, the input waits."""
     _end_turn()
     pause(1.2)
 

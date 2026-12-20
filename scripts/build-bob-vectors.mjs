@@ -223,7 +223,7 @@ for (const col of COLLECTIONS) {
   }
 }
 
-console.log(`${chunks.length} tronçons, ${pending.length} à vectoriser`);
+console.log(`${chunks.length} chunks, ${pending.length} to embed`);
 const BATCH = 16;
 try {
   for (let i = 0; i < pending.length; i += BATCH) {
@@ -239,28 +239,28 @@ try {
   // committed copy is complete and stale, which is strictly better than
   // published and broken.
   if (!SOFT) throw e;
-  console.warn(`\n!! bob-vectors : impossible de vectoriser (${e.message}).`);
-  console.warn(`!! L'INDEX SÉMANTIQUE RESTE CELUI DU DÉPÔT — Bob pourra lier les`);
-  console.warn(`!! nouveaux articles sans pouvoir en parler. Relancer \`npm run embed\``);
-  console.warn(`!! une fois bge-m3 joignable (embed.tptpt.in), puis commiter ${OUT}.`);
+  console.warn(`\n!! bob-vectors: cannot embed (${e.message}).`);
+  console.warn(`!! THE SEMANTIC INDEX STAYS THE COMMITTED ONE — Bob will be able to link`);
+  console.warn(`!! new articles without being able to talk about them. Run \`npm run embed\``);
+  console.warn(`!! again once bge-m3 is reachable (embed.tptpt.in), then commit ${OUT}.`);
   process.exit(0);
 }
 
 const dim = Buffer.from(known.values().next().value, "base64").length;
-const nouveaux = chunks.map((c) => ({ ...c, v: known.get(c.h) }));
+const fresh = chunks.map((c) => ({ ...c, v: known.get(c.h) }));
 
 // Nothing changed? Leave the file alone. Rewriting it would only bump
 // `generated`, and a 2.4 MB diff that means nothing is a diff people stop
 // reading.
-const identique =
+const unchanged =
   previous.model === MODEL &&
-  previous.chunks.length === nouveaux.length &&
-  previous.chunks.every((c, i) => c.h === nouveaux[i].h && c.v === nouveaux[i].v);
-if (identique) {
-  console.log(`${OUT} déjà à jour — ${chunks.length} tronçons, rien à écrire`);
+  previous.chunks.length === fresh.length &&
+  previous.chunks.every((c, i) => c.h === fresh[i].h && c.v === fresh[i].v);
+if (unchanged) {
+  console.log(`${OUT} already up to date — ${chunks.length} chunks, nothing to write`);
 } else {
-  const artifact = { model: MODEL, dim, generated: new Date().toISOString(), chunks: nouveaux };
+  const artifact = { model: MODEL, dim, generated: new Date().toISOString(), chunks: fresh };
   const json = JSON.stringify(artifact);
   await writeFile(OUT, json);
-  console.log(`écrit ${OUT} — ${chunks.length} tronçons, ${dim} dimensions, ${(Buffer.byteLength(json) / 1e6).toFixed(2)} Mo`);
+  console.log(`wrote ${OUT} — ${chunks.length} chunks, ${dim} dimensions, ${(Buffer.byteLength(json) / 1e6).toFixed(2)} MB`);
 }

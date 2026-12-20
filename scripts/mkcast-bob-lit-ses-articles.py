@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
-"""Build the asciicast for "Bob lit ses articles" — la recherche sémantique, démontrée.
+"""Build the asciicast for "Bob lit ses articles" — semantic search, demonstrated.
 
-LES RÉPONSES DE CET ENREGISTREMENT SONT RÉELLES. Chacune a été capturée le
-11 septembre 2026 sur le point de terminaison public (POST /api/bob/chat), mot
-pour mot, liens compris. Seul le minutage est compressé et les questions ont
-été choisies. Même inversion du disclaimer que mkcast-parler-a-bob.py, et pour
-la même raison : la maison exige qu'un cast se déclare reconstitution, alors
-celui-ci doit déclarer qu'il ne l'est pas.
+THE ANSWERS IN THIS RECORDING ARE REAL. Each one was captured on
+11 September 2026 from the public endpoint (POST /api/bob/chat), word for
+word, links included. Only the timing is compressed, and the questions were
+chosen. Same inverted disclaimer as mkcast-parler-a-bob.py, for the same
+reason: the house rule is that a cast declares itself a reconstruction, so
+this one has to declare that it is not.
 
-Les cinq échanges montrent, dans l'ordre, ce que la recherche sémantique a
-changé — et chacun correspond à une section de l'article :
+The five exchanges show, in order, what semantic search changed — and each
+one matches a section of the article:
 
-1. Il répond AVEC le contenu d'un article, pas seulement avec son titre. Avant
-   l'index vectoriel, il ne portait qu'un catalogue : titre, date, description
-   coupée à 80 caractères.
-2. Il situe un article dans le temps, date de publication à l'appui — le
-   correctif de l'épisode où un passage découpé s'est lu comme le présent.
-3. Une question de suivi SANS SUJET se résout sur le tour d'avant. C'est la
-   paire exacte qui produisait le bogue : « est-ce qu'il va y avoir une
-   suite ? » partait autrefois chercher un tout autre article.
-4. Et, dans la même réponse, il refuse d'inventer une date qui n'existe pas.
-5. L'anglais reste l'anglais : un contrôle refait la réponse si elle dérive,
-   parce que les extraits récupérés orientent plus fort que la consigne.
+1. He answers WITH the content of an article, not just its title. Before the
+   vector index he only carried a catalogue: title, date, description cut at
+   80 characters.
+2. He places an article in time, publication date in hand — the fix for the
+   episode where a chunked passage was read as the present.
+3. A follow-up question WITH NO SUBJECT resolves against the previous turn.
+   It is the exact pair that produced the bug: « est-ce qu'il va y avoir une
+   suite ? » used to go fetch a completely different article.
+4. And, in the same answer, he refuses to invent a date that does not exist.
+5. English stays English: a check redoes the answer if it drifts, because the
+   retrieved excerpts steer harder than the instruction.
 
-Le refus final ferme la boucle : lire ses propres articles ne veut pas dire
-tout savoir.
+The final refusal closes the loop: reading your own articles does not mean
+knowing everything.
 
 Run from the repo root:  python3 scripts/mkcast-bob-lit-ses-articles.py
 """
@@ -107,8 +107,8 @@ def note(text, d=1.6):
 
 
 # --- disclaimer ---------------------------------------------------------
-# Inversé, comme pour l'autre cast du chat : la règle de la maison veut qu'un
-# enregistrement se déclare reconstitution, et celui-ci doit déclarer l'inverse.
+# Inverted, as for the other chat cast: the house rule is that a recording
+# declares itself a reconstruction, and this one must declare the opposite.
 line(f"{YELLOW}  ⚠  Les réponses sont RÉELLES — capturées le 11 septembre 2026{R}", 0.25)
 line(f"{DIM}     sur labodeludo.dev/api/bob/chat, mot pour mot, liens compris.{R}", 0.25)
 line(f"{DIM}     Seul le minutage est compressé.  labodeludo.dev/auteurs/bob/{R}", 2.8)
@@ -120,7 +120,7 @@ line(f"{PINK}  █ ██ ██ █{R}  {DIM}915 tronçons d'articles, 1024 dim
 line(f"{PINK}  ▀▀    ▀▀{R}  {DIM}avant : il connaissait les titres. maintenant : le texte.{R}", 1.6)
 line()
 
-# --- 1. il répond avec le CONTENU ---------------------------------------
+# --- 1. he answers with the CONTENT -------------------------------------
 ask("qu'est-ce qui a mal tourné quand tu as déplacé tes",
     "partages NFS sur un SSD ?")
 thinking("Fouille ses archives", "3s")
@@ -131,7 +131,7 @@ cont("en état D sur une machine, bloquant toutes les autres tentatives", 0.9)
 cont("de monture comme si y'avait un souci de réseau.", 2.0)
 note("Ce détail-là n'est écrit nulle part dans l'index. Il est au milieu de l'article.")
 
-# --- 2. il situe l'article dans le temps --------------------------------
+# --- 2. he places the article in time ----------------------------------
 ask("tu as un article qui parle du chatbot ici ?")
 thinking("Vérifie la date", "2s")
 bob("Ouais, c'est tout récent — le 11 septembre dernier, j'ai publié")
@@ -139,7 +139,7 @@ link("≡", "J'ai fait parler mon blogue, et le modèle était la partie facile"
 cont("pour dire comment on a mis ça sur pied. Y'a aussi un cast du même", 0.9)
 cont("jour qui répond à cinq questions posées directement au chatbot.", 2.0)
 
-# --- 3. le suivi sans sujet ---------------------------------------------
+# --- 3. the follow-up with no subject ----------------------------------
 ask("est-ce qu'il va y avoir une suite ?")
 thinking("Relit la question d'avant", "3s")
 bob("Ouais, t'as raison d'te poser la question, mais j'ai pas de date")

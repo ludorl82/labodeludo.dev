@@ -58,7 +58,7 @@ const t = copy[lang];
         </marker>
       </defs>
 
-      <!-- avant : hôte conteneurs unique -->
+      <!-- before: single container host -->
       <text x="380" y="28" text-anchor="middle" font-family="var(--font-mono)" font-size="12" fill="var(--text-faint)">{t.avant}</text>
       <rect x="290" y="38" width="180" height="55" rx="6" fill="var(--panel)" stroke="var(--panel-border)" stroke-width="1.5" />
       <text x="380" y="61" text-anchor="middle" font-family="var(--font-display)" font-size="12" font-weight="600" fill="var(--text)">{t.single}</text>
@@ -66,7 +66,7 @@ const t = copy[lang];
 
       <path d="M380,93 V118" fill="none" stroke="var(--accent-live)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#k3s-arrow-live)" />
 
-      <!-- après : grappe k3s -->
+      <!-- after: k3s cluster -->
       <text x="380" y="140" text-anchor="middle" font-family="var(--font-mono)" font-size="12" fill="var(--accent-live)">{t.apres}</text>
 
       <rect x="290" y="150" width="180" height="55" rx="6" fill="var(--panel)" stroke="var(--accent-live)" stroke-width="1.5" />
@@ -79,7 +79,7 @@ const t = copy[lang];
         <path d="M430,205 V225 H640 V245" marker-end="url(#k3s-arrow-live)" />
       </g>
 
-      <!-- 3 groupes de nœuds représentant les 5 nœuds maison -->
+      <!-- 3 node groups standing for the 5 home nodes -->
       <rect x="40" y="245" width="160" height="55" rx="6" fill="var(--panel)" stroke="var(--panel-border)" stroke-width="1.5" />
       <text x="120" y="268" text-anchor="middle" font-family="var(--font-display)" font-size="12" font-weight="600" fill="var(--text)">{t.node} × 2</text>
       <text x="120" y="285" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">{t.nodeSub1}</text>
@@ -92,7 +92,7 @@ const t = copy[lang];
       <text x="640" y="268" text-anchor="middle" font-family="var(--font-display)" font-size="12" font-weight="600" fill="var(--text)">{t.node}</text>
       <text x="640" y="285" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">{t.nodeSub2}</text>
 
-      <!-- bastion + sauvegardes -->
+      <!-- bastion + backups -->
       <rect x="290" y="330" width="180" height="50" rx="6" fill="none" stroke="var(--accent-live)" stroke-width="1.5" stroke-dasharray="4 3" />
       <text x="380" y="351" text-anchor="middle" font-family="var(--font-display)" font-size="12" font-weight="600" fill="var(--accent-live)">{t.bastion}</text>
       <text x="380" y="367" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--accent-live)">{t.bastionSub}</text>

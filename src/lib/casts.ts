@@ -2,7 +2,7 @@ import { getCollection, type CollectionEntry } from "astro:content";
 
 export type CastType = CollectionEntry<"casts">["data"]["type"];
 
-/* L'ordre est celui des pastilles du filtre : du plus courant au plus rare. */
+/* The order is that of the filter chips: from most common to rarest. */
 export const CAST_TYPES: CastType[] = ["reconstitution", "prise-reelle", "chat", "simulation", "mesure"];
 
 export const CAST_TYPE_LABELS: Record<"fr" | "en", Record<CastType, string>> = {
@@ -22,7 +22,7 @@ export const CAST_TYPE_LABELS: Record<"fr" | "en", Record<CastType, string>> = {
   },
 };
 
-/* Une phrase par type, en infobulle de la pastille : ce que le type promet. */
+/* One sentence per type, as the chip's tooltip: what the type promises. */
 export const CAST_TYPE_HINTS: Record<"fr" | "en", Record<CastType, string>> = {
   fr: {
     reconstitution: "Une session Claude Code remontée après coup à partir de sa transcription réelle",
@@ -40,8 +40,8 @@ export const CAST_TYPE_HINTS: Record<"fr" | "en", Record<CastType, string>> = {
   },
 };
 
-/* Un slug d'article mal tapé ne casse rien de visible : le lien disparaît
-   simplement des deux côtés. On fait donc échouer le build. */
+/* A mistyped article slug breaks nothing visible: the link simply vanishes
+   on both sides. So the build is made to fail. */
 async function checked(lang: "fr" | "en") {
   const casts = await getCollection(lang === "en" ? "castsEn" : "casts");
   const posts = await getCollection(lang === "en" ? "blogEn" : "blog");
@@ -49,7 +49,7 @@ async function checked(lang: "fr" | "en") {
   for (const c of casts) {
     for (const slug of c.data.article) {
       if (!known.has(slug)) {
-        throw new Error(`cast ${lang}/${c.id} : article inconnu « ${slug} »`);
+        throw new Error(`cast ${lang}/${c.id}: unknown article "${slug}"`);
       }
     }
   }
@@ -59,9 +59,9 @@ async function checked(lang: "fr" | "en") {
 const byDateAsc = (a: { data: { pubDate: Date } }, b: { data: { pubDate: Date } }) =>
   a.data.pubDate.valueOf() - b.data.pubDate.valueOf();
 
-/** Les enregistrements rattachés à un article, du plus ancien au plus récent :
-    l'ordre dans lequel les sessions ont mené au texte. En anglais, un cast qui
-    n'existe qu'en français est rendu quand même, marqué `fallback`. */
+/** The recordings attached to an article, oldest to newest: the order in
+    which the sessions led to the text. In English, a cast that exists only in
+    French is rendered anyway, marked `fallback`. */
 export async function castsForArticle(slug: string, lang: "fr" | "en" = "fr") {
   const own = (await checked(lang)).filter((c) => c.data.article.includes(slug));
   if (lang === "fr") return own.sort(byDateAsc).map((c) => ({ cast: c, fallback: false }));
@@ -76,7 +76,7 @@ export async function castsForArticle(slug: string, lang: "fr" | "en" = "fr") {
   ].sort((a, b) => byDateAsc(a.cast, b.cast));
 }
 
-/** Les articles d'un enregistrement, dans l'ordre de son champ `article`. */
+/** The articles of a recording, in the order of its `article` field. */
 export async function articlesForCast(cast: { data: { article: string[] } }, lang: "fr" | "en" = "fr") {
   await checked(lang);
   const posts = await getCollection(lang === "en" ? "blogEn" : "blog");

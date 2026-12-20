@@ -1,11 +1,11 @@
 {
   "counts": {
-    "added": 0,
-    "edgesAdded": 0,
-    "edgesRemoved": 1,
-    "removed": 1,
+    "added": 27,
+    "edgesAdded": 66,
+    "edgesRemoved": 67,
+    "removed": 28,
     "renamed": 0
   },
-  "dispatch": "Y'a eu un démontage : labodeludo.dev a été retiré du parc, pis un lien de câblage a été débranché en même temps. Rien d'autre de bougé.",
-  "generated": "2026-12-17T07:39:14Z"
+  "dispatch": "Beaucoup de mouvements en masse : des entrées DNS et des buckets sont passés de example.com et famille example vers tptpt.net et parola.ca — articles.tptpt.net, plex.tptpt.net, kuma.tptpt.net et toute la gang. labodeludo.dev et shrt.example sont tombés, lrl.io est apparu. 66 liens ajoutés, 67 retirés. Pas de renommages.",
+  "generated": "2026-12-20T01:40:36Z"
 }

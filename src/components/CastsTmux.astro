@@ -31,6 +31,8 @@
       var target = id ? document.getElementById(id) : null;
       var panel = target && target.closest ? target.closest("[data-panel]") : null;
       var name = panel ? panel.getAttribute("data-panel") : "tmux";
+      // A filtered list is the casts window, with or without its anchor.
+      if (!panel && /[?&]type=/.test(location.search)) name = "casts";
       panels.forEach(function (p) {
         p.hidden = p.getAttribute("data-panel") !== name;
       });
@@ -43,7 +45,116 @@
       if (target && panel && target !== panel) target.scrollIntoView();
       else window.scrollTo(0, 0);
     }
+    // From here on one window shows at a time, so its third status line can
+    // be glued under the other two (see the style below).
+    document.documentElement.setAttribute("data-casts-on", "");
     pick();
     window.addEventListener("hashchange", pick);
   })();
 </script>
+
+<style is:global>
+  /* The third status line: what is inside the terminal window that is open.
+     The tmux window brings the console's own windows (ConsoleSnapshot), the
+     casts window its types (CastList). In the page without JavaScript, where
+     both windows show; glued under the site's bar and the terminal's with
+     it. On a touch screen those two are at the bottom, under the thumb: a
+     third there would eat the page, so this one goes to the top. */
+  .bar3 {
+    display: flex;
+    align-items: stretch;
+    height: 2.25rem;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .bar3 .seg,
+  .bar3 .win,
+  .bar3 .end {
+    display: flex;
+    align-items: center;
+    padding: 0 0.75rem;
+  }
+
+  .bar3 .seg {
+    color: var(--text-faint);
+    border-right: 1px solid var(--panel-border);
+  }
+
+  .bar3 .wins {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .bar3 .win {
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+
+  .bar3 .win:hover,
+  .bar3 .win:focus-visible {
+    color: var(--text);
+  }
+
+  .bar3 .win[aria-current="true"] {
+    background: var(--bg);
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .bar3 .held-tab {
+    color: var(--text-faint);
+    text-decoration: line-through;
+  }
+
+  .bar3 .n {
+    margin-left: 0.4rem;
+    color: var(--text-faint);
+    font-weight: 400;
+  }
+
+  .bar3 .end {
+    color: var(--text-faint);
+  }
+
+  @media (max-width: 900px) {
+    .bar3 .end {
+      display: none;
+    }
+  }
+
+  html[data-casts-on] body.has-tmux .bar3 {
+    position: fixed;
+    inset: 0 0 auto 0;
+    /* under the terminal's bar (89) */
+    z-index: 88;
+    margin: 0;
+    border-width: 0 0 1px;
+  }
+
+  html[data-casts-on] body.has-tmux:has([data-terminal-bar]) .page.page {
+    padding-top: 4rem;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html[data-casts-on] body.has-tmux .bar3 {
+      top: calc(5rem + 2px);
+    }
+
+    html[data-casts-on] body.has-tmux:has([data-terminal-bar]) .page.page {
+      padding-top: 9.25rem;
+    }
+
+    html[data-casts-on]:has([data-terminal-bar]) {
+      scroll-padding-top: 8rem;
+    }
+  }
+</style>

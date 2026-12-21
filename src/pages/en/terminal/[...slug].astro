@@ -11,13 +11,17 @@ export function getStaticPaths() {
 ---
 
 <BaseLayout title="Terminal — Ludo's lab" description="The lab's terminal: the bench figures, Bob's tests, the machines and Bob himself, through commands." lang="en" translations={{ fr: "/terminal/", en: "/en/terminal/" }}>
-  <h1>Terminal</h1>
+  <h1 class="sr-only">Terminal</h1>
   <LaboTerminal lang="en" windows={tmuxWindows("en")} />
 </BaseLayout>
 
 <style>
-  h1 {
-    margin: 0 0 1rem;
-    font-size: 1.25rem;
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 </style>

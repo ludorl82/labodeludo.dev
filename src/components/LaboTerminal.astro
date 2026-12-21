@@ -59,13 +59,13 @@ const t = en
   ? {
       label: "The lab's terminal",
       input: "Command",
-      welcome: "The lab's terminal. Type help, then Enter.",
+      welcome: "This is Bob's window. Ask him anything about the lab; help lists the commands he keeps.",
       safe: "Nothing you type runs on a machine: each command reads a public file of this site, and bob asks the chat.",
     }
   : {
       label: "Le terminal du labo",
       input: "Commande",
-      welcome: "Le terminal du labo. Tape aide, puis Entrée.",
+      welcome: "Ici, c'est chez Bob. Pose-lui une question sur le labo ; aide donne les commandes qu'il garde.",
       safe: "Rien de ce que tu tapes ne roule sur une machine : chaque commande lit un fichier public du site, et bob interroge le chat.",
     };
 ---
@@ -162,7 +162,7 @@ const t = en
           ["help", "this list"],
           ["bench [model]", "the fastest models; bench qwen3 for every run of one"],
           ["test [id]", "Bob's tests, as recordings"],
-          ["bob <question>", "ask Bob (the lab's own model answers)"],
+          ["<anything else>", "a question for Bob (the lab's own model answers)"],
           ["archi [host]", "the lab's machines, from the public snapshot"],
           ["articles <word>", "search the articles"],
           ["ls", "the windows of this site"],
@@ -174,7 +174,7 @@ const t = en
           ["aide", "cette liste"],
           ["banc [modèle]", "les modèles les plus rapides ; banc qwen3 pour tous les essais d'un seul"],
           ["essai [id]", "les essais de Bob, en enregistrements"],
-          ["bob <question>", "demander à Bob (le modèle du labo répond)"],
+          ["<tout le reste>", "une question pour Bob (le modèle du labo répond)"],
           ["archi [hôte]", "les machines du labo, d'après l'instantané public"],
           ["articles <mot>", "chercher dans les articles"],
           ["ls", "les fenêtres du site"],
@@ -329,10 +329,12 @@ const t = en
       if (!head) return;
       const name = alias[head.toLowerCase()] ?? head.toLowerCase();
       const fn = commands[name];
-      if (!fn) return void say(en ? `${head}: command not found. help lists them.` : `${head} : commande introuvable. aide les donne.`, "err");
+      // Bob is the concierge of this window: what is not one of his
+      // commands is a question for him.
+      const call = fn ? () => fn(rest.join(" ")) : () => commands.bob(line.trim());
       busy = true;
       try {
-        await fn(rest.join(" "));
+        await call();
       } catch {
         say(en ? `${head}: could not read the data` : `${head} : données illisibles`, "err");
       } finally {

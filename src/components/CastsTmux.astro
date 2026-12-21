@@ -65,8 +65,8 @@
   /* The third status line: what is inside the terminal window that is open.
      The tmux window brings the console's own windows (ConsoleSnapshot), the
      casts window its types (CastList). In the page without JavaScript, where
-     both windows show; glued under the site's bar and the terminal's with
-     it. */
+     both windows show; stacked on the terminal's bar, at the bottom of the
+     screen, with it. */
   .bar3 {
     display: flex;
     align-items: stretch;
@@ -140,20 +140,17 @@
 
   html[data-casts-on] body.has-tmux .bar3 {
     position: fixed;
-    /* One pixel under the terminal's bar (89), which is in front: at some
-       zoom levels the two did not meet and the page showed between them. */
+    /* Stacked on the terminal's bar, at the bottom. One pixel behind it
+       (89 is in front): at some zoom levels the two did not meet and the
+       page showed between them. */
     box-sizing: border-box;
-    inset: 5rem 0 auto 0;
+    inset: auto 0 calc(2.25rem + env(safe-area-inset-bottom)) 0;
     z-index: 88;
     margin: 0;
-    border-width: 0 0 1px;
+    border-width: 1px 0;
   }
 
   html[data-casts-on] body.has-tmux:has([data-terminal-bar]) .page.page {
-    padding-top: 9.25rem;
-  }
-
-  html[data-casts-on]:has([data-terminal-bar]) {
-    scroll-padding-top: 8rem;
+    padding-bottom: 8.75rem;
   }
 </style>

@@ -11,8 +11,9 @@
  *    With a mouse because a browser shows the address of a hovered link in a
  *    bubble at the bottom left of the window, exactly over a bottom bar's
  *    windows. On a touch screen too since 2026-12-21 (it was at the bottom,
- *    under the thumb): the terminal's own status lines stack under this one,
- *    and one stack at the top reads better than bars at both ends.
+ *    under the thumb). The terminal's own status lines took the bottom
+ *    instead (TerminalBar, and the window's line stacked on it): the site
+ *    at the top, the open window's own menus at the bottom.
  *  - The stack slides away when the page scrolls down and comes back when it
  *    scrolls up, as a browser's own bar does: three lines are a lot to keep.
  *    All of it goes, this bar included, with a mouse as on a touch screen.
@@ -229,7 +230,7 @@ const t =
     cursor: pointer;
   }
 
-  /* The whole stack (this bar, the terminal's, the window's) slides away
+  /* All the bars (this one, the terminal's, the window's) slide away
      together when the script below sets the class. */
   :global(.tmux-bar),
   :global([data-terminal-bar]),
@@ -237,10 +238,14 @@ const t =
     transition: transform 0.2s ease;
   }
 
-  :global(html.bars-away .tmux-bar),
+  :global(html.bars-away .tmux-bar) {
+    transform: translateY(-9rem);
+  }
+
+  /* The terminal's lines are at the bottom: they leave by the bottom. */
   :global(html.bars-away [data-terminal-bar]),
   :global(html[data-casts-on].bars-away body.has-tmux .bar3) {
-    transform: translateY(-9rem);
+    transform: translateY(9rem);
   }
 
   @media (prefers-reduced-motion: reduce) {

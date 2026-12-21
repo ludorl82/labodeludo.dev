@@ -2,6 +2,7 @@
 import { getCollection } from "astro:content";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import CastList from "../../../components/CastList.astro";
+import CastsTmux from "../../../components/CastsTmux.astro";
 import ConsoleSnapshot from "../../../components/ConsoleSnapshot.astro";
 
 const casts = (await getCollection("castsEn")).sort(
@@ -24,18 +25,22 @@ const casts = (await getCollection("castsEn")).sort(
   <header class="page-header">
     <h1>Terminal recordings</h1>
     <p class="lede">
-      What goes on in my console: at the top, the working session as it was
-      last night; further down, the sessions behind the articles, replayable in
-      the browser. Most are condensed reconstructions of a Claude Code session,
+      What goes on in my console, in two windows: <a href="#right-now">right now</a>, my
+      conversations with claude.ai and my Claude Code sessions as they were
+      last night; <a href="#recordings">recordings</a>, the sessions behind the articles, replayable
+      in the browser. Most are condensed reconstructions of a Claude Code session,
       taken from its real transcript; others are real captures of the console
       or of the site chat. Each one carries its type, <a href="#types">defined below</a>.
     </p>
   </header>
 
-  <ConsoleSnapshot lang="en" />
-
-  <h2 class="list-h">The recordings</h2>
-  <CastList casts={casts} basePath="/en/casts" lang="en" />
+  <CastsTmux lang="en">
+    <ConsoleSnapshot slot="now" lang="en" />
+    <Fragment slot="recordings">
+      <h2 class="list-h">The recordings</h2>
+      <CastList casts={casts} basePath="/en/casts" lang="en" />
+    </Fragment>
+  </CastsTmux>
 </BaseLayout>
 
 <style>

@@ -1,0 +1,122 @@
+---
+/**
+ * The casts page as a tmux session of its own, inside the site's (TmuxBar):
+ * two windows, "right now" (the console snapshot, itself a tmux session with
+ * claude.ai and every Claude Code session as windows: the third level) and
+ * "recordings" (the list). Tmux in tmux in tmux, which is what the console
+ * really is.
+ *
+ * The windows are plain anchors: without JavaScript both panels show, one
+ * under the other, and the links scroll. With it, one panel shows at a time
+ * and the address keeps the window (#enregistrements), so a link to a window
+ * or to anything inside one (#types, #console) opens the right one.
+ */
+interface Props {
+  lang?: "fr" | "en";
+}
+const { lang = "fr" } = Astro.props;
+const t =
+  lang === "en"
+    ? { nav: "Windows of this page", now: "right-now", rec: "recordings" }
+    : { nav: "Fenêtres de cette page", now: "en-ce-moment", rec: "enregistrements" };
+---
+
+<div class="casts-tmux" data-casts-tmux>
+  <nav class="bar" aria-label={t.nav}>
+    <span class="seg">casts</span>
+    <a class="win" href={`#${t.now}`} data-win={t.now}>1:{t.now}<span class="star" aria-hidden="true">*</span></a>
+    <a class="win" href={`#${t.rec}`} data-win={t.rec}>2:{t.rec}<span class="star" aria-hidden="true">*</span></a>
+  </nav>
+  <div class="panel" id={t.now} data-panel={t.now}>
+    <slot name="now" />
+  </div>
+  <div class="panel" id={t.rec} data-panel={t.rec}>
+    <slot name="recordings" />
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    var root = document.querySelector("[data-casts-tmux]");
+    if (!root) return;
+    var panels = root.querySelectorAll("[data-panel]");
+    var wins = root.querySelectorAll("[data-win]");
+    function pick() {
+      var id = decodeURIComponent(location.hash.slice(1));
+      var target = id ? document.getElementById(id) : null;
+      var panel = target && target.closest ? target.closest("[data-panel]") : null;
+      var name = panel ? panel.getAttribute("data-panel") : panels[0].getAttribute("data-panel");
+      panels.forEach(function (p) {
+        p.hidden = p.getAttribute("data-panel") !== name;
+      });
+      wins.forEach(function (w) {
+        if (w.getAttribute("data-win") === name) w.setAttribute("aria-current", "true");
+        else w.removeAttribute("aria-current");
+      });
+      // Something inside the window (the types legend), not the window itself.
+      if (target && panel && target !== panel) target.scrollIntoView();
+    }
+    root.setAttribute("data-on", "");
+    pick();
+    window.addEventListener("hashchange", pick);
+  })();
+</script>
+
+<style>
+  .casts-tmux {
+    margin-top: 1.5rem;
+  }
+
+  .bar {
+    display: flex;
+    align-items: stretch;
+    gap: 0.2rem;
+    margin-bottom: 1.5rem;
+    overflow-x: auto;
+    border-radius: 4px;
+    background: #121212;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 2.2;
+    white-space: nowrap;
+  }
+
+  .seg {
+    padding: 0 0.7rem;
+    margin-right: 0.3rem;
+    background: #bcbcbc;
+    color: #121212;
+    font-weight: 700;
+  }
+
+  .win {
+    padding: 0 0.6rem;
+    color: #8a8a8a;
+    text-decoration: none;
+  }
+
+  .win:hover,
+  .win:focus-visible {
+    color: var(--accent-live);
+  }
+
+  .win[aria-current="true"] {
+    color: #ffffff;
+    font-weight: 700;
+    background: #303030;
+  }
+
+  .star {
+    visibility: hidden;
+  }
+
+  .win[aria-current="true"] .star {
+    visibility: visible;
+  }
+
+  /* Without JavaScript both windows show: keep the anchors clear of the
+     site's own bar when they scroll. */
+  .panel {
+    scroll-margin-top: 4rem;
+  }
+</style>

@@ -74,7 +74,7 @@ const t = {
   const EN = root.dataset.lang === "en";
   const S = EN
     ? {
-        cols: ["Date", "Model", "Engine", "Cards", "Result", "Output (tok/s)", "First token (s)", "Peak VRAM (GiB)", "Load (s)", "Basics /7", "HA tools /4", "Québécois /8"],
+        cols: ["Date", "Model", "Engine", "Cards", "Result", "Output (tok/s)", "First token (s)", "Peak VRAM (GiB)", "Load (s)", "Basics /7", "HA tools /4", "Québécois /8", "Night verdicts /13", "MCP tools /17"],
         statuts: { ok: "ok", ne_rentre_pas: "does not fit", trop_gros: "too big", echec: "failed", introuvable: "not found" } as Record<string, string>,
         none: "No results here. They are only placed next to the site in production.",
         vide: "No measurements for these cards yet.",
@@ -82,7 +82,7 @@ const t = {
         locale: "en-CA",
       }
     : {
-        cols: ["Date", "Modèle", "Moteur", "Cartes", "Résultat", "Écriture (j/s)", "Premier jeton (s)", "VRAM pic (Gio)", "Chargement (s)", "Base /7", "Outils HA /4", "Québécois /8"],
+        cols: ["Date", "Modèle", "Moteur", "Cartes", "Résultat", "Écriture (j/s)", "Premier jeton (s)", "VRAM pic (Gio)", "Chargement (s)", "Base /7", "Outils HA /4", "Québécois /8", "Verdicts de nuit /13", "Outils MCP /17"],
         statuts: { ok: "ok", ne_rentre_pas: "n'entre pas", trop_gros: "trop gros", echec: "échec", introuvable: "introuvable" } as Record<string, string>,
         none: "Pas de résultats ici. Ils ne sont déposés qu'à côté du site en production.",
         vide: "Aucune mesure pour ces cartes.",
@@ -143,6 +143,8 @@ const t = {
         cell("td", score(m.qualite, "base"), "num"),
         cell("td", score(m.qualite, "outils-ha"), "num"),
         cell("td", score(m.qualite, "quebecois"), "num"),
+        cell("td", score(m.qualite, "nuit-verdicts"), "num"),
+        cell("td", score(m.qualite, "outils-mcp"), "num"),
       );
       body.append(tr);
     }

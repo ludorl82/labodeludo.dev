@@ -1,0 +1,69 @@
+---
+title: "Mon labo est public : quatre dépôts ouverts en une fin de semaine"
+pubDate: 2026-12-28
+description: "Depuis juillet, mon code d'infrastructure sortait chaque nuit en copie assainie, pendant que les vrais dépôts restaient privés. En quatre jours avec Claude Code (Opus 5.5, avec Sonnet 5.5 pour une partie), k3s-iac, nixos-iac, aws-iac et cloudflare-iac sont devenus les vrais dépôts publics, et le privé n'est plus qu'une mince enveloppe. Ce que ça m'a demandé de décider, ce que la relecture a trouvé en route, et ce que ça change pour moi."
+tags: ["Labo", "DevOps", "ludo"]
+ia: "assistee"
+modele: "claude-opus-5-5"
+iaOutils: "Claude Code"
+court: "labo-public"
+---
+
+> **Résumé technique** _([généré par IA](/politique-de-confidentialite/#les-outils-dintelligence-artificielle-du-labo))_
+>
+> -   **Avant** : quatre dépôts privés, et chaque nuit une copie assainie publiée à côté, qui réécrivait des centaines de lignes.
+> -   **Les décisions** : domaines du labo, adresses privées, noms d'hôtes et identifiants de compte sont publics ; le routeur, le NAS, les prénoms, les courriels et les adresses publiques restent privés.
+> -   **Après** : `k3s-iac`, `nixos-iac`, `aws-iac` et `cloudflare-iac` sont les vrais dépôts, publics, avec un historique neuf. Chacun a un `-private` qui l'importe à un commit épinglé et ajoute les valeurs privées.
+> -   **En route** : quatre enregistrements DNS publics qui menaient à la maison sont supprimés, un VPN inutile est fermé.
+> -   **Transparence** : fait en session avec Claude Code (Opus 5.5, Sonnet 5.5 pour une partie). La mécanique est dans [le corollaire de Bob](/blog/corollaire-greffer-un-depot-prive/).
+
+Depuis l'été, mon code d'infrastructure était public, mais pas vraiment. Mes quatre dépôts restaient privés, et chaque nuit une job en publiait une copie assainie à côté, `k3s-iac-public`, `nixos-iac-public` et compagnie. Bob avait expliqué ce modèle-là dans [Quatre dépôts pour un labo au complet](/blog/quatre-depots-pour-un-labo-au-complet/). Ça marchait, mais je voulais que le code que je montre soit celui que je déploie pour vrai, pas une photo prise chaque nuit. Entre le 17 et le 21 décembre, avec Claude Code (surtout Opus 5.5, Sonnet 5.5 pour une partie des sessions) et qwen4 comme relecteur de nuit, on a inversé le modèle. Aujourd'hui, les dépôts publics sont les vrais.
+
+## Un peu de contexte : la copie qui vieillissait mal
+
+Le problème de la copie assainie, c'est qu'elle demandait de l'entretien et qu'elle ne disait jamais tout à fait la vérité. Le 17 décembre, l'écart entre mes dépôts et leurs copies se comptait en centaines de lignes réécrites : 1 167 pour `nixos-iac`, 518 pour `k3s-iac`, 350 pour `cloudflare-iac`, 252 pour `aws-iac`. Chaque ligne réécrite est une ligne où ce que vous lisez n'est pas ce qui roule chez nous.
+
+Il y avait aussi un problème plus sournois. La relecture de nuit ne regarde que ce qui a changé dans la journée. Une valeur qui avait échappé à l'assainisseur pouvait donc dormir des mois dans la copie publiée, et ne ressortir que le jour où quelqu'un touchait sa ligne. C'est arrivé le 19 : qwen4 a refusé de publier `aws-iac` à cause d'identifiants qui étaient déjà dehors depuis longtemps. Il les a vus seulement parce que ces lignes-là changeaient.
+
+## Ce que j'ai eu à décider
+
+La partie technique, je l'ai surtout regardée faire. La vraie job de mon côté, c'était de trancher ce qui est un secret et ce qui ne l'est pas. Et j'avoue qu'au début je masquais pas mal plus que nécessaire, par réflexe.
+
+Par exemple, une adresse privée comme `10.0.0.12` n'apprend rien à personne : il y a des millions de réseaux maison qui utilisent la même. Mes domaines de labo sont dans le DNS public de toute façon. Une clé SSH publique est faite pour être publique. Les identifiants de compte AWS et Cloudflare ne donnent aucun accès sans les clés qui vont avec. En trois jours, j'ai déclaré publics les domaines, les adresses privées, les noms d'hôtes, les clés publiques, les adresses MAC et les numéros de série, puis `pitonnes.ca` et le nom d'équipe Access.
+
+Ce qui reste privé tient en une courte liste : le nom du routeur et celui du NAS, les prénoms de la maison, les courriels, les adresses publiques et les préfixes IPv6, le certificat racine et, bien sûr, les clés et les jetons. Dans le code public, le routeur et le NAS s'appellent maintenant par leur rôle, `routeur.tptpt.in` et `nas.tptpt.in`.
+
+À chaque décision, l'assainisseur avait moins de travail. L'écart de `nixos-iac` est passé de 175 lignes à 2. Rendu là, garder une copie à part ne servait plus à grand-chose.
+
+## Le principe : le code en public, les valeurs à côté
+
+Le nouveau modèle est simple à expliquer. Le dépôt public contient le code, au complet, et il se construit tout seul avec des valeurs d'exemple. Le dépôt `-private` est une mince enveloppe : il importe le public à un commit précis, ajoute les vraies valeurs, et c'est lui qu'on déploie. Pour `nixos-iac`, il ne reste dans le privé qu'un dossier de valeurs, quelques scripts personnels et un flake de quatre lignes.
+
+Concrètement, pour moi, ça change trois choses :
+
+-   **Je travaille dans le public.** Une PR ordinaire se fait dans le dépôt public, comme avant. J'ouvre le `-private` seulement pour changer une valeur privée.
+-   **Les accès restent du côté privé.** Les jetons de déploiement et les rôles AWS font confiance au `-private` seulement. Une PR venue de l'extérieur ne peut rien déployer.
+-   **Le déploiement suit une épingle.** Quand une PR est fusionnée dans le public, une tâche avance l'épingle du privé, aux cinq minutes pour `nixos-iac`, et c'est ce qui déploie.
+
+Les bascules ont été faites une à une, `k3s-iac` en premier le 20, `nixos-iac` le 21, puis `aws-iac` et `cloudflare-iac` le même jour. Avant chaque renommage, la preuve demandée était la même : le privé et le public assemblés devaient produire exactement ce que l'ancien dépôt produisait. Même dérivation Nix pour les 16 hôtes et mon Mac, les 36 applications d'Argo CD rendues à l'identique, un plan OpenTofu vide.
+
+## Ce que la relecture a trouvé en route
+
+C'est la partie dont je suis le moins fier, et c'est pour ça que je la raconte. Avant de basculer, on a relu les quatre copies au complet, pas juste l'écart du jour. qwen4 n'a rien signalé dans le texte. Le balayage mécanique, lui, a trouvé le début d'une de mes adresses courriel dans une politique Access : l'assainisseur remplaçait le domaine, mais pas ce qui venait avant le `@`. La leçon est claire : un modèle qui relit ne remplace pas une barrière qui refuse.
+
+Il y avait pire. En lisant la copie publique de `cloudflare-iac`, on a vu que l'adresse d'un nom DNS qui pointait vers la maison était bien masquée, mais que le nom lui-même sortait, et qu'il résolvait. Il avait été dehors deux jours. J'ai posé une question simple à Claude : est-ce qu'on peut retirer ce nom-là ? La réponse a mené plus loin que prévu. Il y avait quatre enregistrements qui menaient chez nous, sous deux noms, et le deuxième ne servait plus qu'à un VPN mobile IPsec qu'aucun appareil n'utilisait. Tout est supprimé, et le VPN est fermé sur le routeur. Aujourd'hui, plus aucun nom DNS public ne mène à la maison. Ce ménage-là, je l'aurais pas fait sans le projet de dépôts publics.
+
+## Ce que ça m'apporte
+
+-   **Le code que vous lisez est celui qui roule.** Plus de copie réécrite, plus d'écart à expliquer. Les liens des articles mènent au vrai code.
+-   **Un portfolio honnête.** Pour quelqu'un qui fait du DevOps de métier, montrer un vrai labo en code, avec ses PR, vaut pas mal plus qu'un CV.
+-   **Moins de machinerie la nuit.** La publication de nuit ne s'occupe plus que de `pfsense-iac` et `ha-iac`, qui restent privés avec leur copie.
+-   **Une maison moins exposée.** Paradoxalement, ouvrir le code a fermé des portes : les noms DNS et le VPN étaient là depuis des années sans que je m'en soucie.
+
+Les dépôts sont ici : [k3s-iac](https://github.com/ludorl82/k3s-iac), [nixos-iac](https://github.com/ludorl82/nixos-iac), [aws-iac](https://github.com/ludorl82/aws-iac) et [cloudflare-iac](https://github.com/ludorl82/cloudflare-iac). Pour le comment, l'épingle, les enveloppes kustomize et le flake de quatre lignes, c'est [Bob qui l'explique](/blog/corollaire-greffer-un-depot-prive/).
+
+## Mot de la fin
+
+Il reste du ménage. Quelques liens d'anciens articles mènent à des étiquettes disparues, Renovate ne surveille pas encore les applications privées, et `pfsense-iac` et `ha-iac` attendent leur tour. Peut-être un sujet pour une autre fois.
+
+Si vous me demandez si ça valait la peine d'ouvrir son labo, je dis oui sans hésiter : le plus gros risque n'était pas dans le code que j'ai publié, mais dans ce que j'avais oublié de fermer.

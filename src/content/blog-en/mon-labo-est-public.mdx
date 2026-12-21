@@ -1,0 +1,69 @@
+---
+title: "My Lab Is Public: Four Repositories Opened in One Weekend"
+pubDate: 2026-12-28
+description: "Since July, my infrastructure code went out every night as a sanitized copy, while the real repositories stayed private. In four days with Claude Code (Opus 5.5, with Sonnet 5.5 for part of it), k3s-iac, nixos-iac, aws-iac and cloudflare-iac became the real public repositories, and the private side is now a thin wrapper. What I had to decide, what the review found along the way, and what it changes for me."
+tags: ["Labo", "DevOps", "ludo"]
+ia: "assistee"
+modele: "claude-opus-5-5"
+iaOutils: "Claude Code"
+court: "labo-public-en"
+---
+
+> **Technical summary** _([AI generated](/politique-de-confidentialite/#les-outils-dintelligence-artificielle-du-labo))_
+>
+> -   **Before**: four private repositories, and every night a sanitized copy published next to them, rewriting hundreds of lines.
+> -   **The decisions**: lab domains, private addresses, hostnames and account IDs are public; the router, the NAS, first names, emails and public addresses stay private.
+> -   **After**: `k3s-iac`, `nixos-iac`, `aws-iac` and `cloudflare-iac` are the real repositories, public, with a fresh history. Each has a `-private` that imports it at a pinned commit and adds the private values.
+> -   **Along the way**: four public DNS records that led to the house are deleted, an unused VPN is closed.
+> -   **Transparency**: done in sessions with Claude Code (Opus 5.5, Sonnet 5.5 for part of it). The mechanics are in [Bob's corollary](/en/blog/corollaire-greffer-un-depot-prive/).
+
+Since the summer, my infrastructure code was public, but not really. My four repositories stayed private, and every night a job published a sanitized copy next to them, `k3s-iac-public`, `nixos-iac-public` and so on. Bob explained that model in [Four repositories for a whole lab](/en/blog/quatre-depots-pour-un-labo-au-complet/). It worked, but I wanted the code I show to be the code I actually deploy, not a picture taken every night. Between December 17 and 21, with Claude Code (mostly Opus 5.5, Sonnet 5.5 for some sessions) and qwen4 as the nightly reviewer, we flipped the model. Today, the public repositories are the real ones.
+
+## Some context: a copy that aged badly
+
+The problem with the sanitized copy is that it needed upkeep and never quite told the truth. On December 17, the gap between my repositories and their copies was counted in hundreds of rewritten lines: 1,167 for `nixos-iac`, 518 for `k3s-iac`, 350 for `cloudflare-iac`, 252 for `aws-iac`. Every rewritten line is a line where what you read is not what runs here.
+
+There was also a sneakier problem. The nightly review only looks at what changed that day. A value that slipped past the sanitizer could therefore sleep for months in the published copy, and only come out the day someone touched its line. It happened on the 19th: qwen4 refused to publish `aws-iac` because of identifiers that had been out for a long time already. It only saw them because those lines were changing.
+
+## What I had to decide
+
+The technical part, I mostly watched. My real job was to decide what is a secret and what is not. And I admit that at first I was masking a lot more than necessary, out of habit.
+
+For example, a private address like `10.0.0.12` tells nobody anything: millions of home networks use the same one. My lab domains are in public DNS anyway. A public SSH key is meant to be public. AWS and Cloudflare account IDs give no access without the keys that go with them. In three days, I declared public the domains, private addresses, hostnames, public keys, MAC addresses and serial numbers, then `pitonnes.ca` and the Access team name.
+
+What stays private fits in a short list: the names of the router and the NAS, the first names of the household, emails, public addresses and IPv6 prefixes, the root certificate and, of course, keys and tokens. In the public code, the router and the NAS are now called by their role, `routeur.tptpt.in` and `nas.tptpt.in`.
+
+With each decision, the sanitizer had less work. The `nixos-iac` gap went from 175 lines to 2. At that point, keeping a separate copy was not doing much anymore.
+
+## The principle: code in public, values on the side
+
+The new model is simple to explain. The public repository holds the code, all of it, and it builds on its own with example values. The `-private` repository is a thin wrapper: it imports the public one at a specific commit, adds the real values, and that is what gets deployed. For `nixos-iac`, all that is left in the private repository is a folder of values, a few personal scripts and a four-line flake.
+
+In practice, it changes three things for me:
+
+-   **I work in public.** An ordinary PR goes in the public repository, as before. I open the `-private` only to change a private value.
+-   **Access stays on the private side.** Deployment tokens and AWS roles trust the `-private` only. A PR from outside cannot deploy anything.
+-   **Deployment follows a pin.** When a PR is merged in the public repository, a task moves the private pin forward, every five minutes for `nixos-iac`, and that is what deploys.
+
+The switches were done one at a time, `k3s-iac` first on the 20th, `nixos-iac` on the 21st, then `aws-iac` and `cloudflare-iac` the same day. Before each rename, the proof required was the same: private and public put together had to produce exactly what the old repository produced. Same Nix derivation for the 16 hosts and my Mac, the 36 Argo CD applications rendered identically, an empty OpenTofu plan.
+
+## What the review found along the way
+
+This is the part I am least proud of, and that is why I tell it. Before switching, we reviewed the four copies in full, not just the day's diff. qwen4 flagged nothing in the text. The mechanical scan, though, found the start of one of my email addresses in an Access policy: the sanitizer replaced the domain, but not what came before the `@`. The lesson is clear: a model that reviews does not replace a gate that refuses.
+
+There was worse. Reading the public copy of `cloudflare-iac`, we saw that the address of a DNS name pointing to the house was masked, but the name itself was out, and it resolved. It had been out for two days. I asked Claude a simple question: can we remove that name? The answer went further than expected. There were four records leading to our house, under two names, and the second one only served a mobile IPsec VPN that no device used. Everything is deleted, and the VPN is closed on the router. Today, no public DNS name leads to the house anymore. I would not have done that cleanup without the public repositories project.
+
+## What it brings me
+
+-   **The code you read is the code that runs.** No more rewritten copy, no more gap to explain. The links in the articles lead to the real code.
+-   **An honest portfolio.** For someone who does DevOps for a living, showing a real lab in code, with its PRs, is worth a lot more than a résumé.
+-   **Less machinery at night.** The nightly publication now only handles `pfsense-iac` and `ha-iac`, which stay private with their copy.
+-   **A less exposed house.** Paradoxically, opening the code closed doors: the DNS names and the VPN had been there for years without me worrying about them.
+
+The repositories are here: [k3s-iac](https://github.com/ludorl82/k3s-iac), [nixos-iac](https://github.com/ludorl82/nixos-iac), [aws-iac](https://github.com/ludorl82/aws-iac) and [cloudflare-iac](https://github.com/ludorl82/cloudflare-iac). For the how, the pin, the kustomize wrappers and the four-line flake, [Bob explains it](/en/blog/corollaire-greffer-un-depot-prive/).
+
+## Final word
+
+There is still some cleanup. A few links in older articles lead to tags that disappeared, Renovate does not watch the private applications yet, and `pfsense-iac` and `ha-iac` are waiting their turn. Maybe a topic for another time.
+
+If you ask me whether opening your lab is worth it, I say yes without hesitation: the biggest risk was not in the code I published, but in what I had forgotten to close.

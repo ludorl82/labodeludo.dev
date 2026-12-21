@@ -26,41 +26,28 @@ const filterLabel = lang === "en" ? "Filter by type" : "Filtrer par type";
 const typesLabel = lang === "en" ? "What each type is" : "Ce que chaque type veut dire";
 ---
 
+{/* The third status line of the casts window (CastsTmux glues it under the
+    other two): the types are its windows. */}
 {
   counts.length > 1 && (
-    <nav class="filter" aria-label={filterLabel} data-cast-filter>
-      <a class="pill" href={`${basePath}/`} data-filter="" aria-current="true">
-        {allLabel} <span class="n">{casts.length}</span>
-      </a>
-      {counts.map(({ type, n }) => (
-        <a
-          class="pill"
-          href={`${basePath}/?type=${type}`}
-          data-filter={type}
-          title={CAST_TYPE_HINTS[lang][type]}
-        >
-          {CAST_TYPE_LABELS[lang][type]} <span class="n">{n}</span>
+    <nav class="bar3" aria-label={filterLabel} data-cast-filter>
+      <span class="seg" aria-hidden="true">type</span>
+      <div class="wins">
+        <a class="win" href={`${basePath}/#casts`} data-filter="" aria-current="true">
+          {allLabel.toLowerCase()}<span class="n">{casts.length}</span>
         </a>
-      ))}
-    </nav>
-  )
-}
-
-{/* The one place the types are defined: every player and every chip links
-    here (#types) instead of carrying its own notice. */}
-{
-  counts.length > 0 && (
-    <section class="types" id="types" aria-label={typesLabel}>
-      <h3>{typesLabel}</h3>
-      <dl>
-        {counts.map(({ type }) => (
-          <div>
-            <dt><span class="cast-type" data-type={type}>{CAST_TYPE_LABELS[lang][type]}</span></dt>
-            <dd>{CAST_TYPE_HINTS[lang][type]}.</dd>
-          </div>
+        {counts.map(({ type, n }) => (
+          <a
+            class="win"
+            href={`${basePath}/?type=${type}#casts`}
+            data-filter={type}
+            title={CAST_TYPE_HINTS[lang][type]}
+          >
+            {CAST_TYPE_LABELS[lang][type].toLowerCase()}<span class="n">{n}</span>
+          </a>
         ))}
-      </dl>
-    </section>
+      </div>
+    </nav>
   )
 }
 
@@ -90,6 +77,24 @@ const typesLabel = lang === "en" ? "What each type is" : "Ce que chaque type veu
         </li>
       ))}
     </ul>
+  )
+}
+
+{/* The one place the types are defined: every player and every chip links
+    here (#types) instead of carrying its own notice. */}
+{
+  counts.length > 0 && (
+    <section class="types" id="types" aria-label={typesLabel}>
+      <h3>{typesLabel}</h3>
+      <dl>
+        {counts.map(({ type }) => (
+          <div>
+            <dt><span class="cast-type" data-type={type}>{CAST_TYPE_LABELS[lang][type]}</span></dt>
+            <dd>{CAST_TYPE_HINTS[lang][type]}.</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   )
 }
 
@@ -123,37 +128,6 @@ const typesLabel = lang === "en" ? "What each type is" : "Ce que chaque type veu
 </script>
 
 <style>
-  .filter {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
-  }
-
-  .pill {
-    padding: 0.2rem 0.75rem;
-    border: 1px solid var(--panel-border);
-    border-radius: 999px;
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    text-decoration: none;
-  }
-
-  .pill .n {
-    color: var(--text-faint);
-  }
-
-  .pill:hover,
-  .pill:focus-visible {
-    border-color: var(--accent-live);
-  }
-
-  .pill[aria-current="true"] {
-    border-color: var(--accent-live);
-    color: var(--accent-live);
-  }
-
   .meta {
     display: flex;
     flex-wrap: wrap;
@@ -208,7 +182,7 @@ const typesLabel = lang === "en" ? "What each type is" : "Ce que chaque type veu
   }
 
   .types {
-    margin: 0 0 1.5rem;
+    margin: 2.5rem 0 0;
     padding: 0.75rem 1rem;
     border: 1px solid var(--panel-border);
     border-radius: 6px;

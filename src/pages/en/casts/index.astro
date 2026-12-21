@@ -20,63 +20,25 @@ const casts = (await getCollection("castsEn")).sort(
   description="Real working sessions, condensed and replayable in the browser: what it looks like when an agent drives my infrastructure."
   lang="en"
 >
-  <a class="back" href="/en/">&larr; all articles</a>
-
-  <header class="page-header">
-    <h1>Terminal</h1>
-    <p class="lede">
-      Two windows of my console: <a href="#tmux">tmux</a>, my conversations with
-      claude.ai and my Claude Code sessions as they were last night,
-      and <a href="#casts">casts</a>, the sessions behind the articles, replayable in
-      the browser.
-    </p>
-  </header>
+  <h1 class="sr-only">Terminal: tmux and casts</h1>
 
   <CastsTmux>
     <ConsoleSnapshot slot="tmux" lang="en" />
     <Fragment slot="casts">
-      <h2 class="list-h">The recordings</h2>
-      <p class="lede list-lede">
-        Most are condensed reconstructions of a Claude Code session, taken
-        from its real transcript; others are real captures of the console or
-        of the site chat. Each one carries its
-        type, <a href="#types">defined below</a>.
-      </p>
       <CastList casts={casts} basePath="/en/casts" lang="en" />
     </Fragment>
   </CastsTmux>
 </BaseLayout>
 
 <style>
-  .back {
-    display: inline-block;
-    margin-bottom: 2rem;
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    color: var(--text-muted);
-  }
-
-  .page-header {
-    margin-bottom: 1.5rem;
-  }
-
-  h1 {
-    margin: 0 0 0.6rem;
-  }
-
-  .list-h {
-    margin: 0 0 1rem;
-    font-size: 1.15rem;
-  }
-
-  .list-lede {
-    margin-bottom: 1.25rem !important;
-  }
-
-  .lede {
-    margin: 0;
-    max-width: var(--measure);
-    color: var(--text-muted);
-    line-height: 1.7;
+  /* The three status lines are the page's title; this one is for a screen
+     reader and a search engine. */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 </style>

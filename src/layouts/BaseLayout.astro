@@ -276,35 +276,55 @@ const menuItems = showTmux
         <p>
           {footerLine}
         </p>
-        <nav class="footer-nav">
-          {
-            menuItems.map((item, i) => (
-              <>
-                <span class:list={["seg", i % 2 === 0 ? "seg-a" : "seg-b"]}>
-                  <a href={item.href}>{item.label}</a>
-                </span>
-                <span
-                  class:list={[
-                    "arrow",
-                    i % 2 === 0 ? "arrow-a" : "arrow-b",
-                    i === menuItems.length - 1 && "arrow-end",
-                  ]}
-                  aria-hidden="true"
-                />
-              </>
-            ))
-          }
-        </nav>
-        {lang === "fr" && <BobStatusLine />}
-        <p class="kbd-hint">
-          {lang === "en"
-            ? "Tip: / to search, : for commands, ? for every shortcut."
-            : "Astuce : / pour chercher, : pour les commandes, ? pour tous les raccourcis."}
-        </p>
-        <p class="outils-link">
-          {lang === "en" ? "Free tools: " : "Outils gratuits : "}
-          <a href="https://tu.pitonnes.ca">tu.pitonnes.ca</a>
-        </p>
+        {/* With the bar on, the bar is the navigation: the footer that
+            imitated a status line said it a second time, in another look.
+            One plain line is left. */}
+        {
+          showTmux ? (
+            <>
+              {lang === "fr" && <BobStatusLine />}
+              <p class="footer-links">
+                <a href="https://github.com/ludorl82">GitHub</a>
+                <span aria-hidden="true">·</span>
+                <a href="https://tu.pitonnes.ca">tu.pitonnes.ca</a>
+                <span aria-hidden="true">·</span>
+                <span>{lang === "en" ? "? for the shortcuts" : "? pour les raccourcis"}</span>
+              </p>
+            </>
+          ) : (
+            <>
+              <nav class="footer-nav">
+                {
+                  menuItems.map((item, i) => (
+                    <>
+                      <span class:list={["seg", i % 2 === 0 ? "seg-a" : "seg-b"]}>
+                        <a href={item.href}>{item.label}</a>
+                      </span>
+                      <span
+                        class:list={[
+                          "arrow",
+                          i % 2 === 0 ? "arrow-a" : "arrow-b",
+                          i === menuItems.length - 1 && "arrow-end",
+                        ]}
+                        aria-hidden="true"
+                      />
+                    </>
+                  ))
+                }
+              </nav>
+              {lang === "fr" && <BobStatusLine />}
+              <p class="kbd-hint">
+                {lang === "en"
+                  ? "Tip: / to search, : for commands, ? for every shortcut."
+                  : "Astuce : / pour chercher, : pour les commandes, ? pour tous les raccourcis."}
+              </p>
+              <p class="outils-link">
+                {lang === "en" ? "Free tools: " : "Outils gratuits : "}
+                <a href="https://tu.pitonnes.ca">tu.pitonnes.ca</a>
+              </p>
+            </>
+          )
+        }
       </footer>
     </div>
 
@@ -495,6 +515,20 @@ const menuItems = showTmux
     align-items: stretch;
     flex-wrap: wrap;
     margin-top: 0.75rem;
+  }
+
+  .site-footer .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-faint);
+  }
+
+  .site-footer .footer-links a {
+    color: var(--text-muted);
   }
 
   .site-footer .outils-link {

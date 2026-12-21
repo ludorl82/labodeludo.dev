@@ -5,7 +5,8 @@ import EasterEggs from "../components/EasterEggs.astro";
 import CommandPalette from "../components/CommandPalette.astro";
 import BobStatusLine from "../components/BobStatusLine.astro";
 import TmuxBar from "../components/TmuxBar.astro";
-import { tmuxWindows as windowsFor } from "../lib/tmux";
+import TerminalBar from "../components/TerminalBar.astro";
+import { tmuxWindows as windowsFor, terminalWindows } from "../lib/tmux";
 import { resolveOgImage, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "../lib/ogImage";
 
 interface Props {
@@ -127,10 +128,28 @@ const keyPages = showTmux ? tmuxWindows : navItems;
 // the bar's "terminal" was /terminal/, and Mission and Auteurs were in one
 // menu and not the other. Home is left out (the palette and the wordmark have
 // it); what is not a window of this language comes after.
+// The terminal window's own windows (TerminalBar), on its two families of
+// pages: the second status line, and which of its windows this page is.
+const here = Astro.url.pathname;
+const langBase = lang === "en" ? "/en" : "";
+const termWindows = terminalWindows(lang);
+const termCurrent = !showTmux
+  ? undefined
+  : here.startsWith(`${langBase}/terminal/`)
+    ? "shell"
+    : here === `${langBase}/casts/`
+      ? "tmux"
+      : here.startsWith(`${langBase}/casts/`)
+        ? "casts"
+        : undefined;
+const isHome = here === homeHref;
 const menuItems = showTmux
   ? [
       ...tmuxWindows.slice(1),
-      ...navItems.filter((n) => !tmuxWindows.some((w) => w.href === n.href)),
+      ...termWindows.filter((w) => w.key !== "shell"),
+      ...navItems.filter(
+        (n) => !tmuxWindows.some((w) => w.href === n.href || (w.also ?? []).includes(n.href))
+      ),
     ]
   : navItems;
 ---
@@ -220,24 +239,34 @@ const menuItems = showTmux
   </head>
   <body class:list={{ "has-tmux": showTmux }}>
     <div class="page">
-      <header class="site-header">
-        <div class="prompt-line">
-          <a class="wordmark" href={homeHref}>
-            <span class="wordmark-prompt">ludo@labo</span><span class="wordmark-sep">:~$</span>
-          </a>
-          <button
-            type="button"
-            id="prompt-open"
-            class="prompt-open"
-            aria-haspopup="dialog"
-            aria-label={promptLabel}
-          >
-            <span class="prompt-caret" aria-hidden="true"></span>
-            <span class="prompt-placeholder">{promptHint}</span>
-          </button>
-        </div>
-        <p class="tagline">{tagline}</p>
-      </header>
+      {/* With the bar on, `ludo@labo` is the bar's session name and the
+          prompt is its `/ chercher` and `bob ❯`: the header would say both
+          twice, under a bar that is already the top of the page. Only the
+          tagline stays, on the home page. */}
+      {
+        showTmux ? (
+          isHome && <p class="tagline tagline-alone">{tagline}</p>
+        ) : (
+          <header class="site-header">
+            <div class="prompt-line">
+              <a class="wordmark" href={homeHref}>
+                <span class="wordmark-prompt">ludo@labo</span><span class="wordmark-sep">:~$</span>
+              </a>
+              <button
+                type="button"
+                id="prompt-open"
+                class="prompt-open"
+                aria-haspopup="dialog"
+                aria-label={promptLabel}
+              >
+                <span class="prompt-caret" aria-hidden="true"></span>
+                <span class="prompt-placeholder">{promptHint}</span>
+              </button>
+            </div>
+            <p class="tagline">{tagline}</p>
+          </header>
+        )
+      }
 
       <main>
         <slot />
@@ -281,6 +310,7 @@ const menuItems = showTmux
 
     <Lightbox />
     {showTmux && <TmuxBar lang={lang} windows={tmuxWindows} otherLang={otherLang} />}
+    {termCurrent && <TerminalBar lang={lang} windows={termWindows} current={termCurrent} />}
     <EasterEggs lang={lang} homeHref={homeHref} navItems={keyPages} />
     <CommandPalette lang={lang} homeHref={homeHref} navItems={menuItems} />
     <script is:inline>
@@ -432,6 +462,10 @@ const menuItems = showTmux
     100% {
       opacity: 0;
     }
+  }
+
+  .tagline-alone {
+    margin: 0 0 2rem !important;
   }
 
   .tagline {

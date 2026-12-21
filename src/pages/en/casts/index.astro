@@ -23,21 +23,25 @@ const casts = (await getCollection("castsEn")).sort(
   <a class="back" href="/en/">&larr; all articles</a>
 
   <header class="page-header">
-    <h1>Terminal recordings</h1>
+    <h1>Terminal</h1>
     <p class="lede">
-      What goes on in my console, in two windows: <a href="#right-now">right now</a>, my
-      conversations with claude.ai and my Claude Code sessions as they were
-      last night; <a href="#recordings">recordings</a>, the sessions behind the articles, replayable
-      in the browser. Most are condensed reconstructions of a Claude Code session,
-      taken from its real transcript; others are real captures of the console
-      or of the site chat. Each one carries its type, <a href="#types">defined below</a>.
+      Two windows of my console: <a href="#tmux">tmux</a>, my conversations with
+      claude.ai and my Claude Code sessions as they were last night,
+      and <a href="#casts">casts</a>, the sessions behind the articles, replayable in
+      the browser.
     </p>
   </header>
 
-  <CastsTmux lang="en">
-    <ConsoleSnapshot slot="now" lang="en" />
-    <Fragment slot="recordings">
+  <CastsTmux>
+    <ConsoleSnapshot slot="tmux" lang="en" />
+    <Fragment slot="casts">
       <h2 class="list-h">The recordings</h2>
+      <p class="lede list-lede">
+        Most are condensed reconstructions of a Claude Code session, taken
+        from its real transcript; others are real captures of the console or
+        of the site chat. Each one carries its
+        type, <a href="#types">defined below</a>.
+      </p>
       <CastList casts={casts} basePath="/en/casts" lang="en" />
     </Fragment>
   </CastsTmux>
@@ -63,6 +67,10 @@ const casts = (await getCollection("castsEn")).sort(
   .list-h {
     margin: 0 0 1rem;
     font-size: 1.15rem;
+  }
+
+  .list-lede {
+    margin-bottom: 1.25rem !important;
   }
 
   .lede {

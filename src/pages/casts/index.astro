@@ -17,22 +17,25 @@ const casts = (await getCollection("casts")).sort(
   <a class="back" href="/">&larr; tous les articles</a>
 
   <header class="page-header">
-    <h1>Enregistrements de terminal</h1>
+    <h1>Terminal</h1>
     <p class="lede">
-      Ce qui se passe dans ma console, en deux fenêtres : <a href="#en-ce-moment">en ce moment</a>,
-      mes conversations avec claude.ai et mes sessions Claude Code telles
-      qu'elles étaient hier soir ; <a href="#enregistrements">enregistrements</a>, les sessions derrière
-      les articles, rejouables dans le navigateur. La plupart sont des reconstitutions
-      condensées d'une session Claude Code, tirées de sa transcription réelle ;
-      d'autres sont des prises réelles de la console ou du chat du site.
-      Chacune porte son type, <a href="#types">défini plus bas</a>.
+      Deux fenêtres de ma console : <a href="#tmux">tmux</a>, mes conversations avec
+      claude.ai et mes sessions Claude Code telles qu'elles étaient hier soir,
+      et <a href="#casts">casts</a>, les sessions derrière les articles, rejouables dans le
+      navigateur.
     </p>
   </header>
 
-  <CastsTmux lang="fr">
-    <ConsoleSnapshot slot="now" lang="fr" />
-    <Fragment slot="recordings">
+  <CastsTmux>
+    <ConsoleSnapshot slot="tmux" lang="fr" />
+    <Fragment slot="casts">
       <h2 class="list-h">Les enregistrements</h2>
+      <p class="lede list-lede">
+        La plupart sont des reconstitutions condensées d'une session Claude
+        Code, tirées de sa transcription réelle ; d'autres sont des prises
+        réelles de la console ou du chat du site. Chacune porte
+        son type, <a href="#types">défini plus bas</a>.
+      </p>
       <CastList casts={casts} lang="fr" />
     </Fragment>
   </CastsTmux>
@@ -58,6 +61,10 @@ const casts = (await getCollection("casts")).sort(
   .list-h {
     margin: 0 0 1rem;
     font-size: 1.15rem;
+  }
+
+  .list-lede {
+    margin-bottom: 1.25rem !important;
   }
 
   .lede {

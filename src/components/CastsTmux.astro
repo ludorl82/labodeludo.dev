@@ -1,37 +1,23 @@
 ---
 /**
- * The casts page as a tmux session of its own, inside the site's (TmuxBar):
- * two windows, "right now" (the console snapshot, itself a tmux session with
- * claude.ai and every Claude Code session as windows: the third level) and
- * "recordings" (the list). Tmux in tmux in tmux, which is what the console
- * really is.
+ * The casts page holds two of the terminal's windows (TerminalBar.astro, the
+ * second status line): `tmux`, the console snapshot, itself a tmux session
+ * with claude.ai and every Claude Code session as windows; and `casts`, the
+ * list of recordings. Tmux in tmux in tmux, which is what the console is.
  *
- * The windows are plain anchors: without JavaScript both panels show, one
- * under the other, and the links scroll. With it, one panel shows at a time
- * and the address keeps the window (#enregistrements), so a link to a window
- * or to anything inside one (#types, #console) opens the right one.
+ * Without JavaScript both panels show, one under the other, and the bar's
+ * links scroll. With it, one shows at a time and the address keeps it
+ * (#casts), so a link to a window, or to anything inside one (#types,
+ * #console), opens the right one.
  */
-interface Props {
-  lang?: "fr" | "en";
-}
-const { lang = "fr" } = Astro.props;
-const t =
-  lang === "en"
-    ? { nav: "Windows of this page", now: "right-now", rec: "recordings" }
-    : { nav: "Fenêtres de cette page", now: "en-ce-moment", rec: "enregistrements" };
 ---
 
-<div class="casts-tmux" data-casts-tmux>
-  <nav class="bar" aria-label={t.nav}>
-    <span class="seg">casts</span>
-    <a class="win" href={`#${t.now}`} data-win={t.now}>1:{t.now}<span class="star" aria-hidden="true">*</span></a>
-    <a class="win" href={`#${t.rec}`} data-win={t.rec}>2:{t.rec}<span class="star" aria-hidden="true">*</span></a>
-  </nav>
-  <div class="panel" id={t.now} data-panel={t.now}>
-    <slot name="now" />
+<div data-casts-tmux>
+  <div class="panel" id="tmux" data-panel="tmux">
+    <slot name="tmux" />
   </div>
-  <div class="panel" id={t.rec} data-panel={t.rec}>
-    <slot name="recordings" />
+  <div class="panel" id="casts" data-panel="casts">
+    <slot name="casts" />
   </div>
 </div>
 
@@ -40,114 +26,24 @@ const t =
     var root = document.querySelector("[data-casts-tmux]");
     if (!root) return;
     var panels = root.querySelectorAll("[data-panel]");
-    var wins = root.querySelectorAll("[data-win]");
     function pick() {
       var id = decodeURIComponent(location.hash.slice(1));
       var target = id ? document.getElementById(id) : null;
       var panel = target && target.closest ? target.closest("[data-panel]") : null;
-      var name = panel ? panel.getAttribute("data-panel") : panels[0].getAttribute("data-panel");
+      var name = panel ? panel.getAttribute("data-panel") : "tmux";
       panels.forEach(function (p) {
         p.hidden = p.getAttribute("data-panel") !== name;
       });
-      wins.forEach(function (w) {
+      document.querySelectorAll("[data-terminal-bar] [data-win]").forEach(function (w) {
         if (w.getAttribute("data-win") === name) w.setAttribute("aria-current", "true");
         else w.removeAttribute("aria-current");
       });
-      // Something inside the window (the types legend), not the window itself.
+      // A window opens at the top of the page; something inside one (the
+      // types legend) is scrolled to.
       if (target && panel && target !== panel) target.scrollIntoView();
+      else window.scrollTo(0, 0);
     }
-    root.setAttribute("data-on", "");
     pick();
     window.addEventListener("hashchange", pick);
   })();
 </script>
-
-<style>
-  /* The page's bar is a second status line, glued to the site's: under it
-     with a mouse (where the site's is at the top), above it on a touch
-     screen (where it is at the bottom, under the thumb). Same colours, so the
-     two read as one tmux inside the other; always in reach, however long the
-     list of recordings is. */
-  .bar {
-    position: fixed;
-    inset: auto 0 calc(2.75rem + 1px + env(safe-area-inset-bottom)) 0;
-    /* just under the site's bar (90) */
-    z-index: 89;
-    display: flex;
-    align-items: stretch;
-    height: 2.25rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-    background: var(--panel);
-    border-top: 1px solid var(--panel-border);
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    white-space: nowrap;
-  }
-
-  .seg,
-  .win {
-    display: flex;
-    align-items: center;
-    padding: 0 0.75rem;
-  }
-
-  .seg {
-    background: var(--panel-border);
-    color: var(--text);
-    font-weight: 700;
-  }
-
-  .win {
-    color: var(--text-muted);
-    text-decoration: none;
-  }
-
-  .win:hover,
-  .win:focus-visible {
-    color: var(--text);
-  }
-
-  .win[aria-current="true"] {
-    background: var(--bg);
-    color: var(--text);
-    font-weight: 700;
-  }
-
-  .star {
-    visibility: hidden;
-  }
-
-  .win[aria-current="true"] .star {
-    visibility: visible;
-  }
-
-  /* Room for the second line, on top of what BaseLayout leaves for the first. */
-  :global(html body.has-tmux:has([data-casts-tmux]) .page.page) {
-    padding-bottom: 9.25rem;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .bar {
-      inset: calc(2.75rem + 1px) 0 auto 0;
-      border-top: 0;
-      border-bottom: 1px solid var(--panel-border);
-    }
-
-    :global(html body.has-tmux:has([data-casts-tmux]) .page.page) {
-      padding-top: 7.5rem;
-      padding-bottom: 4rem;
-    }
-
-    :global(html:has([data-casts-tmux])) {
-      scroll-padding-top: 5.75rem;
-    }
-  }
-
-  /* Without the site's bar (a build without SHOW_TMUX) there is nothing to
-     glue to: the bar stays in the page. */
-  :global(body:not(.has-tmux)) .bar {
-    position: static;
-    margin-bottom: 1.5rem;
-  }
-</style>

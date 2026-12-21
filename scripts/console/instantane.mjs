@@ -505,7 +505,12 @@ const DROPPED_MARK = "— passage retiré par la garde —";
 /* Beyond this, it is not a passage that is private, it is the subject: the
    window is withheld instead of being published full of holes. */
 const MAX_DROPPED = 0.25;
-const ROUNDS = 3;
+/* Three rounds withheld every large window: a session of 2,000 entries
+   still had a handful flagged at the third (2026-12-21). More rounds cost
+   time, not strictness: every flagged entry is still removed, the window
+   is still withheld if the last round flags anything, and MAX_DROPPED
+   still caps the holes. */
+const ROUNDS = 8;
 
 /** Replaces removed entries with a single mark per run. */
 function dropEntries(entries, drop) {

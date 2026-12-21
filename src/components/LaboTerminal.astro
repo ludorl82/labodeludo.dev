@@ -19,6 +19,7 @@
  */
 import { getCollection } from "astro:content";
 import arch from "../data/architecture.json";
+import { OPENERS_EN, OPENERS_FR } from "../lib/bob-openers";
 
 interface Props {
   lang: "fr" | "en";
@@ -61,13 +62,20 @@ const t = en
       input: "Command",
       welcome: "This is Bob's window. Ask him anything about the lab; help lists the commands he keeps.",
       safe: "Nothing you type runs on a machine: each command reads a public file of this site, and bob asks the chat.",
+      real: "This is not a reconstruction: a real model answers, live, on a graphics card in the lab, not in the cloud. It only knows what is published on this site and the (sanitised) inventory of the fleet. It can be wrong, and it is not Ludo speaking.",
+      expand: "full screen",
+      collapse: "reduce",
     }
   : {
       label: "Le terminal du labo",
       input: "Commande",
       welcome: "Ici, c'est chez Bob. Pose-lui une question sur le labo ; aide donne les commandes qu'il garde.",
       safe: "Rien de ce que tu tapes ne roule sur une machine : chaque commande lit un fichier public du site, et bob interroge le chat.",
+      real: "Ceci n'est pas une reconstitution : c'est un vrai modèle qui répond, en direct, sur une carte graphique du labo, pas dans le nuage. Il ne connaît que ce qui est publié sur ce site et l'inventaire (assaini) du parc. Il peut se tromper, et ce n'est pas Ludo qui parle.",
+      expand: "plein écran",
+      collapse: "réduire",
     };
+const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
 ---
 
 <section
@@ -78,9 +86,18 @@ const t = en
   data-tests={JSON.stringify(tests)}
   data-windows={JSON.stringify(windows)}
 >
+  <div class="bar">
+    <span class="title">$ bob</span>
+    <button type="button" class="full-toggle" id="lt-full" data-expand={t.expand} data-collapse={t.collapse}>{t.expand}</button>
+  </div>
   <div class="out" id="lt-out" role="log" aria-live="polite">
     <p class="dim">{t.welcome}</p>
+    <p class="dim">{t.real}</p>
     <p class="dim">{t.safe}</p>
+    {/* Real questions visitors asked (bob-openers.ts): one touch asks one. */}
+    <p class="openers" id="lt-openers">
+      {openers.map((o) => <button type="button" class="opener" data-q={o}>{o}</button>)}
+    </p>
   </div>
   <form class="line" id="lt-form">
     <label for="lt-in"><span class="who">visiteur@labo</span><span class="sep">:~$</span><span class="sr">{t.input}</span></label>
@@ -90,7 +107,9 @@ const t = en
 </section>
 
 <script>
-  import { toMessages } from "../lib/bob-memory";
+  import { MAX_TURNS, loadConversation, saveConversation, toMessages, type Turn } from "../lib/bob-memory";
+  import { renderReply } from "../lib/bob-render";
+  import { startThinking } from "../lib/bob-thinking";
 
   const root = document.querySelector<HTMLElement>(".labo-term");
   if (root) {
@@ -106,7 +125,19 @@ const t = en
     const history: string[] = [];
     let cursor = 0;
     let busy = false;
-    let turns: { role: "user" | "assistant"; content: string }[] = [];
+    // The same conversation as the palette's (bob-memory): what was said to
+    // Bob anywhere on the site continues here, links included.
+    let turns: Turn[] = [];
+    const lang: "fr" | "en" = en ? "en" : "fr";
+    const openers = root.querySelector<HTMLElement>("#lt-openers");
+    /** One of Bob's answers: its links are the ones the Worker validated,
+        made clickable by the shared renderer (articles, casts, pages). */
+    const bobLine = () => {
+      const p = document.createElement("p");
+      p.className = "bob-say";
+      out.append(p);
+      return p;
+    };
 
     const say = (text: string, cls = "") => {
       const p = document.createElement("p");
@@ -298,21 +329,42 @@ const t = en
       },
       bob: async (arg) => {
         if (!arg) return void say(en ? "bob: ask a question" : "bob : pose une question", "err");
-        const p = say(en ? "bob is thinking…" : "bob réfléchit…", "dim");
-        const sent = [...turns, { role: "user" as const, content: arg }];
+        openers?.remove();
+        const p = bobLine();
+        const stopThinking = startThinking(p, lang);
+        const sent: Turn[] = [...turns, { role: "user" as const, content: arg }].slice(-MAX_TURNS);
         try {
           const res = await fetch("/api/bob/chat", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ messages: toMessages(sent as any) }),
+            // toMessages strips the per-turn links: they are for replaying
+            // the page, not for the model.
+            body: JSON.stringify({ messages: toMessages(sent) }),
           });
           const data = await res.json();
-          p.className = "";
-          p.textContent = `● ${data.reply || (en ? "(no answer)" : "(pas de réponse)")}`;
-          if (data.reply) turns = [...sent, { role: "assistant" as const, content: data.reply }].slice(-12);
+          stopThinking();
+          // The Worker says which tier answered; when it is the local model,
+          // Bob says so himself.
+          if (data.localNote) {
+            const note = document.createElement("p");
+            note.className = "dim";
+            note.textContent = data.localNote;
+            p.before(note);
+          }
+          renderReply(p, data.reply || (en ? "(no answer)" : "(pas de réponse)"), data.links, lang);
+          if (data.reply) {
+            turns = [...sent, { role: "assistant" as const, content: data.reply, links: data.links || [] }].slice(-MAX_TURNS);
+            // Written once the answer is real, so a failed turn leaves no
+            // question hanging in storage.
+            saveConversation(turns);
+          }
         } catch {
+          stopThinking();
           p.className = "err";
           p.textContent = en ? "the line is down. try again." : "le fil est coupé. réessaie.";
+        } finally {
+          stopThinking();
+          p.scrollIntoView({ block: "nearest" });
         }
       },
     };
@@ -367,6 +419,54 @@ const t = en
       if (!(e.target as HTMLElement).closest("a") && !window.getSelection()?.toString()) input.focus({ preventScroll: true });
     });
 
+    // What was already said to Bob, here or in the palette, is replayed (not
+    // asked again: the model would answer something else), so the next
+    // question is a follow-up.
+    const before = loadConversation().turns;
+    if (before.length >= 2) {
+      openers?.remove();
+      for (const m of before) {
+        if (m.role === "user") {
+          const echo = say("", "echo");
+          const mark = document.createElement("span");
+          mark.className = "sep";
+          mark.textContent = "$ ";
+          echo.append(mark, m.content);
+        } else renderReply(bobLine(), m.content, (m.links || []) as any, lang);
+      }
+      turns = before.slice(-MAX_TURNS);
+    }
+    openers?.addEventListener("click", (e) => {
+      const q = (e.target as HTMLElement).closest<HTMLElement>("[data-q]")?.dataset.q;
+      if (q && !busy) run(q);
+    });
+
+    // Full screen: the same terminal, the same nodes, over the whole window
+    // (and over the site's bars). Escape, or the button, brings it back.
+    const full = root.querySelector<HTMLButtonElement>("#lt-full")!;
+    const setFull = (on: boolean) => {
+      root.classList.toggle("full", on);
+      document.documentElement.classList.toggle("lt-full-on", on);
+      full.textContent = (on ? full.dataset.collapse : full.dataset.expand) ?? "";
+      full.setAttribute("aria-pressed", String(on));
+      input.focus({ preventScroll: true });
+      out.lastElementChild?.scrollIntoView({ block: "nearest" });
+    };
+    full.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setFull(!root.classList.contains("full"));
+    });
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key === "Escape" && root.classList.contains("full")) {
+          e.stopImmediatePropagation();
+          setFull(false);
+        }
+      },
+      true,
+    );
+
     // A link (or Bob) can hand over a command. It is shown, not run.
     const given = new URLSearchParams(location.search).get("c");
     if (given) input.value = given.slice(0, 500);
@@ -411,6 +511,100 @@ const t = en
 
   .out :global(.dim) {
     color: var(--text-faint);
+  }
+
+  /* Bob's answers: the mark is his, the links are the renderer's. */
+  .out :global(.bob-say)::before {
+    content: "● ";
+    color: var(--accent-live);
+  }
+
+  .out :global(.bob-say a:not(.bob-link)) {
+    color: var(--accent-live);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .out :global(.links) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.2rem 0 0.6rem 1rem;
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+    color: var(--text-faint);
+    font-size: 0.8rem;
+  }
+
+  .full-toggle {
+    padding: 0.15rem 0.6rem;
+    border: 1px solid var(--panel-border);
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .full-toggle:hover,
+  .full-toggle:focus-visible {
+    border-color: var(--accent-live);
+    color: var(--text);
+  }
+
+  .openers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.75rem !important;
+  }
+
+  .opener {
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--panel-border);
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.8125rem;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .opener:hover,
+  .opener:focus-visible {
+    border-color: var(--accent-live);
+    color: var(--text);
+  }
+
+  /* Full screen: over everything of the page, bars included (90), under the
+     overlays (lightbox 100, help 200, palette 300). The log takes the room
+     and scrolls; the prompt stays at the bottom. */
+  .labo-term.full {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 1rem max(1rem, calc((100vw - 60rem) / 2));
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+    border: 0;
+    background: var(--bg);
+  }
+
+  .labo-term.full .out {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  :global(html.lt-full-on) {
+    overflow: hidden;
   }
 
   .out :global(.err) {

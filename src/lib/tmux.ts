@@ -11,19 +11,18 @@ export function tmuxWindows(lang: "fr" | "en"): TmuxWindow[] {
   return lang === "en"
     ? [
         { href: "/en/", label: "home" },
-        { href: "/en/banc/", label: "bench" },
         { href: "/en/terminal/", label: "terminal", also: ["/en/casts/"] },
+        { href: "/en/banc/", label: "bench" },
         { href: "/en/nouvelles/", label: "news" },
       ]
     : [
         { href: "/", label: "accueil" },
-        { href: "/banc/", label: "banc" },
         { href: "/terminal/", label: "terminal", also: ["/casts/"] },
         { href: "/architecture/", label: "archi" },
         { href: "/inventaire/", label: "inventaire" },
+        { href: "/banc/", label: "banc" },
         { href: "/nouvelles/", label: "nouvelles" },
         { href: "/mission/", label: "mission" },
-        { href: "/auteurs/", label: "auteurs" },
       ];
 }
 

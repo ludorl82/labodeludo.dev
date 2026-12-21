@@ -17,14 +17,14 @@ const { lang = "fr" } = Astro.props;
 const t = {
   fr: {
     heading: "En ce moment dans la console",
-    lede: "Chaque fenêtre de ma session tmux, et ce que j'y ai fait avec Claude Code, jour par jour : ce sur quoi je travaille cette semaine, et ce qui deviendra peut-être un article. Clique sur une fenêtre dans la barre du bas pour la parcourir.",
+    lede: "La première fenêtre, c'est mes conversations avec claude.ai ; les autres, mes sessions Claude Code, une par chantier. Dans chacune, ce que j'y ai fait, jour par jour : ce sur quoi je travaille cette semaine, et ce qui deviendra peut-être un article. Clique sur une fenêtre dans la barre du bas pour la parcourir.",
     disclaimer: "✔ Refait chaque soir à partir des vraies conversations, sans relecture humaine. Le modèle du labo résume chaque journée à partir d'une conversation déjà assainie : noms d'hôte, adresses et domaines remplacés par des valeurs fictives, appels d'outils sans leur sortie, et tout passage touché par une garde retiré avant le résumé. Le résumé repasse ensuite les mêmes gardes (liste blanche, liste noire du vrai inventaire, relecture par le modèle) et il est retiré s'il en touche une.",
     loading: "Chargement de l'instantané…",
     windows: "Fenêtres de la session",
   },
   en: {
     heading: "In the console right now",
-    lede: "Every window of my tmux session, and what I did in it with Claude Code, day by day: what I am working on this week, and what may become an article. The summaries are in French. Click a window in the bottom bar to browse it.",
+    lede: "The first window is my conversations with claude.ai; the others are my Claude Code sessions, one per piece of work. In each, what I did there, day by day: what I am working on this week, and what may become an article. The summaries are in French. Click a window in the bottom bar to browse it.",
     disclaimer: "✔ Redone every night from the real conversations, with no human review. The lab's model summarizes each day from a conversation that is already sanitized: hostnames, addresses and domains replaced with fictional values, tool calls without their output, and any passage a guard flags removed before the summary. The summary then goes through the same guards (allowlist, denylist of the real inventory, review by the model) and is removed if it trips one.",
     loading: "Loading the snapshot…",
     windows: "Session windows",

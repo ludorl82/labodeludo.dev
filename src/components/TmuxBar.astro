@@ -5,12 +5,17 @@
  * Behind SHOW_TMUX (staging only for now, see BaseLayout). Three rules:
  *
  *  - Phone first. One row, 44px tall, never more: the windows scroll sideways
- *    inside it and Bob's segment stays pinned at the right, under the thumb.
- *    A bar that wraps to two rows eats a long article on a small screen.
- *  - Bottom on a touch screen, top with a mouse. A browser shows the address
- *    of a hovered link in a bubble at the bottom left of the window, exactly
- *    over a bottom bar's windows; nothing in a page can move that bubble, so
- *    the bar moves (`status-position top`, in tmux's own terms).
+ *    inside it and Bob's segment stays pinned at the right. A bar that wraps
+ *    to two rows eats a long article on a small screen.
+ *  - At the top, everywhere (`status-position top`, in tmux's own terms).
+ *    With a mouse because a browser shows the address of a hovered link in a
+ *    bubble at the bottom left of the window, exactly over a bottom bar's
+ *    windows. On a touch screen too since 2026-12-21 (it was at the bottom,
+ *    under the thumb): the terminal's own status lines stack under this one,
+ *    and one stack at the top reads better than bars at both ends.
+ *  - The stack slides away when the page scrolls down and comes back when it
+ *    scrolls up, as a browser's own bar does: three lines are a lot to keep.
+ *    All of it goes, this bar included, with a mouse as on a touch screen.
  *  - Without JavaScript the windows are plain links and still work. Only
  *    Bob's segment needs a script (it opens the palette, which does too).
  *  - The window numbers are the keys: `g` then the number, the binding
@@ -102,6 +107,20 @@ const t =
       var help = document.getElementById("keyboard-help");
       if (help) help.hidden = !help.hidden;
     });
+    // The bars slide away while the page scrolls down and come back as soon
+    // as it scrolls up, or near the top.
+    var lastY = window.scrollY;
+    window.addEventListener(
+      "scroll",
+      function () {
+        var y = window.scrollY;
+        if (y < 80) document.documentElement.classList.remove("bars-away");
+        else if (y > lastY + 6) document.documentElement.classList.add("bars-away");
+        else if (y < lastY - 6) document.documentElement.classList.remove("bars-away");
+        lastY = y;
+      },
+      { passive: true }
+    );
     // Bring the current window into view when the row scrolls (a phone).
     var cur = document.querySelector(".tmux-bar [aria-current]");
     if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: "nearest", inline: "center" });
@@ -111,16 +130,15 @@ const t =
 <style>
   .tmux-bar {
     position: fixed;
-    inset: auto 0 0 0;
+    inset: 0 0 auto 0;
     /* under every overlay (lightbox 100, help 200, palette 300) */
     z-index: 90;
     display: flex;
     align-items: stretch;
     height: 2.75rem;
-    padding-bottom: env(safe-area-inset-bottom);
     box-sizing: content-box;
     background: var(--panel);
-    border-top: 1px solid var(--panel-border);
+    border-bottom: 1px solid var(--panel-border);
     font-family: var(--font-mono);
     font-size: 0.875rem;
     white-space: nowrap;
@@ -211,12 +229,25 @@ const t =
     cursor: pointer;
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .tmux-bar {
-      inset: 0 0 auto 0;
-      padding-bottom: 0;
-      border-top: 0;
-      border-bottom: 1px solid var(--panel-border);
+  /* The whole stack (this bar, the terminal's, the window's) slides away
+     together when the script below sets the class. */
+  :global(.tmux-bar),
+  :global([data-terminal-bar]),
+  :global(html[data-casts-on] body.has-tmux .bar3) {
+    transition: transform 0.2s ease;
+  }
+
+  :global(html.bars-away .tmux-bar),
+  :global(html.bars-away [data-terminal-bar]),
+  :global(html[data-casts-on].bars-away body.has-tmux .bar3) {
+    transform: translateY(-9rem);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.tmux-bar),
+    :global([data-terminal-bar]),
+    :global(html[data-casts-on] body.has-tmux .bar3) {
+      transition: none;
     }
   }
 

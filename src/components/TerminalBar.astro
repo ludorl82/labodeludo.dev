@@ -1,7 +1,7 @@
 ---
 /**
  * The terminal window's own status line: a second bar glued to the site's
- * (TmuxBar), under it with a mouse and above it on a touch screen. Three
+ * (TmuxBar), right under it. Three
  * windows, the same on /terminal/ and /casts/: the shell, the tmux session of
  * the console, the casts. BaseLayout mounts it and says which one this page
  * is; on the casts page, which holds two of them, CastsTmux moves the mark.
@@ -32,7 +32,7 @@ const label = lang === "en" ? "Windows of the terminal" : "Fenêtres du terminal
 <style>
   .bar {
     position: fixed;
-    inset: auto 0 calc(2.75rem + 1px + env(safe-area-inset-bottom)) 0;
+    inset: calc(2.75rem + 1px) 0 auto 0;
     /* just under the site's bar (90) */
     z-index: 89;
     display: flex;
@@ -41,7 +41,7 @@ const label = lang === "en" ? "Windows of the terminal" : "Fenêtres du terminal
     overflow-x: auto;
     scrollbar-width: none;
     background: var(--panel);
-    border-top: 1px solid var(--panel-border);
+    border-bottom: 1px solid var(--panel-border);
     font-family: var(--font-mono);
     font-size: 0.8rem;
     white-space: nowrap;
@@ -86,23 +86,10 @@ const label = lang === "en" ? "Windows of the terminal" : "Fenêtres du terminal
 
   /* Room for the second line, on top of what BaseLayout leaves for the first. */
   :global(html body.has-tmux:has([data-terminal-bar]) .page.page) {
-    padding-bottom: 9.25rem;
+    padding-top: 7.5rem;
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .bar {
-      inset: calc(2.75rem + 1px) 0 auto 0;
-      border-top: 0;
-      border-bottom: 1px solid var(--panel-border);
-    }
-
-    :global(html body.has-tmux:has([data-terminal-bar]) .page.page) {
-      padding-top: 7.5rem;
-      padding-bottom: 4rem;
-    }
-
-    :global(html:has([data-terminal-bar])) {
-      scroll-padding-top: 5.75rem;
-    }
+  :global(html:has([data-terminal-bar])) {
+    scroll-padding-top: 5.75rem;
   }
 </style>

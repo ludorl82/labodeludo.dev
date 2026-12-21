@@ -247,11 +247,14 @@ const t = {
     top: 0;
   }
 
-  /* The tmux status line sits at the top with a mouse (TmuxBar.astro). */
-  @media (hover: hover) and (pointer: fine) {
-    :global(body.has-tmux) thead th {
-      top: 2.8rem;
-    }
+  /* The tmux status line sits at the top (TmuxBar.astro) and slides away
+     while the page scrolls down. */
+  :global(body.has-tmux) thead th {
+    top: 2.8rem;
+  }
+
+  :global(html.bars-away body.has-tmux) thead th {
+    top: 0;
   }
 
   .num {

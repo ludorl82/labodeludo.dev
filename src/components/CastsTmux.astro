@@ -58,8 +58,7 @@
      The tmux window brings the console's own windows (ConsoleSnapshot), the
      casts window its types (CastList). In the page without JavaScript, where
      both windows show; glued under the site's bar and the terminal's with
-     it. On a touch screen those two are at the bottom, under the thumb: a
-     third there would eat the page, so this one goes to the top. */
+     it. */
   .bar3 {
     display: flex;
     align-items: stretch;
@@ -133,7 +132,7 @@
 
   html[data-casts-on] body.has-tmux .bar3 {
     position: fixed;
-    inset: 0 0 auto 0;
+    inset: calc(5rem + 2px) 0 auto 0;
     /* under the terminal's bar (89) */
     z-index: 88;
     margin: 0;
@@ -141,20 +140,10 @@
   }
 
   html[data-casts-on] body.has-tmux:has([data-terminal-bar]) .page.page {
-    padding-top: 4rem;
+    padding-top: 9.25rem;
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    html[data-casts-on] body.has-tmux .bar3 {
-      top: calc(5rem + 2px);
-    }
-
-    html[data-casts-on] body.has-tmux:has([data-terminal-bar]) .page.page {
-      padding-top: 9.25rem;
-    }
-
-    html[data-casts-on]:has([data-terminal-bar]) {
-      scroll-padding-top: 8rem;
-    }
+  html[data-casts-on]:has([data-terminal-bar]) {
+    scroll-padding-top: 8rem;
   }
 </style>

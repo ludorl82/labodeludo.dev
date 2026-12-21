@@ -121,6 +121,10 @@ const otherLang =
 // `g1`…`g9` index this list after the home page: with the bar on, they are
 // the bar's own numbers.
 const keyPages = showTmux ? tmuxWindows : navItems;
+// With the bar on, the footer keeps only what the bar does not already offer
+// (its windows, and the language switch). The palette still gets every page.
+const inBar = new Set([...tmuxWindows.map((w) => w.href), otherLang.href, "/"]);
+const footerItems = showTmux ? navItems.filter((n) => !inBar.has(n.href)) : navItems;
 ---
 
 <html lang={lang}>
@@ -235,24 +239,8 @@ const keyPages = showTmux ? tmuxWindows : navItems;
         <p>
           {footerLine}
         </p>
-        <nav class="footer-nav">
-          {
-            navItems.map((item, i) => (
-              <>
-                <span class:list={["seg", i % 2 === 0 ? "seg-a" : "seg-b"]}>
-                  <a href={item.href}>{item.label}</a>
-                </span>
-                <span
-                  class:list={[
-                    "arrow",
-                    i % 2 === 0 ? "arrow-a" : "arrow-b",
-                    i === navItems.length - 1 && "arrow-end",
-                  ]}
-                  aria-hidden="true"
-                />
-              </>
-            ))
-          }
+        <nav class="footer-nav" aria-label={lang === "en" ? "Footer" : "Pied de page"}>
+          {footerItems.map((item) => <a href={item.href}>{item.label}</a>)}
         </nav>
         {lang === "fr" && <BobStatusLine />}
         <p class="kbd-hint">
@@ -443,12 +431,21 @@ const keyPages = showTmux ? tmuxWindows : navItems;
   }
 
   .footer-nav {
-    --seg-a: #1c1c1c;
-    --seg-b: #2a2a2a;
     display: flex;
-    align-items: stretch;
     flex-wrap: wrap;
-    margin-top: 0.75rem;
+    gap: 0.25rem 1.5rem;
+    margin-top: 0.4rem;
+  }
+
+  .footer-nav a {
+    padding: 0.35rem 0;
+    color: var(--text-muted);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .footer-nav a:hover {
+    color: var(--accent-live);
   }
 
   .site-footer .outils-link {
@@ -464,81 +461,5 @@ const keyPages = showTmux ? tmuxWindows : navItems;
   .site-footer .kbd-hint {
     margin-top: 0.85rem;
     color: var(--text-faint);
-  }
-
-  .seg {
-    display: flex;
-    align-items: center;
-    padding: 0.35em 0.85em;
-    transition: background-color 0.15s ease, color 0.15s ease;
-  }
-
-  .seg a {
-    color: var(--text-muted);
-    text-decoration: none;
-  }
-
-  .seg-a {
-    background: var(--seg-a);
-  }
-
-  .seg-b {
-    background: var(--seg-b);
-  }
-
-  .seg:hover {
-    background: var(--accent-live);
-  }
-
-  .seg:hover a {
-    color: var(--bg);
-  }
-
-  /* Powerline-style slanted separators. A clip-path triangle (rather than
-     the Powerline font glyph) guarantees the arrow always fills the exact
-     height of its segment, regardless of font metrics. */
-  .arrow {
-    position: relative;
-    width: 0.6em;
-    align-self: stretch;
-    transition: background-color 0.15s ease;
-  }
-
-  .arrow::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    clip-path: polygon(0 0, 100% 50%, 0 100%);
-    transition: background-color 0.15s ease;
-  }
-
-  .arrow-a {
-    background: var(--seg-b);
-  }
-
-  .arrow-a::before {
-    background: var(--seg-a);
-  }
-
-  .arrow-b {
-    background: var(--seg-a);
-  }
-
-  .arrow-b::before {
-    background: var(--seg-b);
-  }
-
-  .arrow-end {
-    background: transparent;
-  }
-
-  /* Let the hover color bleed into the neighboring arrows, so the
-     highlight reads as one continuous slanted segment. */
-  .seg:hover + .arrow::before {
-    background: var(--accent-live);
-  }
-
-  .arrow:has(+ .seg:hover) {
-    background: var(--accent-live);
   }
 </style>

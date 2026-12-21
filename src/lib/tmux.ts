@@ -22,5 +22,7 @@ export function tmuxWindows(lang: "fr" | "en"): TmuxWindow[] {
         { href: "/inventaire/", label: "inventaire" },
         { href: "/nouvelles/", label: "nouvelles" },
         { href: "/terminal/", label: "terminal" },
+        { href: "/mission/", label: "mission" },
+        { href: "/auteurs/", label: "auteurs" },
       ];
 }

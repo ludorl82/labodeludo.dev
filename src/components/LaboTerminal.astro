@@ -160,7 +160,7 @@ const t = en
     const HELP = en
       ? [
           ["help", "this list"],
-          ["bench [model]", "the fastest models; bench qwen3 for every run of one"],
+          ["bench [model]", "every model, fastest first; bench qwen3 for every run of one"],
           ["test [id]", "Bob's tests, as recordings"],
           ["bob <question>", "ask Bob (the lab's own model answers)"],
           ["archi [host]", "the lab's machines, from the public snapshot"],
@@ -172,7 +172,7 @@ const t = en
         ]
       : [
           ["aide", "cette liste"],
-          ["banc [modèle]", "les modèles les plus rapides ; banc qwen3 pour tous les essais d'un seul"],
+          ["banc [modèle]", "tous les modèles, du plus rapide au plus lent ; banc qwen3 pour tous les essais d'un seul"],
           ["essai [id]", "les essais de Bob, en enregistrements"],
           ["bob <question>", "demander à Bob (le modèle du labo répond)"],
           ["archi [hôte]", "les machines du labo, d'après l'instantané public"],
@@ -239,22 +239,29 @@ const t = en
           ]);
           return;
         }
-        // The latest run of each model and configuration, fastest first.
+        // One line per model: the latest run of each configuration, and the
+        // faster of those. Every model, not a top 12: a slower one (qwen4,
+        // the lab's own) has to be findable too.
         const last = new Map<string, Row>();
         for (const r of rows) {
           const k = `${r.modele}|${r.config}`;
           if (!last.has(k) || last.get(k)!.date < r.date) last.set(k, r);
         }
-        const top = [...last.values()].sort((a, b) => b.decode_jps! - a.decode_jps!).slice(0, 12);
+        const best = new Map<string, Row>();
+        for (const r of last.values()) {
+          if (!best.has(r.modele) || best.get(r.modele)!.decode_jps! < r.decode_jps!) best.set(r.modele, r);
+        }
+        const top = [...best.values()].sort((a, b) => b.decode_jps! - a.decode_jps!);
+        const cards = (c: string) => (c.startsWith("1x") ? "1" : c.startsWith("3x") ? "3" : c);
         table(
-          [[en ? "model" : "modèle", unit, "config", "date"], ...top.map((r) => [r.modele, num(r.decode_jps!), r.config, r.date])],
+          [[en ? "model" : "modèle", unit, en ? "cards" : "cartes"], ...top.map((r) => [r.modele, num(r.decode_jps!), cards(r.config)])],
           (_, i) => (i ? `${verb} ${top[i - 1].modele}` : undefined),
         );
         const eg = top[0]?.modele ?? "qwen3-8b";
         say(
           en
-            ? `${rows.length} runs that fit. For every run of one model, touch its name or type bench and the name, e.g. bench ${eg} (part of the name is enough).`
-            : `${rows.length} essais qui entrent. Pour tous les essais d'un modèle, touche son nom ou tape banc et le nom, p. ex. banc ${eg} (un bout du nom suffit).`,
+            ? `${top.length} models, fastest first (${rows.length} runs that fit). For every run of one model, touch its name or type bench and the name, e.g. bench ${eg} (part of the name is enough).`
+            : `${top.length} modèles, du plus rapide au plus lent (${rows.length} essais qui entrent). Pour tous les essais d'un modèle, touche son nom ou tape banc et le nom, p. ex. banc ${eg} (un bout du nom suffit).`,
           "dim",
         );
       },

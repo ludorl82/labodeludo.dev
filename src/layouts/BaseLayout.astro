@@ -359,30 +359,19 @@ const menuItems = showTmux
     padding: 2.5rem 1.5rem 4rem;
   }
 
-  /* Room for the fixed status line, so the footer's last line clears it. */
+  /* Room for the fixed status line, at the top on every screen (see
+     TmuxBar); and an anchor must not land under it. */
   :global(body.has-tmux) .page {
-    padding-bottom: 7rem;
+    padding-top: 5.25rem;
+    padding-bottom: 4rem;
+  }
+
+  :global(html:has(body.has-tmux)) {
+    scroll-padding-top: 3.5rem;
   }
 
   :global(body.has-tmux .sudo-toast) {
-    bottom: 4.25rem;
-  }
-
-  /* With a mouse the bar is at the top (see TmuxBar): the room moves too,
-     and an anchor must not land under it. */
-  @media (hover: hover) and (pointer: fine) {
-    :global(body.has-tmux) .page {
-      padding-top: 5.25rem;
-      padding-bottom: 4rem;
-    }
-
-    :global(html:has(body.has-tmux)) {
-      scroll-padding-top: 3.5rem;
-    }
-
-    :global(body.has-tmux .sudo-toast) {
-      bottom: 1.5rem;
-    }
+    bottom: 1.5rem;
   }
 
   .site-header {

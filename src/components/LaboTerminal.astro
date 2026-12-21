@@ -60,7 +60,9 @@ const t = en
   ? {
       label: "The lab's terminal",
       input: "Command",
-      welcome: "This is Bob's window. Ask him anything about the lab; help lists the commands he keeps.",
+      welcome: "This is Bob's window. Ask him anything about the lab, or type / to see the commands he keeps.",
+      hint: "a question for Bob, or / for the commands",
+      sugg: "Commands",
       safe: "Nothing you type runs on a machine: each command reads a public file of this site, and bob asks the chat.",
       real: "This is not a reconstruction: a real model answers, live, on a graphics card in the lab, not in the cloud. It only knows what is published on this site and the (sanitised) inventory of the fleet. It can be wrong, and it is not Ludo speaking.",
       expand: "full screen",
@@ -69,7 +71,9 @@ const t = en
   : {
       label: "Le terminal du labo",
       input: "Commande",
-      welcome: "Ici, c'est chez Bob. Pose-lui une question sur le labo ; aide donne les commandes qu'il garde.",
+      welcome: "Ici, c'est chez Bob. Pose-lui une question sur le labo, ou tape / pour voir les commandes qu'il garde.",
+      hint: "une question pour Bob, ou / pour les commandes",
+      sugg: "Commandes",
       safe: "Rien de ce que tu tapes ne roule sur une machine : chaque commande lit un fichier public du site, et bob interroge le chat.",
       real: "Ceci n'est pas une reconstitution : c'est un vrai modèle qui répond, en direct, sur une carte graphique du labo, pas dans le nuage. Il ne connaît que ce qui est publié sur ce site et l'inventaire (assaini) du parc. Il peut se tromper, et ce n'est pas Ludo qui parle.",
       expand: "plein écran",
@@ -100,14 +104,18 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     </p>
   </div>
   <form class="line" id="lt-form">
+    {/* The commands, offered as soon as the line starts with a slash (as
+        opencode and Claude Code do): filled by the script, from the same
+        list as /aide. */}
+    <ul class="sugg" id="lt-sugg" role="listbox" aria-label={t.sugg} hidden></ul>
     <label for="lt-in"><span class="who">visiteur@labo</span><span class="sep">:~$</span><span class="sr">{t.input}</span></label>
-    <input id="lt-in" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="500" />
+    <input id="lt-in" type="text" placeholder={t.hint} aria-controls="lt-sugg" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="500" />
   </form>
   <noscript><p class="dim">{en ? "This terminal needs JavaScript." : "Ce terminal demande JavaScript."}</p></noscript>
 </section>
 
 <script>
-  import { MAX_TURNS, loadConversation, saveConversation, toMessages, type Turn } from "../lib/bob-memory";
+  import { MAX_TURNS, clearConversation, loadConversation, saveConversation, toMessages, type Turn } from "../lib/bob-memory";
   import { renderReply } from "../lib/bob-render";
   import { startThinking } from "../lib/bob-thinking";
 
@@ -190,7 +198,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
 
     const HELP = en
       ? [
-          ["help", "this list"],
+          ["help", "this list (or type / alone)"],
           ["bench [model]", "the fastest models; bench qwen3 for every run of one"],
           ["test [id]", "Bob's tests, as recordings"],
           ["<anything else>", "a question for Bob (the lab's own model answers)"],
@@ -202,7 +210,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
           ["clear", "clear the screen"],
         ]
       : [
-          ["aide", "cette liste"],
+          ["aide", "cette liste (ou tape / seul)"],
           ["banc [modèle]", "les modèles les plus rapides ; banc qwen3 pour tous les essais d'un seul"],
           ["essai [id]", "les essais de Bob, en enregistrements"],
           ["<tout le reste>", "une question pour Bob (le modèle du labo répond)"],
@@ -216,7 +224,13 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
 
     const commands: Record<string, (arg: string) => Promise<void> | void> = {
       help: () => table(HELP),
-      clear: () => out.replaceChildren(),
+      // The conversation with Bob goes too: it is replayed on arrival, so a
+      // screen cleared without it came back whole at the next refresh.
+      clear: () => {
+        out.replaceChildren();
+        turns = [];
+        clearConversation();
+      },
       ls: () => table(windows.map((w, i) => [`${i + 1}:${w.label}`, w.href])),
       cd: (arg) => {
         const w = windows.find((x, i) => x.label === arg || String(i + 1) === arg);
@@ -377,10 +391,17 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
       who.className = "sep";
       who.textContent = "$ ";
       echo.append(who, line);
-      const [head, ...rest] = line.trim().split(/\s+/);
-      if (!head) return;
+      const [first, ...rest] = line.trim().split(/\s+/);
+      if (!first) return;
+      // `/banc` and `banc` are the same command; the slash is what brings the
+      // list up, and what says "this is not a question".
+      const slash = first.startsWith("/");
+      const head = slash ? first.slice(1) : first;
       const name = alias[head.toLowerCase()] ?? head.toLowerCase();
       const fn = commands[name];
+      if (slash && !fn) {
+        return void say(en ? `/${head}: no such command. Type / to see them.` : `/${head} : commande inconnue. Tape / pour les voir.`, "err");
+      }
       // Bob is the concierge of this window: what is not one of his
       // commands is a question for him.
       const call = fn ? () => fn(rest.join(" ")) : () => commands.bob(line.trim());
@@ -406,7 +427,81 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
       }
       run(line);
     });
+    /* ------------------------------------------------ the slash list --- */
+    const sugg = root.querySelector<HTMLUListElement>("#lt-sugg")!;
+    // From the help table: the rows that are commands (not "<anything else>"),
+    // by their first word; `arg` says whether something is typed after it.
+    const SLASH = HELP.filter((r) => /^[a-zé]/.test(r[0]) && !r[0].startsWith("sudo")).map((r) => {
+      const [name, ...arg] = r[0].split(" ");
+      return { name, arg: arg.join(" "), desc: r[1] };
+    });
+    let picked = 0;
+    let shown: typeof SLASH = [];
+    const closeSugg = () => {
+      sugg.hidden = true;
+      shown = [];
+    };
+    const take = (c: (typeof SLASH)[number]) => {
+      closeSugg();
+      // A command that takes something is completed and waits for it; one
+      // that takes nothing, or whose argument is optional, runs.
+      if (c.arg.startsWith("<")) {
+        input.value = `/${c.name} `;
+        input.focus({ preventScroll: true });
+      } else {
+        input.value = "";
+        if (!busy) run(`/${c.name}`);
+      }
+    };
+    const drawSugg = () => {
+      const m = input.value.match(/^\/(\S*)$/);
+      shown = m ? SLASH.filter((c) => c.name.startsWith(m[1].toLowerCase())) : [];
+      if (!shown.length) return void closeSugg();
+      picked = Math.min(picked, shown.length - 1);
+      sugg.replaceChildren(
+        ...shown.map((c, i) => {
+          const li = document.createElement("li");
+          li.setAttribute("role", "option");
+          li.setAttribute("aria-selected", String(i === picked));
+          const n = document.createElement("span");
+          n.className = "n";
+          n.textContent = `/${c.name}${c.arg ? ` ${c.arg}` : ""}`;
+          const d = document.createElement("span");
+          d.className = "d";
+          d.textContent = c.desc;
+          li.append(n, d);
+          // mousedown, not click: the input must not lose focus first.
+          li.addEventListener("mousedown", (e) => {
+            e.preventDefault();
+            take(c);
+          });
+          return li;
+        }),
+      );
+      sugg.hidden = false;
+    };
+    input.addEventListener("input", () => {
+      picked = 0;
+      drawSugg();
+    });
+    input.addEventListener("blur", closeSugg);
+
     input.addEventListener("keydown", (e) => {
+      if (shown.length) {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          picked = (picked + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length;
+          return void drawSugg();
+        }
+        if (e.key === "Tab" || e.key === "Enter") {
+          e.preventDefault();
+          return void take(shown[picked]);
+        }
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          return void closeSugg();
+        }
+      }
       if (e.key === "ArrowUp" && cursor > 0) {
         e.preventDefault();
         input.value = history[--cursor];
@@ -475,10 +570,16 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
 </script>
 
 <style>
+  /* Never taller than the window: what is left between the site's bar and
+     the terminal's (the page's own padding, see BaseLayout and TerminalBar).
+     The log scrolls inside, the prompt stays in sight. */
   .labo-term {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 12.5rem);
+    min-height: 16rem;
     border: 1px solid var(--accent-live);
     padding: 1rem;
-    min-height: 60vh;
     font-family: var(--font-mono);
     font-size: 0.9375rem;
     line-height: 1.5;
@@ -597,10 +698,8 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     background: var(--bg);
   }
 
-  .labo-term.full .out {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
+  .labo-term.full {
+    height: auto;
   }
 
   :global(html.lt-full-on) {
@@ -620,11 +719,58 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     color: var(--text);
   }
 
+  .out {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
   .line {
+    position: relative;
+    flex: none;
     display: flex;
     align-items: center;
     gap: 0.5rem;
     margin-top: 0.5rem;
+  }
+
+  /* The slash list opens upwards, over the log. */
+  .sugg {
+    position: absolute;
+    inset: auto 0 100% 0;
+    max-height: min(50vh, 20rem);
+    margin: 0;
+    padding: 0.25rem 0;
+    overflow-y: auto;
+    list-style: none;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+  }
+
+  .sugg :global(li) {
+    display: flex;
+    gap: 1rem;
+    padding: 0.35rem 0.75rem;
+    cursor: pointer;
+  }
+
+  .sugg :global(li[aria-selected="true"]),
+  .sugg :global(li:hover) {
+    background: var(--bg);
+  }
+
+  .sugg :global(.n) {
+    flex: none;
+    min-width: 11rem;
+    color: var(--accent-live);
+  }
+
+  .sugg :global(.d) {
+    color: var(--text-muted);
+  }
+
+  input::placeholder {
+    color: var(--text-faint);
   }
 
   .who {
@@ -661,6 +807,11 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
   @media (max-width: 600px) {
     .who {
       display: none;
+    }
+
+    .sugg :global(li) {
+      flex-direction: column;
+      gap: 0;
     }
   }
 </style>

@@ -247,15 +247,12 @@ const t = {
     top: 0;
   }
 
-  /* The tmux status line sits at the top (TmuxBar.astro) and slides away
-     while the page scrolls down. */
+  /* The tmux status line sits at the top (TmuxBar.astro). */
   :global(body.has-tmux) thead th {
     top: 2.8rem;
   }
 
-  :global(html.bars-away body.has-tmux) thead th {
-    top: 0;
-  }
+
 
   .num {
     text-align: right;

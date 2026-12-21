@@ -147,7 +147,9 @@ const menuItems = showTmux
   ? [
       ...tmuxWindows.slice(1),
       ...termWindows.filter((w) => w.key !== "shell"),
-      ...navItems.filter((n) => !tmuxWindows.some((w) => w.href === n.href)),
+      ...navItems.filter(
+        (n) => !tmuxWindows.some((w) => w.href === n.href || (w.also ?? []).includes(n.href))
+      ),
     ]
   : navItems;
 ---

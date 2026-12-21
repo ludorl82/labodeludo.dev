@@ -258,9 +258,26 @@ const title = lang === "en" ? "Keyboard shortcuts" : "Raccourcis clavier";
   }
 
   function gotoRelativePage(delta) {
-    const current = pages.findIndex((p) => p.href === window.location.pathname);
-    const next = ((current === -1 ? 0 : current) + delta + pages.length) % pages.length;
-    gotoPage(next);
+    // With the tmux bar, `pages` holds the home page twice (index 0, and the
+    // bar's own window 1, so that g1…g9 are the bar's numbers): from the home
+    // page, "next" was the home page again. Walk the list without the repeat.
+    const cycle = pages.filter((p, i) => pages.findIndex((q) => q.href === p.href) === i);
+    // The current page is the longest prefix, as in the bar: an article
+    // belongs to the home page, a cast to the terminal window (`also`).
+    const path = window.location.pathname;
+    let current = 0;
+    let best = 0;
+    cycle.forEach((p, i) => {
+      if (i === 0) return;
+      [p.href].concat(p.also || []).forEach((prefix) => {
+        if (path.startsWith(prefix) && prefix.length > best) {
+          current = i;
+          best = prefix.length;
+        }
+      });
+    });
+    const next = cycle[(current + delta + cycle.length) % cycle.length];
+    if (next) window.location.href = next.href;
   }
 
   let pendingG = false;

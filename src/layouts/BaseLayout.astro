@@ -5,7 +5,8 @@ import EasterEggs from "../components/EasterEggs.astro";
 import CommandPalette from "../components/CommandPalette.astro";
 import BobStatusLine from "../components/BobStatusLine.astro";
 import TmuxBar from "../components/TmuxBar.astro";
-import { tmuxWindows as windowsFor } from "../lib/tmux";
+import TerminalBar from "../components/TerminalBar.astro";
+import { tmuxWindows as windowsFor, terminalWindows } from "../lib/tmux";
 import { resolveOgImage, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "../lib/ogImage";
 
 interface Props {
@@ -127,10 +128,28 @@ const keyPages = showTmux ? tmuxWindows : navItems;
 // the bar's "terminal" was /terminal/, and Mission and Auteurs were in one
 // menu and not the other. Home is left out (the palette and the wordmark have
 // it); what is not a window of this language comes after.
+// The terminal window's own windows (TerminalBar), on its two families of
+// pages: the second status line, and which of its windows this page is.
+const here = Astro.url.pathname;
+const langBase = lang === "en" ? "/en" : "";
+const termWindows = terminalWindows(lang);
+const termCurrent = !showTmux
+  ? undefined
+  : here.startsWith(`${langBase}/terminal/`)
+    ? "shell"
+    : here === `${langBase}/casts/`
+      ? "tmux"
+      : here.startsWith(`${langBase}/casts/`)
+        ? "casts"
+        : undefined;
+const isHome = here === homeHref;
 const menuItems = showTmux
   ? [
       ...tmuxWindows.slice(1),
-      ...navItems.filter((n) => !tmuxWindows.some((w) => w.href === n.href)),
+      ...termWindows.filter((w) => w.key !== "shell"),
+      ...navItems.filter(
+        (n) => !tmuxWindows.some((w) => w.href === n.href || (w.also ?? []).includes(n.href))
+      ),
     ]
   : navItems;
 ---
@@ -220,24 +239,34 @@ const menuItems = showTmux
   </head>
   <body class:list={{ "has-tmux": showTmux }}>
     <div class="page">
-      <header class="site-header">
-        <div class="prompt-line">
-          <a class="wordmark" href={homeHref}>
-            <span class="wordmark-prompt">ludo@labo</span><span class="wordmark-sep">:~$</span>
-          </a>
-          <button
-            type="button"
-            id="prompt-open"
-            class="prompt-open"
-            aria-haspopup="dialog"
-            aria-label={promptLabel}
-          >
-            <span class="prompt-caret" aria-hidden="true"></span>
-            <span class="prompt-placeholder">{promptHint}</span>
-          </button>
-        </div>
-        <p class="tagline">{tagline}</p>
-      </header>
+      {/* With the bar on, `ludo@labo` is the bar's session name and the
+          prompt is its `/ chercher` and `bob ❯`: the header would say both
+          twice, under a bar that is already the top of the page. Only the
+          tagline stays, on the home page. */}
+      {
+        showTmux ? (
+          isHome && <p class="tagline tagline-alone">{tagline}</p>
+        ) : (
+          <header class="site-header">
+            <div class="prompt-line">
+              <a class="wordmark" href={homeHref}>
+                <span class="wordmark-prompt">ludo@labo</span><span class="wordmark-sep">:~$</span>
+              </a>
+              <button
+                type="button"
+                id="prompt-open"
+                class="prompt-open"
+                aria-haspopup="dialog"
+                aria-label={promptLabel}
+              >
+                <span class="prompt-caret" aria-hidden="true"></span>
+                <span class="prompt-placeholder">{promptHint}</span>
+              </button>
+            </div>
+            <p class="tagline">{tagline}</p>
+          </header>
+        )
+      }
 
       <main>
         <slot />
@@ -247,40 +276,61 @@ const menuItems = showTmux
         <p>
           {footerLine}
         </p>
-        <nav class="footer-nav">
-          {
-            menuItems.map((item, i) => (
-              <>
-                <span class:list={["seg", i % 2 === 0 ? "seg-a" : "seg-b"]}>
-                  <a href={item.href}>{item.label}</a>
-                </span>
-                <span
-                  class:list={[
-                    "arrow",
-                    i % 2 === 0 ? "arrow-a" : "arrow-b",
-                    i === menuItems.length - 1 && "arrow-end",
-                  ]}
-                  aria-hidden="true"
-                />
-              </>
-            ))
-          }
-        </nav>
-        {lang === "fr" && <BobStatusLine />}
-        <p class="kbd-hint">
-          {lang === "en"
-            ? "Tip: / to search, : for commands, ? for every shortcut."
-            : "Astuce : / pour chercher, : pour les commandes, ? pour tous les raccourcis."}
-        </p>
-        <p class="outils-link">
-          {lang === "en" ? "Free tools: " : "Outils gratuits : "}
-          <a href="https://tu.pitonnes.ca">tu.pitonnes.ca</a>
-        </p>
+        {/* With the bar on, the bar is the navigation: the footer that
+            imitated a status line said it a second time, in another look.
+            One plain line is left. */}
+        {
+          showTmux ? (
+            <>
+              {lang === "fr" && <BobStatusLine />}
+              <p class="footer-links">
+                <a href="https://github.com/ludorl82">GitHub</a>
+                <span aria-hidden="true">·</span>
+                <a href="https://tu.pitonnes.ca">tu.pitonnes.ca</a>
+                <span aria-hidden="true">·</span>
+                <span>{lang === "en" ? "? for the shortcuts" : "? pour les raccourcis"}</span>
+              </p>
+            </>
+          ) : (
+            <>
+              <nav class="footer-nav">
+                {
+                  menuItems.map((item, i) => (
+                    <>
+                      <span class:list={["seg", i % 2 === 0 ? "seg-a" : "seg-b"]}>
+                        <a href={item.href}>{item.label}</a>
+                      </span>
+                      <span
+                        class:list={[
+                          "arrow",
+                          i % 2 === 0 ? "arrow-a" : "arrow-b",
+                          i === menuItems.length - 1 && "arrow-end",
+                        ]}
+                        aria-hidden="true"
+                      />
+                    </>
+                  ))
+                }
+              </nav>
+              {lang === "fr" && <BobStatusLine />}
+              <p class="kbd-hint">
+                {lang === "en"
+                  ? "Tip: / to search, : for commands, ? for every shortcut."
+                  : "Astuce : / pour chercher, : pour les commandes, ? pour tous les raccourcis."}
+              </p>
+              <p class="outils-link">
+                {lang === "en" ? "Free tools: " : "Outils gratuits : "}
+                <a href="https://tu.pitonnes.ca">tu.pitonnes.ca</a>
+              </p>
+            </>
+          )
+        }
       </footer>
     </div>
 
     <Lightbox />
     {showTmux && <TmuxBar lang={lang} windows={tmuxWindows} otherLang={otherLang} />}
+    {termCurrent && <TerminalBar lang={lang} windows={termWindows} current={termCurrent} />}
     <EasterEggs lang={lang} homeHref={homeHref} navItems={keyPages} />
     <CommandPalette lang={lang} homeHref={homeHref} navItems={menuItems} />
     <script is:inline>
@@ -309,30 +359,19 @@ const menuItems = showTmux
     padding: 2.5rem 1.5rem 4rem;
   }
 
-  /* Room for the fixed status line, so the footer's last line clears it. */
+  /* Room for the fixed status line, at the top on every screen (see
+     TmuxBar); and an anchor must not land under it. */
   :global(body.has-tmux) .page {
-    padding-bottom: 7rem;
+    padding-top: 5.25rem;
+    padding-bottom: 4rem;
+  }
+
+  :global(html:has(body.has-tmux)) {
+    scroll-padding-top: 3.5rem;
   }
 
   :global(body.has-tmux .sudo-toast) {
-    bottom: 4.25rem;
-  }
-
-  /* With a mouse the bar is at the top (see TmuxBar): the room moves too,
-     and an anchor must not land under it. */
-  @media (hover: hover) and (pointer: fine) {
-    :global(body.has-tmux) .page {
-      padding-top: 5.25rem;
-      padding-bottom: 4rem;
-    }
-
-    :global(html:has(body.has-tmux)) {
-      scroll-padding-top: 3.5rem;
-    }
-
-    :global(body.has-tmux .sudo-toast) {
-      bottom: 1.5rem;
-    }
+    bottom: 1.5rem;
   }
 
   .site-header {
@@ -434,6 +473,10 @@ const menuItems = showTmux
     }
   }
 
+  .tagline-alone {
+    margin: 0 0 2rem !important;
+  }
+
   .tagline {
     margin: 0.4rem 0 0;
     color: var(--text-muted);
@@ -461,6 +504,20 @@ const menuItems = showTmux
     align-items: stretch;
     flex-wrap: wrap;
     margin-top: 0.75rem;
+  }
+
+  .site-footer .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-faint);
+  }
+
+  .site-footer .footer-links a {
+    color: var(--text-muted);
   }
 
   .site-footer .outils-link {

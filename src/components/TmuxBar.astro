@@ -5,12 +5,18 @@
  * Behind SHOW_TMUX (staging only for now, see BaseLayout). Three rules:
  *
  *  - Phone first. One row, 44px tall, never more: the windows scroll sideways
- *    inside it and Bob's segment stays pinned at the right, under the thumb.
- *    A bar that wraps to two rows eats a long article on a small screen.
- *  - Bottom on a touch screen, top with a mouse. A browser shows the address
- *    of a hovered link in a bubble at the bottom left of the window, exactly
- *    over a bottom bar's windows; nothing in a page can move that bubble, so
- *    the bar moves (`status-position top`, in tmux's own terms).
+ *    inside it and Bob's segment stays pinned at the right. A bar that wraps
+ *    to two rows eats a long article on a small screen.
+ *  - At the top, everywhere (`status-position top`, in tmux's own terms).
+ *    With a mouse because a browser shows the address of a hovered link in a
+ *    bubble at the bottom left of the window, exactly over a bottom bar's
+ *    windows. On a touch screen too since 2026-12-21 (it was at the bottom,
+ *    under the thumb). The terminal's own status lines took the bottom
+ *    instead (TerminalBar, and the window's line stacked on it): the site
+ *    at the top, the open window's own menus at the bottom.
+ *  - This bar stays put. The terminal's two lines, at the bottom, slide away
+ *    when the page scrolls down and come back when it scrolls up (the script
+ *    and the rule are here because this bar is on every page).
  *  - Without JavaScript the windows are plain links and still work. Only
  *    Bob's segment needs a script (it opens the palette, which does too).
  *  - The window numbers are the keys: `g` then the number, the binding
@@ -20,6 +26,7 @@
 interface Window {
   href: string;
   label: string;
+  also?: string[];
 }
 
 interface Props {
@@ -38,9 +45,12 @@ const path = Astro.url.pathname;
 let current = 0;
 let best = 0;
 windows.forEach((w, i) => {
-  if (i > 0 && path.startsWith(w.href) && w.href.length > best) {
-    current = i;
-    best = w.href.length;
+  if (i === 0) return;
+  for (const prefix of [w.href, ...(w.also ?? [])]) {
+    if (path.startsWith(prefix) && prefix.length > best) {
+      current = i;
+      best = prefix.length;
+    }
   }
 });
 
@@ -51,7 +61,9 @@ const t =
 ---
 
 <nav class="tmux-bar" aria-label={t.nav}>
-  <span class="session" aria-hidden="true">labo</span>
+  {/* The session name is the site's wordmark, and the way home: the header
+      that carried `ludo@labo:~$` is gone from under the bar. */}
+  <a class="session" href={windows[0].href}>ludo@labo</a>
   <ol class="windows">
     {
       windows.map((w, i) => (
@@ -96,6 +108,20 @@ const t =
       var help = document.getElementById("keyboard-help");
       if (help) help.hidden = !help.hidden;
     });
+    // The terminal's bars slide away while the page scrolls down and come back as soon
+    // as it scrolls up, or near the top.
+    var lastY = window.scrollY;
+    window.addEventListener(
+      "scroll",
+      function () {
+        var y = window.scrollY;
+        if (y < 80) document.documentElement.classList.remove("bars-away");
+        else if (y > lastY + 6) document.documentElement.classList.add("bars-away");
+        else if (y < lastY - 6) document.documentElement.classList.remove("bars-away");
+        lastY = y;
+      },
+      { passive: true }
+    );
     // Bring the current window into view when the row scrolls (a phone).
     var cur = document.querySelector(".tmux-bar [aria-current]");
     if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: "nearest", inline: "center" });
@@ -105,16 +131,15 @@ const t =
 <style>
   .tmux-bar {
     position: fixed;
-    inset: auto 0 0 0;
+    inset: 0 0 auto 0;
     /* under every overlay (lightbox 100, help 200, palette 300) */
     z-index: 90;
     display: flex;
     align-items: stretch;
     height: 2.75rem;
-    padding-bottom: env(safe-area-inset-bottom);
     box-sizing: content-box;
     background: var(--panel);
-    border-top: 1px solid var(--panel-border);
+    border-bottom: 1px solid var(--panel-border);
     font-family: var(--font-mono);
     font-size: 0.875rem;
     white-space: nowrap;
@@ -133,6 +158,7 @@ const t =
     background: var(--accent-live);
     color: #000000;
     font-weight: 700;
+    text-decoration: none;
   }
 
   .windows {
@@ -204,25 +230,32 @@ const t =
     cursor: pointer;
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .tmux-bar {
-      inset: 0 0 auto 0;
-      padding-bottom: 0;
-      border-top: 0;
-      border-bottom: 1px solid var(--panel-border);
+  /* The terminal's bars (its own, the window's) slide away together when
+     the script below sets the class. */
+  :global([data-terminal-bar]),
+  :global(html[data-casts-on] body.has-tmux .bar3) {
+    transition: transform 0.2s ease;
+  }
+
+  /* This bar stays: it is the way out of the page. The terminal's lines, at
+     the bottom, leave by the bottom. */
+  :global(html.bars-away [data-terminal-bar]),
+  :global(html[data-casts-on].bars-away body.has-tmux .bar3) {
+    transform: translateY(9rem);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global([data-terminal-bar]),
+    :global(html[data-casts-on] body.has-tmux .bar3) {
+      transition: none;
     }
   }
 
-  /* No keyboard to press and no room: the hint and the session name go. */
+  /* No keyboard to press and no room: the hint goes. */
   @media (max-width: 900px) {
     .keys {
       display: none;
     }
   }
 
-  @media (max-width: 600px) {
-    .session {
-      display: none;
-    }
-  }
 </style>

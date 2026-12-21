@@ -63,7 +63,16 @@ const NO_REVIEW = flag("sans-relecture");
 // driver. Absent: no "claude.ai" window.
 const CONVERSATIONS = arg("conversations", "");
 
-const MAX_ENTRIES = 400; // per window, the most recent, in whole days
+// Per window: the latest days that have something, each one whole. It was
+// "the 400 latest entries, minus the day the cut falls in": a session that
+// wrote more than 400 entries in its last day lost that day, which was all
+// that was kept, and was published empty (the site redesign, 2026-12-20),
+// and a long piece of work only ever showed its last two or three days.
+const MAX_DAYS = 21;
+// Per day. Past it the tool lines go first, oldest first, then the oldest
+// entries: what Ludo asked and what Claude answered tell the day. A finished
+// day always keeps the same entries, so its recap does not change.
+const MAX_DAY_ENTRIES = 500;
 const MAX_CHARS = 6000; // per entry
 const CHUNK_CHARS = 6000; // per model call: beyond that, the 27B misses passages (bench of 2026-10-12)
 const DAY_CHARS = 36000; // per recap: fits in num_ctx 16384 with the answer
@@ -303,13 +312,28 @@ function entriesOf(path) {
   // `n`: the rank in the whole conversation, stable from one evening to the
   // next (the review cites it, and its cache depends on it).
   const all = out.map((e, n) => ({ ...e, n }));
-  if (all.length <= MAX_ENTRIES) return all;
-  // The cut falls in the middle of a day: that start of a day would not be
-  // summarized whole, and its recap would change every evening. It goes
-  // with the rest.
-  const kept = all.slice(-MAX_ENTRIES);
-  const cut = dayOf(kept[0].at);
-  return kept.filter((e) => dayOf(e.at) !== cut);
+  return capByDay(all);
+}
+
+/** The latest MAX_DAYS days, each capped at MAX_DAY_ENTRIES (see there). */
+function capByDay(all) {
+  const days = new Map();
+  for (const e of all) {
+    const d = dayOf(e.at);
+    if (!days.has(d)) days.set(d, []);
+    days.get(d).push(e);
+  }
+  const kept = new Set();
+  for (const d of [...days.keys()].sort().slice(-MAX_DAYS)) {
+    let es = days.get(d);
+    if (es.length > MAX_DAY_ENTRIES) {
+      let extra = es.length - MAX_DAY_ENTRIES;
+      es = es.filter((e) => !(e.r === "t" && extra-- > 0));
+      if (es.length > MAX_DAY_ENTRIES) es = es.slice(-MAX_DAY_ENTRIES);
+    }
+    for (const e of es) kept.add(e.n);
+  }
+  return all.filter((e) => kept.has(e.n));
 }
 
 /* --- guards ------------------------------------------------------------ */
@@ -495,10 +519,10 @@ function dropEntries(entries, drop) {
 
 /* --- recaps ------------------------------------------------------------ */
 
-const RECAP_VERSION = "1";
+const RECAP_VERSION = "2";
 const SYSTEM_RECAP = `Tu résumes une journée de travail entre Ludo et Claude, un assistant de programmation, dans son labo maison. Le résumé sera publié sur son site, sous la date du jour, pour des visiteurs qui veulent savoir sur quoi il travaille.
 
-Écris en français, au passé composé, en 2 à 4 phrases, un seul paragraphe, sans liste ni Markdown. Dis ce que Ludo cherchait à faire, ce qui a été fait ou décidé, et où ça en est à la fin de la journée. Appelle-les « Ludo » et « Claude ». N'ajoute rien qui ne soit pas dans l'extrait : aucun chiffre, aucun nom, aucune cause qu'il ne donne pas. Réponds en JSON.`;
+Écris en français, au passé composé, un seul paragraphe, sans liste ni Markdown. La longueur suit la journée : 2 ou 3 phrases pour une petite journée, jusqu'à 8 pour une journée chargée où plusieurs choses ont été faites. Dis ce que Ludo cherchait à faire, puis ce qui a été fait ou décidé, concrètement : chaque chose construite, corrigée, mise en ligne ou abandonnée mérite d'être nommée, plutôt qu'une formule qui les recouvre toutes. Finis par où ça en est à la fin de la journée. Appelle-les « Ludo » et « Claude ». N'ajoute rien qui ne soit pas dans l'extrait : aucun chiffre, aucun nom, aucune cause qu'il ne donne pas. Réponds en JSON.`;
 
 /** A day's text for the model: without the tools if it is too long, then
     shortened entries, then only the end. */

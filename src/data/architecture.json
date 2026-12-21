@@ -41,11 +41,6 @@
       "to": "dns:eveil.tptpt.net"
     },
     {
-      "from": "access:pfsense_router",
-      "kind": "protects",
-      "to": "dns:router.tptpt.net"
-    },
-    {
       "from": "access:unifi_network_application",
       "kind": "protects",
       "to": "dns:unifi.tptpt.net"
@@ -791,6 +786,16 @@
       "to": "app:kuma"
     },
     {
+      "from": "workload:kuma/kuma-absence",
+      "kind": "part-of",
+      "to": "app:kuma"
+    },
+    {
+      "from": "workload:kuma/kuma-absence",
+      "kind": "pinned-to",
+      "to": "host:aws"
+    },
+    {
       "from": "workload:kuma/kuma-backup",
       "kind": "part-of",
       "to": "app:kuma"
@@ -901,7 +906,7 @@
       "to": "app:visites-pitonnes"
     }
   ],
-  "generated": "2026-12-21T08:16:13+00:00",
+  "generated": "2026-12-21T20:09:38+00:00",
   "nodes": [
     {
       "id": "access:cronicle",
@@ -987,17 +992,6 @@
       "layer": "edge",
       "meta": {
         "domain": "eveil.tptpt.net"
-      },
-      "repo": "cloudflare-iac-public",
-      "source": "live/access-apps.tf"
-    },
-    {
-      "id": "access:pfsense_router",
-      "kind": "access",
-      "label": "pfSense (router)",
-      "layer": "edge",
-      "meta": {
-        "domain": "router.tptpt.net"
       },
       "repo": "cloudflare-iac-public",
       "source": "live/access-apps.tf"
@@ -1689,7 +1683,7 @@
         "origin": "https://172.16.10.254:443"
       },
       "repo": "cloudflare-iac-public",
-      "source": "live/tunnels.tf"
+      "source": "live/terraform.tfvars.example"
     },
     {
       "id": "dns:transport.tptpt.net",
@@ -1759,7 +1753,7 @@
         "origin": "https://172.16.10.254:443"
       },
       "repo": "cloudflare-iac-public",
-      "source": "live/tunnels.tf"
+      "source": "live/terraform.tfvars.example"
     },
     {
       "id": "external:ups-bob",
@@ -2634,6 +2628,17 @@
       "source": "kuma/deadman-heartbeat-cronjob.yaml"
     },
     {
+      "id": "workload:kuma/kuma-absence",
+      "kind": "workload",
+      "label": "kuma-absence",
+      "layer": "cluster",
+      "meta": {
+        "kind": "CronJob"
+      },
+      "repo": "k3s-iac-public",
+      "source": "kuma/absence-cronjob.yaml"
+    },
+    {
       "id": "workload:kuma/kuma-backup",
       "kind": "workload",
       "label": "kuma-backup",
@@ -2815,20 +2820,20 @@
   ],
   "sources": {
     "aws-iac-public": {
-      "commit": "a6aa8ef",
-      "date": "2026-12-20T11:08:53-05:00"
+      "commit": "fa8686e",
+      "date": "2026-12-21T11:08:45-05:00"
     },
     "cloudflare-iac-public": {
-      "commit": "1138873",
-      "date": "2026-12-20T14:57:57-05:00"
+      "commit": "d76e06e",
+      "date": "2026-12-21T13:59:03-05:00"
     },
     "k3s-iac-public": {
-      "commit": "5c8ed53",
-      "date": "2026-12-20T15:41:04-05:00"
+      "commit": "f51c4e6",
+      "date": "2026-12-21T15:05:51-05:00"
     },
     "nixos-iac-public": {
-      "commit": "89cbbea",
-      "date": "2026-12-21T02:30:34-05:00"
+      "commit": "be44806",
+      "date": "2026-12-21T14:08:16-05:00"
     }
   },
   "topologyVersion": 1

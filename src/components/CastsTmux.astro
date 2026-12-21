@@ -1,0 +1,156 @@
+---
+/**
+ * The casts page holds two of the terminal's windows (TerminalBar.astro, the
+ * second status line): `tmux`, the console snapshot, itself a tmux session
+ * with claude.ai and every Claude Code session as windows; and `casts`, the
+ * list of recordings. Tmux in tmux in tmux, which is what the console is.
+ *
+ * Without JavaScript both panels show, one under the other, and the bar's
+ * links scroll. With it, one shows at a time and the address keeps it
+ * (#casts), so a link to a window, or to anything inside one (#types,
+ * #console), opens the right one.
+ */
+---
+
+<div data-casts-tmux>
+  <div class="panel" id="ludo" data-panel="tmux">
+    <slot name="tmux" />
+  </div>
+  <div class="panel" id="casts" data-panel="casts">
+    <slot name="casts" />
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    var root = document.querySelector("[data-casts-tmux]");
+    if (!root) return;
+    var panels = root.querySelectorAll("[data-panel]");
+    function pick() {
+      var id = decodeURIComponent(location.hash.slice(1));
+      var target = id ? document.getElementById(id) : null;
+      var panel = target && target.closest ? target.closest("[data-panel]") : null;
+      var name = panel ? panel.getAttribute("data-panel") : "tmux";
+      // A filtered list is the casts window, with or without its anchor.
+      if (!panel && /[?&]type=/.test(location.search)) name = "casts";
+      panels.forEach(function (p) {
+        p.hidden = p.getAttribute("data-panel") !== name;
+      });
+      document.querySelectorAll("[data-terminal-bar] [data-win]").forEach(function (w) {
+        if (w.getAttribute("data-win") === name) w.setAttribute("aria-current", "true");
+        else w.removeAttribute("aria-current");
+      });
+      // A window opens at the top of the page; something inside one (the
+      // types legend) is scrolled to. The browser scrolls to the anchor on
+      // its own, before or after this runs depending on how we got here (a
+      // click, a link from another page, a reload): say it again afterwards.
+      if (target && panel && target !== panel) target.scrollIntoView();
+      else {
+        window.scrollTo(0, 0);
+        setTimeout(function () {
+          window.scrollTo(0, 0);
+        }, 0);
+      }
+    }
+    // From here on one window shows at a time, so its third status line can
+    // be glued under the other two (see the style below).
+    document.documentElement.setAttribute("data-casts-on", "");
+    pick();
+    window.addEventListener("hashchange", pick);
+    window.addEventListener("load", pick);
+  })();
+</script>
+
+<style is:global>
+  /* The third status line: what is inside the terminal window that is open.
+     The tmux window brings the console's own windows (ConsoleSnapshot), the
+     casts window its types (CastList). In the page without JavaScript, where
+     both windows show; stacked on the terminal's bar, at the bottom of the
+     screen, with it. */
+  .bar3 {
+    display: flex;
+    align-items: stretch;
+    height: 2.25rem;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .bar3 .seg,
+  .bar3 .win,
+  .bar3 .end {
+    display: flex;
+    align-items: center;
+    padding: 0 0.75rem;
+  }
+
+  .bar3 .seg {
+    color: var(--text-faint);
+    border-right: 1px solid var(--panel-border);
+  }
+
+  .bar3 .wins {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .bar3 .win {
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+
+  .bar3 .win:hover,
+  .bar3 .win:focus-visible {
+    color: var(--text);
+  }
+
+  .bar3 .win[aria-current="true"] {
+    background: var(--bg);
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .bar3 .held-tab {
+    color: var(--text-faint);
+    text-decoration: line-through;
+  }
+
+  .bar3 .n {
+    margin-left: 0.4rem;
+    color: var(--text-faint);
+    font-weight: 400;
+  }
+
+  .bar3 .end {
+    color: var(--text-faint);
+  }
+
+  @media (max-width: 900px) {
+    .bar3 .end {
+      display: none;
+    }
+  }
+
+  html[data-casts-on] body.has-tmux .bar3 {
+    position: fixed;
+    /* Stacked on the terminal's bar, at the bottom. One pixel behind it
+       (89 is in front): at some zoom levels the two did not meet and the
+       page showed between them. */
+    box-sizing: border-box;
+    inset: auto 0 calc(2.25rem + env(safe-area-inset-bottom)) 0;
+    z-index: 88;
+    margin: 0;
+    border-width: 1px 0;
+  }
+
+  html[data-casts-on] body.has-tmux:has([data-terminal-bar]) .page.page {
+    padding-bottom: 8.75rem;
+  }
+</style>

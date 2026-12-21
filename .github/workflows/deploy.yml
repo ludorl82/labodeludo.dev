@@ -136,6 +136,14 @@ jobs:
           curl -fsS --max-time 20 https://labodeludo.dev/banc/resultats.json -o dist/banc/resultats.json \
             && python3 -c 'import json,sys; json.load(open(sys.argv[1]))' dist/banc/resultats.json \
             || { echo "no bench results in prod yet"; rm -f dist/banc/resultats.json; }
+      # Same for the console snapshot (/casts/, the tmux window): it is
+      # dropped only next to the prod site, already sanitized and public.
+      - name: Copy the console snapshot from prod
+        run: |
+          mkdir -p dist/console
+          curl -fsS --max-time 20 https://labodeludo.dev/console/instantane.json -o dist/console/instantane.json \
+            && python3 -c 'import json,sys; json.load(open(sys.argv[1]))' dist/console/instantane.json \
+            || { echo "no console snapshot in prod"; rm -f dist/console/instantane.json; }
       - name: Publish to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}

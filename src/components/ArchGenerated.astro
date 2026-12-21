@@ -786,7 +786,8 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
 
   @media (max-width: 900px) {
     .fiche {
-      inset: auto 0 calc(2.75rem + env(safe-area-inset-bottom)) 0;
+      inset: auto 0 0 0;
+      padding-bottom: env(safe-area-inset-bottom);
       width: auto;
       max-height: 55vh;
       border-width: 1px 0 0;

@@ -116,10 +116,27 @@ const t = en
       p.scrollIntoView({ block: "nearest" });
       return p;
     };
-    const table = (rows: string[][]) => {
+    // `act` turns a row's first cell into a button that runs a command
+    // (on a phone, touching a model name beats typing it).
+    const table = (rows: string[][], act?: (r: string[], i: number) => string | undefined) => {
       const w = rows[0].map((_, i) => Math.max(...rows.map((r) => r[i].length)));
       const pre = document.createElement("pre");
-      pre.textContent = rows.map((r) => r.map((c, i) => c.padEnd(w[i])).join("  ").trimEnd()).join("\n");
+      rows.forEach((r, n) => {
+        const cmd = act?.(r, n);
+        const cells = r.map((c, i) => c.padEnd(w[i]));
+        if (cmd) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "cmd";
+          b.textContent = r[0];
+          b.title = cmd;
+          b.addEventListener("click", () => {
+            if (!busy) run(cmd);
+          });
+          pre.append(b, (cells[0].slice(r[0].length) + "  " + cells.slice(1).join("  ")).trimEnd());
+        } else pre.append(cells.join("  ").trimEnd());
+        if (n < rows.length - 1) pre.append("\n");
+      });
       out.append(pre);
       pre.scrollIntoView({ block: "nearest" });
     };
@@ -143,7 +160,7 @@ const t = en
     const HELP = en
       ? [
           ["help", "this list"],
-          ["bench [model]", "the bench: the fastest models, or every run of one"],
+          ["bench [model]", "the fastest models; bench qwen3 for every run of one"],
           ["test [id]", "Bob's tests, as recordings"],
           ["bob <question>", "ask Bob (the lab's own model answers)"],
           ["archi [host]", "the lab's machines, from the public snapshot"],
@@ -155,7 +172,7 @@ const t = en
         ]
       : [
           ["aide", "cette liste"],
-          ["banc [modèle]", "le banc : les modèles les plus rapides, ou tous les essais d'un seul"],
+          ["banc [modèle]", "les modèles les plus rapides ; banc qwen3 pour tous les essais d'un seul"],
           ["essai [id]", "les essais de Bob, en enregistrements"],
           ["bob <question>", "demander à Bob (le modèle du labo répond)"],
           ["archi [hôte]", "les machines du labo, d'après l'instantané public"],
@@ -186,15 +203,38 @@ const t = en
       bench: async (arg) => {
         const rows = (await loadBench()).filter((r) => r.statut === "ok" && r.decode_jps);
         const unit = en ? "tok/s" : "j/s";
+        const verb = en ? "bench" : "banc";
         if (arg) {
-          const mine = rows.filter((r) => r.modele.toLowerCase().includes(arg.toLowerCase()));
-          if (!mine.length) return void say(en ? `bench: nothing for "${arg}"` : `banc : rien pour « ${arg} »`, "err");
-          mine.sort((a, b) => b.date.localeCompare(a.date));
+          const q = arg.toLowerCase();
+          const names = [...new Set(rows.map((r) => r.modele))].sort();
+          // An exact name wins; otherwise every name that contains what was typed.
+          const exact = names.find((n) => n.toLowerCase() === q);
+          const hits = exact ? [exact] : names.filter((n) => n.toLowerCase().includes(q));
+          if (hits.length !== 1) {
+            const list = hits.length ? hits : names;
+            say(
+              hits.length
+                ? en ? `bench: "${arg}" matches ${hits.length} models. Pick one:` : `banc : « ${arg} » correspond à ${hits.length} modèles. Choisis-en un :`
+                : en ? `bench: no model contains "${arg}". The models:` : `banc : aucun modèle ne contient « ${arg} ». Les modèles :`,
+              hits.length ? "" : "err",
+            );
+            table([[en ? "model" : "modèle"], ...list.map((n) => [n])], (_, i) => (i ? `${verb} ${list[i - 1]}` : undefined));
+            say(en ? `touch a name, or type ${verb} <full name>` : `touche un nom, ou tape ${verb} <nom complet>`, "dim");
+            return;
+          }
+          const mine = rows.filter((r) => r.modele === hits[0]).sort((a, b) => b.date.localeCompare(a.date));
+          say(
+            en
+              ? `${hits[0]}: ${mine.length} run${mine.length > 1 ? "s" : ""}, newest first`
+              : `${hits[0]} : ${mine.length} essai${mine.length > 1 ? "s" : ""}, du plus récent au plus ancien`,
+          );
+          // No model column: it is the same on every row. Speed comes first,
+          // so it shows on a phone before the table scrolls sideways.
           table([
-            ["date", en ? "model" : "modèle", en ? "engine" : "moteur", "config", unit, en ? "peak MiB" : "pic Mio", "tests"],
+            ["date", unit, en ? "peak MiB" : "pic Mio", "config", en ? "engine" : "moteur", "tests"],
             ...mine.slice(0, 15).map((r) => [
-              r.date, r.modele, `${r.moteur} ${r.version}`, r.config, num(r.decode_jps!),
-              String(r.vram_pic_total_mio ?? ""), Object.values(r.qualite ?? {}).join(" "),
+              r.date, num(r.decode_jps!), String(r.vram_pic_total_mio ?? ""), r.config,
+              `${r.moteur} ${r.version}`, Object.values(r.qualite ?? {}).join(" "),
             ]),
           ]);
           return;
@@ -206,11 +246,17 @@ const t = en
           if (!last.has(k) || last.get(k)!.date < r.date) last.set(k, r);
         }
         const top = [...last.values()].sort((a, b) => b.decode_jps! - a.decode_jps!).slice(0, 12);
-        table([
-          [en ? "model" : "modèle", "config", unit, "date"],
-          ...top.map((r) => [r.modele, r.config, num(r.decode_jps!), r.date]),
-        ]);
-        say(en ? `${rows.length} runs that fit. bench <model> for one model.` : `${rows.length} essais qui entrent. banc <modèle> pour un seul.`, "dim");
+        table(
+          [[en ? "model" : "modèle", unit, "config", "date"], ...top.map((r) => [r.modele, num(r.decode_jps!), r.config, r.date])],
+          (_, i) => (i ? `${verb} ${top[i - 1].modele}` : undefined),
+        );
+        const eg = top[0]?.modele ?? "qwen3-8b";
+        say(
+          en
+            ? `${rows.length} runs that fit. For every run of one model, touch its name or type bench and the name, e.g. bench ${eg} (part of the name is enough).`
+            : `${rows.length} essais qui entrent. Pour tous les essais d'un modèle, touche son nom ou tape banc et le nom, p. ex. banc ${eg} (un bout du nom suffit).`,
+          "dim",
+        );
       },
       test: (arg) => {
         if (!arg) {
@@ -348,6 +394,17 @@ const t = en
     overflow-x: auto;
     font: inherit;
     color: var(--text-muted);
+  }
+
+  .out :global(button.cmd) {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--text);
+    text-decoration: underline dotted;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
   }
 
   .out :global(.dim) {

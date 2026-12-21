@@ -343,8 +343,8 @@ const canAsk = true;
     // The palette shows one question and one answer. It is the site's
     // navigation first: you come here to get somewhere, and a transcript
     // accumulating under the search box turns a way-finding tool into a chat
-    // window. The full transcript lives on /auteurs/bob, where the widget
-    // keeps six turns and the whole page is about talking to him.
+    // window. The full transcript lives in Bob's terminal (/terminal/), which
+    // replays the same conversation and is all about talking to him.
     let answerShown = false;
 
     // What is *displayed* is one exchange; what is *remembered* is the whole
@@ -712,14 +712,12 @@ const canAsk = true;
       }
     }
 
-    // There is no /en/auteurs/ — the author pages exist in French only, and a
-    // language-mirrored href here would have been a confident 404. Bob answers
-    // in the question's language wherever he is, so the page being French
-    // chrome costs an English visitor nothing but the nav around it.
-    const BOB_PAGE = "/auteurs/bob/";
+    // Bob's terminal, which exists in both languages (the chat used to live
+    // on his author page, French only).
+    const BOB_PAGE = lang === "en" ? "/en/terminal/" : "/terminal/";
 
     // Nothing to hand over any more: the conversation was written to storage
-    // when the answer arrived, and the author page reads the same key. This is
+    // when the answer arrived, and the terminal reads the same key. This is
     // now an ordinary link — which is the version that also works when
     // JavaScript has already done its part, and one mechanism instead of two.
     function addContinueRow() {

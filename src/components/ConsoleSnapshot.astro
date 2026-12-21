@@ -187,7 +187,9 @@ const t = {
     const first =
       snap.windows.find((w) => w.index === wanted) ??
       [...snap.windows]
-        .filter((w) => w.status === "publiee")
+        // …that has something to show: a session opened today has no day
+        // summarized yet, and would open on an empty page.
+        .filter((w) => w.status === "publiee" && w.jours?.some((d) => d.resume))
         .sort((a, b) => b.activity.localeCompare(a.activity))[0] ??
       snap.windows[0];
     if (first) show(first, buttons);

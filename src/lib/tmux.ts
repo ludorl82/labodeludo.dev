@@ -29,17 +29,19 @@ export function tmuxWindows(lang: "fr" | "en"): TmuxWindow[] {
 
 /**
  * The terminal window is a tmux session of its own (TerminalBar.astro), the
- * same on its two pages: the shell (commands), the tmux session of the
- * console as it was last night (claude.ai and every Claude Code session), and
- * the casts (recordings). `key` is what the pages and the bar agree on.
+ * same on its two pages. They are named after who is in them: `bob`, the
+ * shell where Bob answers and the commands of the site live; `ludo`, Ludo's
+ * own tmux session as it was last night (claude.ai and every Claude Code
+ * session); and the casts (recordings). `key` is what the pages and the bar
+ * agree on, and predates the names.
  */
 export type TerminalWindow = { key: "shell" | "tmux" | "casts"; href: string; label: string };
 
 export function terminalWindows(lang: "fr" | "en"): TerminalWindow[] {
   const base = lang === "en" ? "/en" : "";
   return [
-    { key: "shell", href: `${base}/terminal/`, label: "shell" },
-    { key: "tmux", href: `${base}/casts/#tmux`, label: "tmux" },
+    { key: "shell", href: `${base}/terminal/`, label: "bob" },
+    { key: "tmux", href: `${base}/casts/#ludo`, label: "ludo" },
     { key: "casts", href: `${base}/casts/#casts`, label: "casts" },
   ];
 }

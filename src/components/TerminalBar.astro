@@ -32,7 +32,9 @@ const label = lang === "en" ? "Windows of the terminal" : "Fenêtres du terminal
 <style>
   .bar {
     position: fixed;
-    inset: calc(2.75rem + 1px) 0 auto 0;
+    /* One pixel under the site's bar, which is in front (see .bar3). */
+    box-sizing: border-box;
+    inset: 2.75rem 0 auto 0;
     /* just under the site's bar (90) */
     z-index: 89;
     display: flex;

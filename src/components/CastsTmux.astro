@@ -13,7 +13,7 @@
 ---
 
 <div data-casts-tmux>
-  <div class="panel" id="tmux" data-panel="tmux">
+  <div class="panel" id="ludo" data-panel="tmux">
     <slot name="tmux" />
   </div>
   <div class="panel" id="casts" data-panel="casts">
@@ -41,15 +41,23 @@
         else w.removeAttribute("aria-current");
       });
       // A window opens at the top of the page; something inside one (the
-      // types legend) is scrolled to.
+      // types legend) is scrolled to. The browser scrolls to the anchor on
+      // its own, before or after this runs depending on how we got here (a
+      // click, a link from another page, a reload): say it again afterwards.
       if (target && panel && target !== panel) target.scrollIntoView();
-      else window.scrollTo(0, 0);
+      else {
+        window.scrollTo(0, 0);
+        setTimeout(function () {
+          window.scrollTo(0, 0);
+        }, 0);
+      }
     }
     // From here on one window shows at a time, so its third status line can
     // be glued under the other two (see the style below).
     document.documentElement.setAttribute("data-casts-on", "");
     pick();
     window.addEventListener("hashchange", pick);
+    window.addEventListener("load", pick);
   })();
 </script>
 
@@ -132,8 +140,10 @@
 
   html[data-casts-on] body.has-tmux .bar3 {
     position: fixed;
-    inset: calc(5rem + 2px) 0 auto 0;
-    /* under the terminal's bar (89) */
+    /* One pixel under the terminal's bar (89), which is in front: at some
+       zoom levels the two did not meet and the page showed between them. */
+    box-sizing: border-box;
+    inset: 5rem 0 auto 0;
     z-index: 88;
     margin: 0;
     border-width: 0 0 1px;

@@ -123,6 +123,8 @@ const typesLabel = lang === "en" ? "What each type is" : "Ce que chaque type veu
       e.preventDefault();
       history.replaceState(null, "", a.href);
       applyFilter(nav, a.dataset.filter ?? "");
+      // The list just changed under the reader: back to its top.
+      window.scrollTo(0, 0);
     });
   }
 </script>

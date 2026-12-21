@@ -150,7 +150,7 @@ const t = {
     }
     // Only on a click: on arrival, the page's address does not change.
     if (clicked) {
-      history.replaceState(null, "", `#tmux-${w.index}`);
+      history.replaceState(null, "", `#ludo-${w.index}`);
       window.scrollTo(0, 0);
     }
   }
@@ -172,7 +172,7 @@ const t = {
     const buttons = new Map<number, HTMLElement>();
     for (const w of snap.windows) {
       const b = el("a", "win", `${w.index}:${w.name}${w.active ? "*" : ""}`) as HTMLAnchorElement;
-      b.href = `#tmux-${w.index}`;
+      b.href = `#ludo-${w.index}`;
       if (w.status === "retenue") b.classList.add("held-tab");
       b.addEventListener("click", (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -183,7 +183,7 @@ const t = {
       wins.append(b);
     }
 
-    const wanted = Number(location.hash.match(/^#(?:tmux|fenetre)-(\d+)$/)?.[1]);
+    const wanted = Number(location.hash.match(/^#(?:ludo|tmux|fenetre)-(\d+)$/)?.[1]);
     const first =
       snap.windows.find((w) => w.index === wanted) ??
       [...snap.windows]

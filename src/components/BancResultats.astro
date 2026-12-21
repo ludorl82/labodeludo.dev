@@ -74,7 +74,7 @@ const t = {
   const EN = root.dataset.lang === "en";
   const S = EN
     ? {
-        cols: ["Date", "Model", "Engine", "Cards", "Result", "Output (tok/s)", "First token (s)", "Peak VRAM (GiB)", "Load (s)", "Basics /7", "HA tools /4", "Québécois /8", "Night verdicts /13", "MCP tools /17"],
+        cols: ["Model", "Date", "Engine", "Cards", "Result", "Output (tok/s)", "First token (s)", "Peak VRAM (GiB)", "Load (s)", "Basics /7", "HA tools /4", "Québécois /8", "Night verdicts /13", "MCP tools /17"],
         statuts: { ok: "ok", ne_rentre_pas: "does not fit", trop_gros: "too big", echec: "failed", introuvable: "not found" } as Record<string, string>,
         none: "No results here. They are only placed next to the site in production.",
         vide: "No measurements for these cards yet.",
@@ -82,7 +82,7 @@ const t = {
         locale: "en-CA",
       }
     : {
-        cols: ["Date", "Modèle", "Moteur", "Cartes", "Résultat", "Écriture (j/s)", "Premier jeton (s)", "VRAM pic (Gio)", "Chargement (s)", "Base /7", "Outils HA /4", "Québécois /8", "Verdicts de nuit /13", "Outils MCP /17"],
+        cols: ["Modèle", "Date", "Moteur", "Cartes", "Résultat", "Écriture (j/s)", "Premier jeton (s)", "VRAM pic (Gio)", "Chargement (s)", "Base /7", "Outils HA /4", "Québécois /8", "Verdicts de nuit /13", "Outils MCP /17"],
         statuts: { ok: "ok", ne_rentre_pas: "n'entre pas", trop_gros: "trop gros", echec: "échec", introuvable: "introuvable" } as Record<string, string>,
         none: "Pas de résultats ici. Ils ne sont déposés qu'à côté du site en production.",
         vide: "Aucune mesure pour ces cartes.",
@@ -131,8 +131,8 @@ const t = {
       const tr = document.createElement("tr");
       if (!ok) tr.className = "ko";
       tr.append(
-        cell("td", day(m.date)),
         cell("th", m.modele + (m.quant ? ` (${m.quant})` : ""), "modele"),
+        cell("td", day(m.date)),
         cell("td", engine(m)),
         cell("td", m.config.startsWith("1x") ? "1" : "3", "num"),
         cell("td", S.statuts[m.statut] ?? m.statut),
@@ -152,7 +152,20 @@ const t = {
 
   async function main() {
     const tr = document.createElement("tr");
-    S.cols.forEach((c, i) => tr.append(cell("th", c, i >= 5 || i === 3 ? "num" : "")));
+    // The unit or the scale goes on a second, fainter line ("Écriture" over
+    // "(j/s)"): the columns are as narrow as their numbers, not their titles.
+    S.cols.forEach((c, i) => {
+      const [, name, unit] = c.match(/^(.*?)(?: ([(/].*))?$/)!;
+      const th = cell("th", name, [i >= 5 || i === 3 ? "num" : "", i === 0 ? "modele" : ""].join(" ").trim());
+      th.scope = "col";
+      if (unit) {
+        const u = document.createElement("span");
+        u.className = "unit";
+        u.textContent = unit;
+        th.append(u);
+      }
+      tr.append(th);
+    });
     head.replaceChildren(tr);
     let res: Results;
     try {
@@ -222,55 +235,86 @@ const t = {
     color: var(--bg);
   }
 
-  /* The table scrolls inside its frame; the page, never. */
+  /* The table scrolls inside its frame, both ways; the page, never. The frame
+     is no taller than the window, so the header row stays in sight, and the
+     model's name stays on the left when the table scrolls sideways.
+
+     The rows are built by the script, so they carry no scope attribute:
+     everything under the table is :global, anchored on the scoped .wrap. */
   .wrap {
-    overflow-x: auto;
+    overflow: auto;
     max-width: 100%;
+    max-height: calc(100dvh - 5rem);
+    border: 1px solid var(--panel-border);
   }
 
   table {
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     font-size: 0.85rem;
     white-space: nowrap;
     width: 100%;
   }
 
-  th,
-  td {
-    padding: 0.35rem 0.6rem;
+  .wrap :global(th),
+  .wrap :global(td) {
+    padding: 0.35rem 0.75rem;
     border-bottom: 1px solid var(--panel-border);
     text-align: left;
+    background: var(--bg);
   }
 
-  thead th {
-    font-weight: 600;
-    color: var(--text-muted);
+  .wrap :global(thead th) {
     position: sticky;
     top: 0;
+    z-index: 2;
+    vertical-align: bottom;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--text-faint);
   }
 
-  /* The tmux status line sits at the top (TmuxBar.astro). */
-  :global(body.has-tmux) thead th {
-    top: 2.8rem;
+  .wrap :global(.unit) {
+    display: block;
+    font-weight: 400;
+    font-size: 0.75rem;
+    color: var(--text-faint);
   }
 
-
-
-  .num {
+  .wrap :global(.num) {
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
 
-  tbody th.modele {
+  .wrap :global(th.modele) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    max-width: 16rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-right: 1px solid var(--panel-border);
+  }
+
+  .wrap :global(thead th.modele) {
+    z-index: 3;
+  }
+
+  .wrap :global(tbody th.modele) {
     font-weight: 600;
   }
 
-  tr.ko td,
-  tr.ko th {
+  /* The row under the pointer reads across in one go. */
+  .wrap :global(tbody tr:hover > *) {
+    background: var(--panel);
+  }
+
+  .wrap :global(tr.ko td),
+  .wrap :global(tr.ko th) {
     color: var(--text-muted);
   }
 
-  .placeholder {
+  .wrap :global(.placeholder) {
     color: var(--text-muted);
     white-space: normal;
   }

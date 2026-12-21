@@ -121,6 +121,18 @@ const otherLang =
 // `g1`…`g9` index this list after the home page: with the bar on, they are
 // the bar's own numbers.
 const keyPages = showTmux ? tmuxWindows : navItems;
+// One list of pages. With the bar on, the palette (the prompt at the top) and
+// the footer name the same pages as the bar, by the same names: they used to
+// keep the older list, where "Terminal" was the recordings (/casts/) while
+// the bar's "terminal" was /terminal/, and Mission and Auteurs were in one
+// menu and not the other. Home is left out (the palette and the wordmark have
+// it); what is not a window of this language comes after.
+const menuItems = showTmux
+  ? [
+      ...tmuxWindows.slice(1),
+      ...navItems.filter((n) => !tmuxWindows.some((w) => w.href === n.href)),
+    ]
+  : navItems;
 ---
 
 <html lang={lang}>
@@ -237,7 +249,7 @@ const keyPages = showTmux ? tmuxWindows : navItems;
         </p>
         <nav class="footer-nav">
           {
-            navItems.map((item, i) => (
+            menuItems.map((item, i) => (
               <>
                 <span class:list={["seg", i % 2 === 0 ? "seg-a" : "seg-b"]}>
                   <a href={item.href}>{item.label}</a>
@@ -246,7 +258,7 @@ const keyPages = showTmux ? tmuxWindows : navItems;
                   class:list={[
                     "arrow",
                     i % 2 === 0 ? "arrow-a" : "arrow-b",
-                    i === navItems.length - 1 && "arrow-end",
+                    i === menuItems.length - 1 && "arrow-end",
                   ]}
                   aria-hidden="true"
                 />
@@ -270,7 +282,7 @@ const keyPages = showTmux ? tmuxWindows : navItems;
     <Lightbox />
     {showTmux && <TmuxBar lang={lang} windows={tmuxWindows} otherLang={otherLang} />}
     <EasterEggs lang={lang} homeHref={homeHref} navItems={keyPages} />
-    <CommandPalette lang={lang} homeHref={homeHref} navItems={navItems} />
+    <CommandPalette lang={lang} homeHref={homeHref} navItems={menuItems} />
     <script is:inline>
       // Opening is a custom event so the palette owns its own state and this
       // layout needs to know nothing about it. Hovering prefetches the corpus,

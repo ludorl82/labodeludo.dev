@@ -20,6 +20,7 @@
 interface Window {
   href: string;
   label: string;
+  also?: string[];
 }
 
 interface Props {
@@ -38,9 +39,12 @@ const path = Astro.url.pathname;
 let current = 0;
 let best = 0;
 windows.forEach((w, i) => {
-  if (i > 0 && path.startsWith(w.href) && w.href.length > best) {
-    current = i;
-    best = w.href.length;
+  if (i === 0) return;
+  for (const prefix of [w.href, ...(w.also ?? [])]) {
+    if (path.startsWith(prefix) && prefix.length > best) {
+      current = i;
+      best = prefix.length;
+    }
   }
 });
 
@@ -51,7 +55,9 @@ const t =
 ---
 
 <nav class="tmux-bar" aria-label={t.nav}>
-  <span class="session" aria-hidden="true">labo</span>
+  {/* The session name is the site's wordmark, and the way home: the header
+      that carried `ludo@labo:~$` is gone from under the bar. */}
+  <a class="session" href={windows[0].href}>ludo@labo</a>
   <ol class="windows">
     {
       windows.map((w, i) => (
@@ -133,6 +139,7 @@ const t =
     background: var(--accent-live);
     color: #000000;
     font-weight: 700;
+    text-decoration: none;
   }
 
   .windows {
@@ -213,16 +220,11 @@ const t =
     }
   }
 
-  /* No keyboard to press and no room: the hint and the session name go. */
+  /* No keyboard to press and no room: the hint goes. */
   @media (max-width: 900px) {
     .keys {
       display: none;
     }
   }
 
-  @media (max-width: 600px) {
-    .session {
-      display: none;
-    }
-  }
 </style>

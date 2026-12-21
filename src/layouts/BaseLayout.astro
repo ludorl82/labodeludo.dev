@@ -183,6 +183,10 @@ const menuItems = showTmux
       <link rel="alternate" hreflang={a.hreflang} href={a.href} />
     ))}
     {xDefaultUrl && <link rel="alternate" hreflang="x-default" href={xDefaultUrl} />}
+    {/* The feed of the page's language first: it is the one a reader's
+        "follow" button offers. */}
+    <link rel="alternate" type="application/rss+xml" title={lang === "en" ? "Ludo's lab" : "Le labo de Ludo"} href={lang === "en" ? "/en/rss.xml" : "/rss.xml"} />
+    <link rel="alternate" type="application/rss+xml" title={lang === "en" ? "Le labo de Ludo (français)" : "Ludo's lab (English)"} href={lang === "en" ? "/rss.xml" : "/en/rss.xml"} />
     {publishedISO && <meta property="article:published_time" content={publishedISO} />}
     {authorName && <meta property="article:author" content={authorName} />}
     {authorName && <meta name="author" content={authorName} />}
@@ -287,6 +291,8 @@ const menuItems = showTmux
                 <a href="https://github.com/ludorl82">GitHub</a>
                 <span aria-hidden="true">·</span>
                 <a href="https://tu.pitonnes.ca">tu.pitonnes.ca</a>
+                <span aria-hidden="true">·</span>
+                <a href={lang === "en" ? "/en/rss.xml" : "/rss.xml"}>rss</a>
                 <span aria-hidden="true">·</span>
                 <span>{lang === "en" ? "? for the shortcuts" : "? pour les raccourcis"}</span>
               </p>

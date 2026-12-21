@@ -63,47 +63,55 @@ const t =
 </script>
 
 <style>
-  .casts-tmux {
-    margin-top: 1.5rem;
-  }
-
+  /* The page's bar is a second status line, glued to the site's: under it
+     with a mouse (where the site's is at the top), above it on a touch
+     screen (where it is at the bottom, under the thumb). Same colours, so the
+     two read as one tmux inside the other; always in reach, however long the
+     list of recordings is. */
   .bar {
+    position: fixed;
+    inset: auto 0 calc(2.75rem + 1px + env(safe-area-inset-bottom)) 0;
+    /* just under the site's bar (90) */
+    z-index: 89;
     display: flex;
     align-items: stretch;
-    gap: 0.2rem;
-    margin-bottom: 1.5rem;
+    height: 2.25rem;
     overflow-x: auto;
-    border-radius: 4px;
-    background: #121212;
+    scrollbar-width: none;
+    background: var(--panel);
+    border-top: 1px solid var(--panel-border);
     font-family: var(--font-mono);
     font-size: 0.8rem;
-    line-height: 2.2;
     white-space: nowrap;
   }
 
+  .seg,
+  .win {
+    display: flex;
+    align-items: center;
+    padding: 0 0.75rem;
+  }
+
   .seg {
-    padding: 0 0.7rem;
-    margin-right: 0.3rem;
-    background: #bcbcbc;
-    color: #121212;
+    background: var(--panel-border);
+    color: var(--text);
     font-weight: 700;
   }
 
   .win {
-    padding: 0 0.6rem;
-    color: #8a8a8a;
+    color: var(--text-muted);
     text-decoration: none;
   }
 
   .win:hover,
   .win:focus-visible {
-    color: var(--accent-live);
+    color: var(--text);
   }
 
   .win[aria-current="true"] {
-    color: #ffffff;
+    background: var(--bg);
+    color: var(--text);
     font-weight: 700;
-    background: #303030;
   }
 
   .star {
@@ -114,9 +122,32 @@ const t =
     visibility: visible;
   }
 
-  /* Without JavaScript both windows show: keep the anchors clear of the
-     site's own bar when they scroll. */
-  .panel {
-    scroll-margin-top: 4rem;
+  /* Room for the second line, on top of what BaseLayout leaves for the first. */
+  :global(html body.has-tmux:has([data-casts-tmux]) .page.page) {
+    padding-bottom: 9.25rem;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bar {
+      inset: calc(2.75rem + 1px) 0 auto 0;
+      border-top: 0;
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    :global(html body.has-tmux:has([data-casts-tmux]) .page.page) {
+      padding-top: 7.5rem;
+      padding-bottom: 4rem;
+    }
+
+    :global(html:has([data-casts-tmux])) {
+      scroll-padding-top: 5.75rem;
+    }
+  }
+
+  /* Without the site's bar (a build without SHOW_TMUX) there is nothing to
+     glue to: the bar stays in the page. */
+  :global(body:not(.has-tmux)) .bar {
+    position: static;
+    margin-bottom: 1.5rem;
   }
 </style>

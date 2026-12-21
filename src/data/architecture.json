@@ -266,7 +266,7 @@
       "to": "external:nas"
     },
     {
-      "from": "app:visites-outils",
+      "from": "app:visites-pitonnes",
       "kind": "part-of",
       "to": "cluster:k3s"
     },
@@ -896,12 +896,12 @@
       "to": "app:unifi"
     },
     {
-      "from": "workload:visites-outils/visites-outils",
+      "from": "workload:visites-pitonnes/visites-pitonnes",
       "kind": "part-of",
-      "to": "app:visites-outils"
+      "to": "app:visites-pitonnes"
     }
   ],
-  "generated": "2026-12-20T09:51:54+00:00",
+  "generated": "2026-12-21T07:38:05+00:00",
   "nodes": [
     {
       "id": "access:cronicle",
@@ -1387,16 +1387,16 @@
       "source": "argocd/apps/unifi.yaml"
     },
     {
-      "id": "app:visites-outils",
+      "id": "app:visites-pitonnes",
       "kind": "app",
-      "label": "visites-outils",
+      "label": "visites-pitonnes",
       "layer": "cluster",
       "meta": {
-        "namespace": "visites-outils",
-        "path": "visites-outils"
+        "namespace": "visites-pitonnes",
+        "path": "visites-pitonnes"
       },
       "repo": "k3s-iac-public",
-      "source": "argocd/apps/visites-outils.yaml"
+      "source": "argocd/apps/visites-pitonnes.yaml"
     },
     {
       "id": "bucket:backups-portecles-telepitpit-com",
@@ -1842,6 +1842,7 @@
         "modules": [
           "k3s-agent",
           "k3s-upstream",
+          "private",
           "private-ca"
         ],
         "networks": [
@@ -1890,10 +1891,10 @@
         "arch": "x86_64-linux",
         "class": "vm",
         "modules": [
+          "bastion-tools",
           "console-container",
           "console-log-shipping",
           "dual-homed-routing",
-          "jumphost-tools",
           "private-ca"
         ],
         "networks": []
@@ -2080,11 +2081,11 @@
         "class": "sbc",
         "k3sRole": "agent",
         "modules": [
+          "bastion",
           "console-container",
           "dual-homed-routing",
           "ha-backup",
           "house-heartbeat",
-          "jumphost",
           "k3s-agent",
           "k3s-upstream",
           "private-ca",
@@ -2801,33 +2802,33 @@
       "source": "unifi/mongo-backup-cronjob.yaml"
     },
     {
-      "id": "workload:visites-outils/visites-outils",
+      "id": "workload:visites-pitonnes/visites-pitonnes",
       "kind": "workload",
-      "label": "visites-outils",
+      "label": "visites-pitonnes",
       "layer": "cluster",
       "meta": {
         "kind": "CronJob"
       },
       "repo": "k3s-iac-public",
-      "source": "visites-outils/cronjob.yaml"
+      "source": "visites-pitonnes/cronjob.yaml"
     }
   ],
   "sources": {
     "aws-iac-public": {
-      "commit": "c61c6ed",
-      "date": "2026-12-19T22:03:29-05:00"
+      "commit": "a6aa8ef",
+      "date": "2026-12-20T11:08:53-05:00"
     },
     "cloudflare-iac-public": {
-      "commit": "a460e7a",
-      "date": "2026-12-19T22:03:31-05:00"
+      "commit": "1138873",
+      "date": "2026-12-20T14:57:57-05:00"
     },
     "k3s-iac-public": {
-      "commit": "1a52f0f",
-      "date": "2026-12-20T02:30:32-05:00"
+      "commit": "5c8ed53",
+      "date": "2026-12-20T15:41:04-05:00"
     },
     "nixos-iac-public": {
-      "commit": "fe540db",
-      "date": "2026-12-20T02:30:28-05:00"
+      "commit": "89cbbea",
+      "date": "2026-12-21T02:30:34-05:00"
     }
   },
   "topologyVersion": 1

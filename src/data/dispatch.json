@@ -1,11 +1,11 @@
 {
   "counts": {
-    "added": 27,
-    "edgesAdded": 66,
-    "edgesRemoved": 67,
-    "removed": 28,
+    "added": 2,
+    "edgesAdded": 2,
+    "edgesRemoved": 2,
+    "removed": 2,
     "renamed": 0
   },
-  "dispatch": "Beaucoup de mouvements en masse : des entrées DNS et des buckets sont passés de example.com et famille example vers tptpt.net et parola.ca — articles.tptpt.net, plex.tptpt.net, kuma.tptpt.net et toute la gang. labodeludo.dev et shrt.example sont tombés, lrl.io est apparu. 66 liens ajoutés, 67 retirés. Pas de renommages.",
-  "generated": "2026-12-20T01:40:36Z"
+  "dispatch": "Visites-outils a été remplacé par visites-pitonnes dans le parc, deux liens en moins, deux en plus. Le reste tranquille.",
+  "generated": "2026-12-21T07:38:09Z"
 }

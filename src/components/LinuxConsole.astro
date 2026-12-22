@@ -4,15 +4,17 @@
 // the deploy; this component only loads it, on request (the first load is
 // about 12 MB, so nothing is fetched before the visitor asks).
 //
-// Everything runs in the tab. The machine has no network: nothing typed here
-// reaches the lab.
+// Everything runs in the tab. The machine's only network is HTTP, carried out
+// by the visitor's own browser (v86's fetch backend); `bob` uses it to call
+// the site's chat endpoint.
 ---
 
 <section class="linux" data-linux-console>
   <div class="linux-intro">
     <p>
       Un vrai Linux, dans ton fureteur : Alpine 32 bits, avec le tmux et les raccourcis de ma console
-      (préfixe <kbd>Ctrl</kbd>-<kbd>a</kbd>). Il roule dans cet onglet, sur ta machine, sans réseau.
+      (préfixe <kbd>Ctrl</kbd>-<kbd>a</kbd>). Il roule dans cet onglet, sur ta machine ; son seul réseau est le HTTP
+      que ton fureteur accepte de faire pour lui.
     </p>
     <p class="linux-meta" data-linux-meta></p>
     <button type="button" class="linux-start" data-linux-start>Démarrer la console</button>
@@ -91,6 +93,11 @@
           autostart: true,
           ...MACHINE,
           uart1: true,
+          // The machine's plain HTTP requests become fetch() calls made by
+          // this page: no relay, and only what the browser itself may fetch.
+          net_device: { type: "virtio", relay_url: "fetch" },
+          // The saved state holds a DHCP lease for its card's address.
+          preserve_mac_from_state_image: true,
           disable_keyboard: true,
           disable_mouse: true,
           bzimage_initrd_from_filesystem: true,
@@ -131,6 +138,8 @@
           status.textContent = `Console prête en ${s} s. Ctrl-a c ouvre une fenêtre ; « cat LISEZ-MOI » pour le reste.`;
           root.classList.add("is-running");
           setTimeout(() => {
+            // Which site `bob` should call: this one (staging or production).
+            emulator.serial_send_bytes(1, encoder.encode(`site ${location.host}\n`));
             resize();
             // Ctrl-L: have the shell redraw at the new size.
             emulator.serial_send_bytes(0, Uint8Array.of(12));

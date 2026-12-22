@@ -160,6 +160,13 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     // `right` lists the columns of numbers: aligned on the right, under
     // their title, as on the bench page. With it, the first row is a header.
     const table = (rows: string[][], act?: (r: string[], i: number) => string | undefined, right?: number[]) => {
+      if (right) {
+        // A column with a title and nothing under it (a test suite no listed
+        // run has taken yet) is left out.
+        const keep = rows[0].map((_, i) => rows.length < 2 || rows.slice(1).some((r) => r[i]));
+        right = right.filter((i) => keep[i]).map((i) => keep.slice(0, i).filter(Boolean).length);
+        rows = rows.map((r) => r.filter((_, i) => keep[i]));
+      }
       const w = rows[0].map((_, i) => Math.max(...rows.map((r) => r[i].length)));
       const pre = document.createElement("pre");
       rows.forEach((r, n) => {
@@ -259,13 +266,14 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
         const unit = en ? "tok/s" : "j/s";
         // The columns of the bench page (BancResultats.astro), in its order:
         // the measures, then the five test suites as stored ("7/7").
-        const MEASURES = en ? ["1st tok s", "VRAM GiB", "load s", "cards"] : ["1er jeton s", "VRAM Gio", "charg. s", "cartes"];
+        // Short titles: the table has to fit the terminal's width on a laptop.
+        const MEASURES = en ? ["1st tok s", "GiB", "load s", "gpu"] : ["jeton s", "Gio", "charg. s", "gpu"];
         const SCORES = [
           ["base", "base"],
-          ["outils-ha", en ? "HA tools" : "outils HA"],
-          ["quebecois", en ? "québécois" : "québécois"],
+          ["outils-ha", "HA"],
+          ["quebecois", "québ."],
           ["nuit-verdicts", en ? "night" : "nuit"],
-          ["outils-mcp", en ? "MCP tools" : "outils MCP"],
+          ["outils-mcp", "MCP"],
         ];
         const cards = (c: string) => (c.startsWith("1x") ? "1" : c.startsWith("3x") ? "3" : c);
         const opt = (v: number | undefined, d: number) => (v === undefined ? "" : num(v, d));
@@ -311,7 +319,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
               ...mine.slice(0, 15).map((r) => [r.date, num(r.decode_jps!), ...measures(r), ...scores(r), `${r.moteur} ${r.version}`]),
             ],
             undefined,
-            NUMS.map((i) => i),
+            NUMS,
           );
           return;
         }

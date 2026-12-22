@@ -22,7 +22,7 @@
   </div>
   <p class="linux-fullbar" data-linux-fullbar hidden>
     <button type="button" class="linux-full" data-linux-full>Plein écran</button>
-    <span>Pour en sortir : appui long sur <kbd>Échap</kbd>. Dans Chrome et Edge, le plein écran laisse aussi passer au terminal les raccourcis du fureteur.</span>
+    <span><kbd>Alt</kbd>-<kbd>Entrée</kbd> y entre et en sort ; un appui long sur <kbd>Échap</kbd> en sort aussi. Dans Chrome et Edge, le plein écran laisse aussi passer au terminal les raccourcis du fureteur.</span>
   </p>
   <div class="linux-frame" data-linux-frame hidden><div class="linux-screen" data-linux-screen></div></div>
   <details class="linux-keys">
@@ -141,10 +141,24 @@
         const fullbar = root.querySelector<HTMLElement>("[data-linux-fullbar]")!;
         if (frame.requestFullscreen) {
           fullbar.hidden = false;
-          full.addEventListener("click", async () => {
-            await frame.requestFullscreen();
-            await (navigator as any).keyboard?.lock?.().catch(() => {});
+          const toggleFull = async () => {
+            if (document.fullscreenElement) {
+              await document.exitFullscreen();
+            } else {
+              await frame.requestFullscreen();
+              await (navigator as any).keyboard?.lock?.().catch(() => {});
+            }
             term.focus();
+          };
+          full.addEventListener("click", toggleFull);
+          // Alt-Enter, as in a desktop terminal: in and out of full screen.
+          // The key press is the user gesture the browser asks for, and the
+          // shell never sees it.
+          term.attachCustomKeyEventHandler((event: KeyboardEvent) => {
+            if (event.key !== "Enter" || !event.altKey || event.ctrlKey || event.metaKey) return true;
+            if (event.type === "keydown" && !event.repeat) void toggleFull();
+            event.preventDefault();
+            return false;
           });
           document.addEventListener("fullscreenchange", () => {
             if (!document.fullscreenElement) (navigator as any).keyboard?.unlock?.();

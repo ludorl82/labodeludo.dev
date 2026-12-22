@@ -8,10 +8,17 @@
    The file goes through an allowlist on the bench side (permitted fields,
    checked values); here, everything is set with textContent, never as HTML:
    a model's name comes from Hugging Face. */
+import { benchModels } from "../lib/banc";
+
 interface Props {
   lang?: "fr" | "en";
 }
 const { lang = "fr" } = Astro.props;
+
+// The models that have a page of their own (/banc/<model>/), known at build
+// time. The table links only those: a model measured since the last
+// deployment is listed without a link, never with a dead one.
+const pages = (await benchModels()).map((m) => m.id);
 
 const t = {
   fr: {
@@ -33,7 +40,7 @@ const t = {
 }[lang];
 ---
 
-<section class="banc" data-banc data-lang={lang}>
+<section class="banc" data-banc data-lang={lang} data-pages={JSON.stringify(pages)}>
   <div class="bar">
     <span class="stamp" data-stamp></span>
     <div class="filtre" role="group" aria-label={t.filter}>
@@ -75,6 +82,7 @@ const t = {
 
   const root = document.querySelector<HTMLElement>("[data-banc]")!;
   const EN = root.dataset.lang === "en";
+  const pages = new Set<string>(JSON.parse(root.dataset.pages || "[]"));
   const S = EN
     ? {
         cols: ["Model", "Date", "Engine", "Cards", "Result", "Output (tok/s)", "First token (s)", "Peak VRAM (GiB)", "Load (s)", "Basics /7", "HA tools /4", "Québécois /8", "Night verdicts /13", "MCP tools /17"],
@@ -136,8 +144,18 @@ const t = {
       const ok = m.statut === "ok";
       const tr = document.createElement("tr");
       if (!ok) tr.className = "ko";
+      const name = cell("th", "", "modele");
+      const label = m.modele + (m.quant ? ` (${m.quant})` : "");
+      if (pages.has(m.modele)) {
+        const a = document.createElement("a");
+        a.href = `${EN ? "/en" : ""}/banc/${encodeURIComponent(m.modele)}/`;
+        a.textContent = label;
+        name.append(a);
+      } else {
+        name.textContent = label;
+      }
       tr.append(
-        cell("th", m.modele + (m.quant ? ` (${m.quant})` : ""), "modele"),
+        name,
         cell("td", day(m.date)),
         cell("td", engine(m)),
         cell("td", CARDS[m.config] ?? m.config, "num"),
@@ -314,6 +332,10 @@ const t = {
 
   .wrap :global(tbody th.modele) {
     font-weight: 600;
+  }
+
+  .wrap :global(tbody th.modele a) {
+    color: inherit;
   }
 
   /* The row under the pointer reads across in one go. */

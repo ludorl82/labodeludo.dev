@@ -8,10 +8,17 @@
    The file goes through an allowlist on the bench side (permitted fields,
    checked values); here, everything is set with textContent, never as HTML:
    a model's name comes from Hugging Face. */
+import { benchModels } from "../lib/banc";
+
 interface Props {
   lang?: "fr" | "en";
 }
 const { lang = "fr" } = Astro.props;
+
+// The models that have a page of their own (/banc/<model>/), known at build
+// time. The table links only those: a model measured since the last
+// deployment is listed without a link, never with a dead one.
+const pages = (await benchModels()).map((m) => m.id);
 
 const t = {
   fr: {
@@ -20,6 +27,7 @@ const t = {
     all: "Toutes",
     one: "Une carte",
     three: "Trois cartes",
+    four: "Quatre cartes",
   },
   en: {
     loading: "Loading the results…",
@@ -27,17 +35,19 @@ const t = {
     all: "All",
     one: "One card",
     three: "Three cards",
+    four: "Four cards",
   },
 }[lang];
 ---
 
-<section class="banc" data-banc data-lang={lang}>
+<section class="banc" data-banc data-lang={lang} data-pages={JSON.stringify(pages)}>
   <div class="bar">
     <span class="stamp" data-stamp></span>
     <div class="filtre" role="group" aria-label={t.filter}>
       <button type="button" data-filtre="" aria-pressed="true">{t.all}</button>
       <button type="button" data-filtre="1x3060" aria-pressed="false">{t.one}</button>
       <button type="button" data-filtre="3x3060" aria-pressed="false">{t.three}</button>
+      <button type="button" data-filtre="3x3060-1x3050" aria-pressed="false" hidden>{t.four}</button>
     </div>
   </div>
   <div class="wrap" tabindex="0">
@@ -72,6 +82,7 @@ const t = {
 
   const root = document.querySelector<HTMLElement>("[data-banc]")!;
   const EN = root.dataset.lang === "en";
+  const pages = new Set<string>(JSON.parse(root.dataset.pages || "[]"));
   const S = EN
     ? {
         cols: ["Model", "Date", "Engine", "Cards", "Result", "Output (tok/s)", "First token (s)", "Peak VRAM (GiB)", "Load (s)", "Basics /7", "HA tools /4", "Québécois /8", "Night verdicts /13", "MCP tools /17"],
@@ -110,6 +121,9 @@ const t = {
   const day = (d: string) =>
     new Date(`${d}T12:00:00`).toLocaleDateString(S.locale, { day: "numeric", month: "short" });
 
+  // The three 3060s, and the same three plus the lab's 8 GB RTX 3050.
+  const CARDS: Record<string, string> = { "1x3060": "1", "3x3060": "3", "3x3060-1x3050": "4" };
+
   let rows: Measurement[] = [];
 
   function render(filter: string) {
@@ -130,11 +144,21 @@ const t = {
       const ok = m.statut === "ok";
       const tr = document.createElement("tr");
       if (!ok) tr.className = "ko";
+      const name = cell("th", "", "modele");
+      const label = m.modele + (m.quant ? ` (${m.quant})` : "");
+      if (pages.has(m.modele)) {
+        const a = document.createElement("a");
+        a.href = `${EN ? "/en" : ""}/banc/${encodeURIComponent(m.modele)}/`;
+        a.textContent = label;
+        name.append(a);
+      } else {
+        name.textContent = label;
+      }
       tr.append(
-        cell("th", m.modele + (m.quant ? ` (${m.quant})` : ""), "modele"),
+        name,
         cell("td", day(m.date)),
         cell("td", engine(m)),
-        cell("td", m.config.startsWith("1x") ? "1" : "3", "num"),
+        cell("td", CARDS[m.config] ?? m.config, "num"),
         cell("td", S.statuts[m.statut] ?? m.statut),
         cell("td", ok ? formatNumber(m.decode_jps, 1) : "", "num"),
         cell("td", ok ? formatNumber(m.ttft_court_s, 2) : "", "num"),
@@ -187,6 +211,8 @@ const t = {
       hour: "2-digit",
       minute: "2-digit",
     })}`;
+    // The four-card button shows up with the first four-card run.
+    for (const b of buttons) b.hidden = b.dataset.filtre === "3x3060-1x3050" && !rows.some((m) => m.config === b.dataset.filtre);
     for (const b of buttons) b.addEventListener("click", () => render(b.dataset.filtre ?? ""));
     render("");
   }
@@ -228,6 +254,10 @@ const t = {
     background: transparent;
     color: inherit;
     cursor: pointer;
+  }
+
+  .filtre button[hidden] {
+    display: none;
   }
 
   .filtre button[aria-pressed="true"] {
@@ -302,6 +332,10 @@ const t = {
 
   .wrap :global(tbody th.modele) {
     font-weight: 600;
+  }
+
+  .wrap :global(tbody th.modele a) {
+    color: inherit;
   }
 
   /* The row under the pointer reads across in one go. */

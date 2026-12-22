@@ -23,8 +23,10 @@ const showTmux = process.env.SHOW_TMUX === "1";
       chiffres ci-dessous sont publiés par le banc lui-même, sans retouche.
     </p>
     <p class="note">
-      Écriture : jetons générés par seconde. Premier jeton : délai pour une
-      question courte. Les scores comptent les bonnes réponses à cinq
+      Écriture : jetons générés par seconde ; c'est elle qui fixe la durée
+      d'une réponse. Lecture : jetons de la question avalés par seconde ; elle
+      compte quand on donne au modèle un long texte ou beaucoup d'outils.
+      Premier jeton : délai pour une question courte. Les scores comptent les bonnes réponses à cinq
       suites de tests : des questions de base, des appels d'outils comme dans
       Home Assistant et avec les outils MCP du labo, du québécois (noté brut, le test se trompe parfois), et
       les verdicts de la nuit, où le modèle doit confirmer ou contredire une

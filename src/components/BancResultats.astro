@@ -85,7 +85,7 @@ const t = {
   const pages = new Set<string>(JSON.parse(root.dataset.pages || "[]"));
   const S = EN
     ? {
-        cols: ["Model", "Date", "Engine", "Cards", "Result", "Output (tok/s)", "First token (s)", "Peak VRAM (GiB)", "Load (s)", "Basics /7", "HA tools /4", "Québécois /8", "Night verdicts /13", "MCP tools /17"],
+        cols: ["Model", "Date", "Engine", "Cards", "Result", "Output (tok/s)", "Input (tok/s)", "First token (s)", "Peak VRAM (GiB)", "Load (s)", "Basics /7", "HA tools /4", "Québécois /8", "Night verdicts /13", "MCP tools /17"],
         statuts: { ok: "ok", ne_rentre_pas: "does not fit", trop_gros: "too big", echec: "failed", introuvable: "not found" } as Record<string, string>,
         none: "No results here. They are only placed next to the site in production.",
         vide: "No measurements for these cards yet.",
@@ -93,7 +93,7 @@ const t = {
         locale: "en-CA",
       }
     : {
-        cols: ["Modèle", "Date", "Moteur", "Cartes", "Résultat", "Écriture (j/s)", "Premier jeton (s)", "VRAM pic (Gio)", "Chargement (s)", "Base /7", "Outils HA /4", "Québécois /8", "Verdicts de nuit /13", "Outils MCP /17"],
+        cols: ["Modèle", "Date", "Moteur", "Cartes", "Résultat", "Écriture (j/s)", "Lecture (j/s)", "Premier jeton (s)", "VRAM pic (Gio)", "Chargement (s)", "Base /7", "Outils HA /4", "Québécois /8", "Verdicts de nuit /13", "Outils MCP /17"],
         statuts: { ok: "ok", ne_rentre_pas: "n'entre pas", trop_gros: "trop gros", echec: "échec", introuvable: "introuvable" } as Record<string, string>,
         none: "Pas de résultats ici. Ils ne sont déposés qu'à côté du site en production.",
         vide: "Aucune mesure pour ces cartes.",
@@ -161,6 +161,7 @@ const t = {
         cell("td", CARDS[m.config] ?? m.config, "num"),
         cell("td", S.statuts[m.statut] ?? m.statut),
         cell("td", ok ? formatNumber(m.decode_jps, 1) : "", "num"),
+        cell("td", ok ? formatNumber(m.prefill_jps, 0) : "", "num"),
         cell("td", ok ? formatNumber(m.ttft_court_s, 2) : "", "num"),
         cell("td", ok && m.vram_pic_total_mio ? formatNumber(m.vram_pic_total_mio / 1024, 1) : "", "num"),
         cell("td", ok ? formatNumber(m.chargement_s, 1) : "", "num"),

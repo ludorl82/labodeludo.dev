@@ -24,7 +24,9 @@ const showTmux = process.env.SHOW_TMUX === "1";
       bench itself, untouched.
     </p>
     <p class="note">
-      Output: tokens generated per second. First token: delay for a short
+      Output: tokens generated per second; it sets how long an answer takes.
+      Input: tokens of the question read per second; it matters when the model
+      is given a long text or many tools. First token: delay for a short
       question. The scores count correct answers to five test suites: basic
       questions, tool calls like in Home Assistant and with the lab's MCP tools, Québécois French (raw score,
       the test is sometimes wrong), and the night's verdicts, where the model

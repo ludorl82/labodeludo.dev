@@ -1,5 +1,8 @@
 #!/bin/sh
 hostname labo
+# Kernel messages stay in the kernel's buffer: the console's line is the
+# visitor's terminal.
+dmesg -n 1
 ip link set lo up
 modprobe virtio_net 2>/dev/null
 ip link set eth0 up && udhcpc -i eth0 -n -q -t 8 -T 1 >/dev/null 2>&1

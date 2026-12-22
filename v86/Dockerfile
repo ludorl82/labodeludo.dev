@@ -11,7 +11,7 @@ FROM docker.io/i386/alpine:3.21
 
 # linux-virt: the small kernel, with virtio and 9p as modules.
 RUN apk add --no-cache openrc alpine-base agetty alpine-conf linux-virt linux-firmware-none \
-      tmux zsh less ncurses-terminfo-base jq curl
+      tmux zsh less ncurses-terminfo-base jq curl fzf
 
 # The console's tmux theme. Only the theme files are kept.
 ARG THEMEPACK_REF=7c59902f64dcd7ea356e891274b21144d1ea5948
@@ -38,6 +38,8 @@ RUN for i in devfs dmesg mdev hwdrivers; do rc-update add $i sysinit; done && \
 # (ludorl82/.shell-configs at a pinned commit), then what this image adds.
 COPY shell-configs/.console.tmux.conf /home/visiteur/.tmux/tmux.conf
 COPY shell-configs/.console.tmux.keys.conf /home/visiteur/.tmux/tmux.keys.conf
+# The console's zsh key bindings, as they are (vi mode, Ctrl-R through fzf).
+COPY shell-configs/.console.bindings.zsh /home/visiteur/.zsh/bindings.zsh
 COPY home/ /home/visiteur/
 COPY bin/ /usr/local/bin/
 RUN cd /home/visiteur && ln -sf .tmux/tmux.conf .tmux.conf && \

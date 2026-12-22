@@ -3,6 +3,7 @@
   "claude-opus-4-8": { "nom": "Claude Opus 4.8", "lieu": "nuage" },
   "claude-opus-5": { "nom": "Claude Opus 5", "lieu": "nuage" },
   "claude-opus-5-5": { "nom": "Claude Opus 5.5", "lieu": "nuage" },
+  "claude-opus-5-6": { "nom": "Claude Opus 5.6", "lieu": "nuage" },
   "claude-sonnet-5": { "nom": "Claude Sonnet 5", "lieu": "nuage" },
   "claude-sonnet-5-5": { "nom": "Claude Sonnet 5.5", "lieu": "nuage" },
   "claude-haiku-5-5": { "nom": "Claude Haiku 5.5", "lieu": "nuage" },

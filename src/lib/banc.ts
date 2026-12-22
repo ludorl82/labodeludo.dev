@@ -21,7 +21,7 @@ export type Measurement = {
   moteur: "llamacpp" | "ollama";
   version: string;
   modele: string;
-  config: "1x3060" | "3x3060";
+  config: Config;
   statut: string;
   quant?: string;
   taille_go?: number;
@@ -33,13 +33,16 @@ export type Measurement = {
   vram_pic_total_mio?: number;
   qualite?: Record<string, string>;
 };
+/** One RTX 3060, the three of them, and the three plus the lab's 8 GB RTX 3050. */
+export const CONFIGS = ["1x3060", "3x3060", "3x3060-1x3050"] as const;
+export type Config = (typeof CONFIGS)[number];
 export type Bench = { genere: string; mesures: Measurement[]; source: "live" | "snapshot" };
 
 const URL_LIVE = process.env.BANC_RESULTS_URL ?? "https://labodeludo.dev/banc/resultats.json";
 
 const NAME = /^[a-z0-9][a-z0-9._-]{0,80}$/;
 const VERSION = /^[0-9a-z][0-9a-z.]{0,30}$/;
-const QUANT = /^[A-Za-z0-9_]{1,20}$/;
+const QUANT = /^[A-Za-z0-9][A-Za-z0-9_-]{0,19}$/;
 const SCORE = /^\d{1,3}\/\d{1,3}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const STATUS = /^[a-z_]{1,30}$/;
@@ -53,10 +56,10 @@ function clean(raw: unknown): Measurement | null {
   if (typeof r.date !== "string" || !DATE.test(r.date)) return null;
   if (r.moteur !== "llamacpp" && r.moteur !== "ollama") return null;
   if (typeof r.version !== "string" || !VERSION.test(r.version)) return null;
-  if (r.config !== "1x3060" && r.config !== "3x3060") return null;
+  if (!CONFIGS.includes(r.config as Config)) return null;
   if (typeof r.statut !== "string" || !STATUS.test(r.statut)) return null;
   const m: Measurement = {
-    date: r.date, moteur: r.moteur, version: r.version, modele: r.modele, config: r.config, statut: r.statut,
+    date: r.date, moteur: r.moteur, version: r.version, modele: r.modele, config: r.config as Config, statut: r.statut,
   };
   if (typeof r.quant === "string" && QUANT.test(r.quant)) m.quant = r.quant;
   for (const k of NUMBERS) {
@@ -118,7 +121,6 @@ export async function benchModels(): Promise<{ id: string; mesures: Measurement[
 export const ENGINES = { llamacpp: "llama.cpp", ollama: "Ollama" } as const;
 /** The engine the lab serves its models with: a verdict rests on its runs first. */
 export const ENGINE = "llamacpp";
-export const CONFIGS = ["1x3060", "3x3060"] as const;
 
 /** True when part of the model ran on the processor (same rule as
  *  scripts/essai-from-banc.py): a run with no share recorded counts as whole. */

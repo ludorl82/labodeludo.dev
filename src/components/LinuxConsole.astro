@@ -20,7 +20,47 @@
     <button type="button" class="linux-start" data-linux-start>Démarrer la console</button>
     <p class="linux-status" data-linux-status role="status" aria-live="polite"></p>
   </div>
+  <p class="linux-fullbar" data-linux-fullbar hidden>
+    <button type="button" class="linux-full" data-linux-full>Plein écran</button>
+    <span>Pour en sortir : appui long sur <kbd>Échap</kbd>. Dans Chrome et Edge, le plein écran laisse aussi passer au terminal les raccourcis du fureteur.</span>
+  </p>
   <div class="linux-frame" data-linux-frame hidden><div class="linux-screen" data-linux-screen></div></div>
+  <details class="linux-keys">
+    <summary>Raccourcis de clavier</summary>
+    <div class="linux-keys-cols">
+      <div>
+        <h2>tmux (préfixe <kbd>Ctrl</kbd>-<kbd>a</kbd>)</h2>
+        <dl>
+          <dt>préfixe <kbd>c</kbd></dt><dd>nouvelle fenêtre</dd>
+          <dt>préfixe <kbd>"</kbd> ou <kbd>%</kbd></dt><dd>couper le panneau, en haut et en bas ou côte à côte</dd>
+          <dt>préfixe <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd></dt><dd>changer de panneau</dd>
+          <dt>préfixe <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></dt><dd>échanger les panneaux</dd>
+          <dt><kbd>Ctrl</kbd>-<kbd>PgPréc</kbd> <kbd>PgSuiv</kbd></dt><dd>fenêtre précédente, suivante (en plein écran : ailleurs, le fureteur change d'onglet)</dd>
+          <dt><kbd>Alt</kbd>-<kbd>←</kbd> <kbd>→</kbd></dt><dd>la même chose, sans plein écran</dd>
+          <dt><kbd>Ctrl</kbd>-<kbd>Maj</kbd>-<kbd>PgPréc</kbd> <kbd>PgSuiv</kbd></dt><dd>déplacer la fenêtre</dd>
+          <dt><kbd>Maj</kbd>-<kbd>Alt</kbd>-<kbd>←</kbd> <kbd>→</kbd></dt><dd>déplacer la fenêtre</dd>
+          <dt>préfixe <kbd>S</kbd></dt><dd>taper dans tous les panneaux à la fois</dd>
+          <dt>préfixe <kbd>R</kbd></dt><dd>nommer la fenêtre d'après le dossier</dd>
+          <dt>préfixe <kbd>[</kbd></dt><dd>mode copie, à la vi : <kbd>v</kbd> sélectionne, <kbd>y</kbd> copie, préfixe <kbd>p</kbd> colle</dd>
+          <dt>préfixe <kbd>d</kbd></dt><dd>détacher</dd>
+        </dl>
+      </div>
+      <div>
+        <h2>zsh (mode vi)</h2>
+        <dl>
+          <dt><kbd>Ctrl</kbd>-<kbd>r</kbd></dt><dd>chercher dans l'historique (fzf)</dd>
+          <dt><kbd>Ctrl</kbd>-<kbd>p</kbd> <kbd>Ctrl</kbd>-<kbd>n</kbd></dt><dd>historique qui commence par ce qui est tapé</dd>
+          <dt><kbd>Ctrl</kbd>-<kbd>a</kbd> <kbd>Ctrl</kbd>-<kbd>e</kbd></dt><dd>début, fin de ligne (dans tmux, <kbd>Ctrl</kbd>-<kbd>a</kbd> deux fois)</dd>
+          <dt><kbd>Ctrl</kbd>-<kbd>f</kbd> <kbd>Ctrl</kbd>-<kbd>b</kbd></dt><dd>un caractère en avant, en arrière</dd>
+          <dt><kbd>Maj</kbd>-<kbd>→</kbd> <kbd>←</kbd></dt><dd>un mot en avant, en arrière</dd>
+          <dt><kbd>Ctrl</kbd>-<kbd>k</kbd> <kbd>Ctrl</kbd>-<kbd>u</kbd></dt><dd>effacer jusqu'à la fin, jusqu'au début</dd>
+          <dt><kbd>Ctrl</kbd>-<kbd>h</kbd></dt><dd>effacer le mot précédent</dd>
+          <dt><kbd>Ctrl</kbd>-<kbd>y</kbd></dt><dd>recoller ce qui vient d'être effacé</dd>
+          <dt><kbd>Échap</kbd> puis <kbd>v</kbd></dt><dd>éditer la commande dans vi</dd>
+        </dl>
+      </div>
+    </div>
+  </details>
 </section>
 
 <script>
@@ -92,6 +132,24 @@
         const fit = new FitAddon();
         term.loadAddon(fit);
         frame.hidden = false;
+
+        // Full screen. There, Chromium lets a page hold the keyboard
+        // (Keyboard Lock): Ctrl-W, Ctrl-T, Ctrl-N and Esc reach the shell
+        // instead of the browser, and leaving takes a long press on Esc.
+        // Other browsers go full screen without it.
+        const full = root.querySelector<HTMLButtonElement>("[data-linux-full]")!;
+        const fullbar = root.querySelector<HTMLElement>("[data-linux-fullbar]")!;
+        if (frame.requestFullscreen) {
+          fullbar.hidden = false;
+          full.addEventListener("click", async () => {
+            await frame.requestFullscreen();
+            await (navigator as any).keyboard?.lock?.().catch(() => {});
+            term.focus();
+          });
+          document.addEventListener("fullscreenchange", () => {
+            if (!document.fullscreenElement) (navigator as any).keyboard?.unlock?.();
+          });
+        }
         frame.scrollIntoView({ block: "nearest" });
         term.open(screen);
         fit.fit();
@@ -205,6 +263,61 @@
     background: #000;
     padding: 0.25rem;
     scroll-margin: 3rem 0 4.5rem;
+  }
+  .linux-fullbar {
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    margin: 0;
+  }
+  .linux-fullbar[hidden] {
+    display: none;
+  }
+  .linux-keys {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .linux-keys summary {
+    cursor: pointer;
+  }
+  .linux-keys-cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 0 2rem;
+  }
+  .linux-keys h2 {
+    font-size: 0.9rem;
+    margin: 1rem 0 0.5rem;
+  }
+  .linux-keys dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.3rem 1rem;
+    margin: 0;
+  }
+  .linux-keys dd {
+    margin: 0;
+  }
+  .linux-full {
+    flex: none;
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid var(--panel-border);
+    padding: 0.2rem 0.6rem;
+    cursor: pointer;
+  }
+  .linux-frame:fullscreen {
+    border: 0;
+    padding: 0.5rem;
+    display: flex;
+  }
+  .linux-frame:fullscreen .linux-screen {
+    height: auto;
+    flex: 1;
   }
   .linux-screen {
     height: min(calc(100dvh - 14rem), 34rem);

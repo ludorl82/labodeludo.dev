@@ -6,7 +6,9 @@ setopt promptsubst
 export LANG=C.UTF-8 TERM=${TERM:-xterm-256color} EDITOR=vi
 PROMPT=$'%n \uf017 %* %K{6}%F{0} \uf07c %~ %k%F{6}\ue0b0%f '
 RPROMPT='%(?..%F{1}×%f)'
-bindkey -v
+HISTFILE=~/.zsh_history HISTSIZE=1000 SAVEHIST=1000
+# The console's own key bindings (ludorl82/.shell-configs), unchanged.
+source ~/.zsh/bindings.zsh
 alias ll='ls -alF --color'
 alias grep='grep --color=auto'
 cd ~/tmp 2>/dev/null

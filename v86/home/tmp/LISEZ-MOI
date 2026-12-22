@@ -8,4 +8,5 @@ raccourcis sont ceux de la vraie console ; le préfixe est Ctrl-a.
   Ctrl-a h j k l  changer de panneau       Ctrl-a d   détacher
   vi fichier      éditer                   bob <question>  parler à Bob
 
+Les raccourcis de zsh et de tmux sont listés sous le terminal, dans la page.
 La configuration vient de github.com/ludorl82/.shell-configs.

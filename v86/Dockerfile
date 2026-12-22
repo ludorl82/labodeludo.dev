@@ -18,15 +18,16 @@ ARG THEMEPACK_REF=7c59902f64dcd7ea356e891274b21144d1ea5948
 RUN apk add --no-cache --virtual .fetch git && \
     git clone -q https://github.com/jimeh/tmux-themepack /tmp/themepack && \
     git -C /tmp/themepack checkout -q "$THEMEPACK_REF" && \
-    mkdir -p /root/.tmux/plugins/tmux-themepack && \
-    cp -r /tmp/themepack/powerline /tmp/themepack/README.md /root/.tmux/plugins/tmux-themepack/ && \
+    mkdir -p /home/visiteur/.tmux/plugins/tmux-themepack && \
+    cp -r /tmp/themepack/powerline /tmp/themepack/README.md /home/visiteur/.tmux/plugins/tmux-themepack/ && \
     rm -rf /tmp/themepack && apk del .fetch
 
-# Autologin as root on the screen and on the serial line the page listens to.
+# Autologin, as an unprivileged visitor on the serial line the page listens
+# to (root stays on the emulated screen, which the page does not show).
 RUN sed -i 's/getty 38400 tty1/agetty --autologin root tty1 linux/' /etc/inittab && \
-    echo 'ttyS0::respawn:/sbin/agetty --autologin root -s ttyS0 115200 xterm-256color' >> /etc/inittab && \
+    echo 'ttyS0::respawn:/sbin/agetty --autologin visiteur -s ttyS0 115200 xterm-256color' >> /etc/inittab && \
+    adduser -D -s /bin/zsh visiteur && passwd -d visiteur && \
     echo 'root:' | chpasswd && \
-    sed -i 's#^root:\(.*\):/bin/ash$#root:\1:/bin/zsh#; s#^root:\(.*\):/bin/sh$#root:\1:/bin/zsh#' /etc/passwd && \
     setup-hostname labo
 
 RUN for i in devfs dmesg mdev hwdrivers; do rc-update add $i sysinit; done && \
@@ -35,21 +36,24 @@ RUN for i in devfs dmesg mdev hwdrivers; do rc-update add $i sysinit; done && \
 
 # The console's own files, checked out next to this Dockerfile by the workflow
 # (ludorl82/.shell-configs at a pinned commit), then what this image adds.
-COPY shell-configs/.console.tmux.conf /root/.tmux/tmux.conf
-COPY shell-configs/.console.tmux.keys.conf /root/.tmux/tmux.keys.conf
-COPY home/ /root/
-RUN ln -sf /root/.tmux/tmux.conf /root/.tmux.conf && \
-    mkdir -p /root/.tmux/tmux-yank /root/.shell-scripts/scripts && \
-    printf '#!/bin/sh\nexit 0\n' > /root/.tmux/tmux-yank/yank.tmux && \
-    printf '#!/bin/sh\ncat >/dev/null\n' > /root/.shell-scripts/scripts/yank.sh && \
-    chmod +x /root/.tmux/tmux-yank/yank.tmux /root/.shell-scripts/scripts/yank.sh
+COPY shell-configs/.console.tmux.conf /home/visiteur/.tmux/tmux.conf
+COPY shell-configs/.console.tmux.keys.conf /home/visiteur/.tmux/tmux.keys.conf
+COPY home/ /home/visiteur/
+RUN cd /home/visiteur && ln -sf .tmux/tmux.conf .tmux.conf && \
+    mkdir -p .tmux/tmux-yank .shell-scripts/scripts && \
+    printf '#!/bin/sh\nexit 0\n' > .tmux/tmux-yank/yank.tmux && \
+    printf '#!/bin/sh\ncat >/dev/null\n' > .shell-scripts/scripts/yank.sh && \
+    chmod +x .tmux/tmux-yank/yank.tmux .shell-scripts/scripts/yank.sh && \
+    chown -R visiteur:visiteur /home/visiteur
 
 # The page's side channel, on the second serial port. A serial line has no
 # window size of its own, so the page writes "<cols> <rows>" there and this
 # sets it on the console's line, which is what makes tmux redraw at the size
-# of the visitor's terminal. Digits only; anything else is ignored.
+# of the visitor's terminal. Digits only; anything else is ignored. It also
+# sets the host name: Docker owns /etc/hostname while the image is built.
 RUN mkdir -p /etc/local.d && printf '%s\n' \
       '#!/bin/sh' \
+      'hostname labo' \
       '(' \
       '  while :; do' \
       '    while read -r cols rows; do' \

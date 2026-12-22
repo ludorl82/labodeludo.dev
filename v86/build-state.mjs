@@ -54,7 +54,7 @@ emulator.add_listener("serial0-output-byte", (byte) => {
     stage = "settle";
     console.log(`console up after ${Math.round((Date.now() - started) / 1000)} s`);
     // Leading space: zsh keeps such a line out of the history.
-    emulator.serial0_send(" sync; echo 3 >/proc/sys/vm/drop_caches; clear; cat LISEZ-MOI\n");
+    emulator.serial0_send(" clear; cat LISEZ-MOI\n");
     setTimeout(async () => {
       const state = await emulator.save_state();
       fs.writeFileSync(out, new Uint8Array(state));

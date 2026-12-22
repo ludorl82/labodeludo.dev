@@ -1,21 +1,21 @@
 {
   "curated": [
-    "Comment tes dessins se redessinent tout seuls la nuit ?",
-    "Why did you split the bastion from the console?",
     "What is the last thing still running when everything else is down?",
     "How do you publish your infrastructure without leaking secrets?",
     "Why did the cheapest model score like the biggest one?"
   ],
-  "generated": "2026-12-21T07:38:40Z",
+  "generated": "2026-12-22T07:40:01Z",
   "openers": [
     "Comment Ludo sauvegarde-t-il KeePass ?",
-    "Sur quelle carte graphique tourne Frigate ?",
-    "Pourquoi tu as séparé le bastion de la console ?",
+    "ok comment tu écris tes articles?",
+    "Quel est le modèle le plus rapide sur le banc ?",
     "Comment tes dessins se redessinent tout seuls la nuit ?",
-    "Why did you split the bastion from the console?",
+    "Why did you open four repositories at once?",
     "What is the last thing still running when everything else is down?",
     "How do you publish your infrastructure without leaking secrets?",
     "Why did the cheapest model score like the biggest one?"
   ],
-  "written": []
+  "written": [
+    "Why did you open four repositories at once?"
+  ]
 }

@@ -157,12 +157,28 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     };
     // `act` turns a row's first cell into a button that runs a command
     // (on a phone, touching a model name beats typing it).
-    const table = (rows: string[][], act?: (r: string[], i: number) => string | undefined) => {
+    // `right` lists the columns of numbers: aligned on the right, under
+    // their title, as on the bench page. With it, the first row is a header.
+    const table = (rows: string[][], act?: (r: string[], i: number) => string | undefined, right?: number[]) => {
+      if (right) {
+        // A column with a title and nothing under it (a test suite no listed
+        // run has taken yet) is left out.
+        const keep = rows[0].map((_, i) => rows.length < 2 || rows.slice(1).some((r) => r[i]));
+        right = right.filter((i) => keep[i]).map((i) => keep.slice(0, i).filter(Boolean).length);
+        rows = rows.map((r) => r.filter((_, i) => keep[i]));
+      }
       const w = rows[0].map((_, i) => Math.max(...rows.map((r) => r[i].length)));
       const pre = document.createElement("pre");
       rows.forEach((r, n) => {
         const cmd = act?.(r, n);
-        const cells = r.map((c, i) => c.padEnd(w[i]));
+        const cells = r.map((c, i) => (right?.includes(i) ? c.padStart(w[i]) : c.padEnd(w[i])));
+        if (right && n === 0) {
+          const h = document.createElement("span");
+          h.className = "hd";
+          h.textContent = cells.join("  ").trimEnd();
+          pre.append(h, "\n");
+          return;
+        }
         if (cmd) {
           const b = document.createElement("button");
           b.type = "button";
@@ -184,7 +200,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
 
     type Row = {
       date: string; moteur: string; version: string; modele: string; config: string; statut: string;
-      decode_jps?: number; ttft_court_s?: number; vram_pic_total_mio?: number;
+      decode_jps?: number; ttft_court_s?: number; chargement_s?: number; vram_pic_total_mio?: number;
       qualite?: Record<string, string>;
     };
     let bench: Row[] | null = null;
@@ -248,6 +264,28 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
       bench: async (arg) => {
         const rows = (await loadBench()).filter((r) => r.statut === "ok" && r.decode_jps);
         const unit = en ? "tok/s" : "j/s";
+        // The columns of the bench page (BancResultats.astro), in its order:
+        // the measures, then the five test suites as stored ("7/7").
+        // Short titles: the table has to fit the terminal's width on a laptop.
+        const MEASURES = en ? ["1st tok s", "GiB", "load s", "gpu"] : ["jeton s", "Gio", "charg. s", "gpu"];
+        const SCORES = [
+          ["base", "base"],
+          ["outils-ha", "HA"],
+          ["quebecois", "québ."],
+          ["nuit-verdicts", en ? "night" : "nuit"],
+          ["outils-mcp", "MCP"],
+        ];
+        const cards = (c: string) => (c.startsWith("1x") ? "1" : c.startsWith("3x") ? "3" : c);
+        const opt = (v: number | undefined, d: number) => (v === undefined ? "" : num(v, d));
+        const measures = (r: Row) => [
+          opt(r.ttft_court_s, 2),
+          r.vram_pic_total_mio ? num(r.vram_pic_total_mio / 1024) : "",
+          opt(r.chargement_s, 1),
+          cards(r.config),
+        ];
+        const scores = (r: Row) => SCORES.map(([k]) => r.qualite?.[k] ?? "");
+        // Every column after the first is a number.
+        const NUMS = Array.from({ length: 1 + MEASURES.length + SCORES.length }, (_, i) => i + 1);
         const verb = en ? "bench" : "banc";
         if (arg) {
           const q = arg.toLowerCase();
@@ -275,13 +313,14 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
           );
           // No model column: it is the same on every row. Speed comes first,
           // so it shows on a phone before the table scrolls sideways.
-          table([
-            ["date", unit, en ? "peak MiB" : "pic Mio", "config", en ? "engine" : "moteur", "tests"],
-            ...mine.slice(0, 15).map((r) => [
-              r.date, num(r.decode_jps!), String(r.vram_pic_total_mio ?? ""), r.config,
-              `${r.moteur} ${r.version}`, Object.values(r.qualite ?? {}).join(" "),
-            ]),
-          ]);
+          table(
+            [
+              ["date", unit, ...MEASURES, ...SCORES.map((x) => x[1]), en ? "engine" : "moteur"],
+              ...mine.slice(0, 15).map((r) => [r.date, num(r.decode_jps!), ...measures(r), ...scores(r), `${r.moteur} ${r.version}`]),
+            ],
+            undefined,
+            NUMS,
+          );
           return;
         }
         // One line per model: the latest run of each configuration, and the
@@ -297,10 +336,13 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
           if (!best.has(r.modele) || best.get(r.modele)!.decode_jps! < r.decode_jps!) best.set(r.modele, r);
         }
         const top = [...best.values()].sort((a, b) => b.decode_jps! - a.decode_jps!);
-        const cards = (c: string) => (c.startsWith("1x") ? "1" : c.startsWith("3x") ? "3" : c);
         table(
-          [[en ? "model" : "modèle", unit, en ? "cards" : "cartes"], ...top.map((r) => [r.modele, num(r.decode_jps!), cards(r.config)])],
+          [
+            [en ? "model" : "modèle", unit, ...MEASURES, ...SCORES.map((x) => x[1])],
+            ...top.map((r) => [r.modele, num(r.decode_jps!), ...measures(r), ...scores(r)]),
+          ],
           (_, i) => (i ? `${verb} ${top[i - 1].modele}` : undefined),
+          NUMS,
         );
         const eg = top[0]?.modele ?? "qwen3-8b";
         say(
@@ -604,6 +646,10 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     overflow-x: auto;
     font: inherit;
     color: var(--text-muted);
+  }
+
+  .out :global(pre .hd) {
+    color: var(--text-faint);
   }
 
   .out :global(button.cmd) {

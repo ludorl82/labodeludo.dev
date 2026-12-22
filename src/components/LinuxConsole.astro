@@ -18,7 +18,7 @@
     <button type="button" class="linux-start" data-linux-start>Démarrer la console</button>
     <p class="linux-status" data-linux-status role="status" aria-live="polite"></p>
   </div>
-  <div class="linux-screen" data-linux-screen hidden></div>
+  <div class="linux-frame" data-linux-frame hidden><div class="linux-screen" data-linux-screen></div></div>
 </section>
 
 <script>
@@ -40,6 +40,7 @@
     const status = root.querySelector<HTMLElement>("[data-linux-status]")!;
     const meta = root.querySelector<HTMLElement>("[data-linux-meta]")!;
     const screen = root.querySelector<HTMLElement>("[data-linux-screen]")!;
+    const frame = root.querySelector<HTMLElement>("[data-linux-frame]")!;
     const mb = (n: number) => (n / 1048576).toFixed(1).replace(".", ",") + " Mo";
 
     // The manifest says what was built and when; without it there is no image
@@ -78,7 +79,8 @@
         });
         const fit = new FitAddon();
         term.loadAddon(fit);
-        screen.hidden = false;
+        frame.hidden = false;
+        frame.scrollIntoView({ block: "nearest" });
         term.open(screen);
         fit.fit();
 
@@ -174,11 +176,18 @@
   .linux.is-running .linux-start {
     display: none;
   }
-  .linux-screen {
-    height: min(70vh, 34rem);
+  /* The frame carries the border and the padding; the screen inside has
+     neither, because the fit measures its box to count rows: with padding on
+     the measured element, the last row (the tmux status line) was cut. */
+  .linux-frame {
     border: 1px solid var(--panel-border);
     background: #000;
     padding: 0.25rem;
+    scroll-margin: 3rem 0 4.5rem;
+  }
+  .linux-screen {
+    height: min(calc(100dvh - 14rem), 34rem);
+    min-height: 16rem;
     overflow: hidden;
   }
   kbd {

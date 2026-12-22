@@ -1,10 +1,10 @@
 # The visitor's shell in the browser. The real console loads powerlevel10k and
 # four plugins; under emulation that costs seconds at every prompt, so this is
-# a plain zsh prompt drawn to look the same: the directory on blue, the
-# powerline arrow, an × on the right when a command fails.
+# a plain zsh prompt drawn to look the same: the user, the time, the directory
+# on cyan with the powerline arrow, an × on the right when a command fails.
 setopt promptsubst
 export LANG=C.UTF-8 TERM=${TERM:-xterm-256color} EDITOR=vi
-PROMPT=$'%K{4}%F{0} %~ %k%F{4}\ue0b0%f '
+PROMPT=$'%n \uf017 %* %K{6}%F{0} \uf07c %~ %k%F{6}\ue0b0%f '
 RPROMPT='%(?..%F{1}×%f)'
 bindkey -v
 alias ll='ls -alF --color'

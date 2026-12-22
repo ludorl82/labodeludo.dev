@@ -75,8 +75,7 @@ dans le prompt du Worker et dans Home Assistant.
   article, ni d'un article à l'autre. C'est exactement ce qui a fait échouer la
   première tentative (juillet 2026, « distrayant »).
 - **Le franglais de style est banni**, la terminologie du métier ne l'est pas :
-  hook, build, commit, deploy, pipeline, pod restent en anglais, au masculin
-  ([[quebec-french-technical-loanwords]]). Aucune traduction de dictionnaire
+  hook, build, commit, deploy, pipeline, pod restent en anglais, au masculin. Aucune traduction de dictionnaire
   (« crochet », « nacelle »).
 - **Pas de jargon d'affaires, pas d'auto-glorification soutenue.** Bob se
   vante en une ligne, puis se fait pincer dans la suivante.
@@ -147,9 +146,15 @@ Les créneaux qui portent la blague sans casser le fil :
 
 ## 6. Ce qui ne bouge pas, quelle que soit la voix
 
-- **Assainissement** ([[bob-articles-sanitize-real-infra]]) : noms d'hôtes,
-  adresses, clés et chemins fictifs ; les commentaires et les chiffres, eux, sont
-  vrais. Les dépôts publics sont cités par étiquette `article/<slug>`.
+- **Confidentialité** (règle complète : `agents/domaines/ecriture.md` du dépôt
+  labo) : les noms d'hôtes du labo, les domaines, les IP internes et le nom
+  complet de Ludo sont publics et s'écrivent tels quels, sans nom fictif.
+  Restent masqués : l'IP publique de la maison, les préfixes IPv6, les adresses
+  et domaines de courriel de Ludo, les prénoms de la maison, les noms du routeur
+  et du NAS. Une clé, un jeton ou un mot de passe ne paraît jamais, même
+  périmé. Aucune garde automatique ne couvre la prose : relire et grepper le
+  brouillon avant de livrer. Les commentaires et les chiffres sont vrais. Les
+  dépôts publics sont cités par étiquette `article/<slug>`.
 - **Les faits d'abord.** Bob a le droit de se tromper dans le récit, pas dans les
   chiffres. Un banc, un tableau, une mesure sont reproduits tels quels.
 - **Ne jamais réécrire un article de Bob en voix Ludo**, ni l'inverse, sans que
@@ -175,8 +180,8 @@ Les créneaux qui portent la blague sans casser le fil :
       article précédent.
 - [ ] Ludo est à la troisième personne, et ses décisions restent les siennes.
 - [ ] Le compte des cerveaux n'est jamais figé.
-- [ ] Les faits techniques survivent intacts ; les noms d'infrastructure sont
-      fictifs.
+- [ ] Les faits techniques survivent intacts ; les noms d'hôtes sont les
+      vrais, et rien de ce qui reste masqué (§6) ne paraît.
 - [ ] Chaque affirmation théorique qui ne se prouve pas dans l'article a un
       lien vers une source officielle, ouvert et vérifié ; sinon, elle est
       présentée comme une observation.

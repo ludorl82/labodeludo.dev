@@ -57,7 +57,7 @@ ENGINE = "llamacpp"
 # a row is copied only if every field has the expected shape.
 NAME = re.compile(r"^[a-z0-9][a-z0-9._-]{0,80}$")
 VERSION = re.compile(r"^[0-9a-z][0-9a-z.]{0,30}$")
-QUANT = re.compile(r"^[A-Za-z0-9_]{1,20}$")
+QUANT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,19}$")
 SCORE = re.compile(r"^\d{1,3}/\d{1,3}$")
 NUMBERS = ("taille_go", "part_gpu", "decode_jps", "prefill_jps", "ttft_court_s",
            "chargement_s", "vram_pic_total_mio")
@@ -105,6 +105,10 @@ def latest_per_engine(index, model, quant=None):
         if r.get("moteur") != ENGINE or r.get("modele") != model:
             continue
         if quant and r.get("quant") != quant:
+            continue
+        # The bench also has a four-card set, the lab's own: a test page
+        # answers for one card and for three.
+        if r.get("config") not in CONFIGS:
             continue
         k = (r.get("config"), r.get("moteur"))
         if k not in keep or str(keep[k].get("date", "")) < str(r.get("date", "")):

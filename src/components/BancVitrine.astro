@@ -30,12 +30,12 @@ const pages = (await benchModels()).map((m) => m.id);
 const t = en
   ? {
       title: "The ranking",
-      how: "One line per model. For each set of cards, the latest run of each engine, and the faster of the two is shown. The scores are those of the model's most recent run. Ranked by the Québécois score, then the other two tests, then speed. Eight questions only, graded as is: the test is sometimes wrong, and ties are common.",
+      how: "One line per model. For each set of cards, the latest run of each engine, and the faster of the two is shown. The scores are those of the model's most recent run. Ranked by the Québécois score, then the other two tests, then output speed. Eight questions only, graded as is: the test is sometimes wrong, and ties are common.",
       loading: "Loading the results…",
     }
   : {
       title: "Le palmarès",
-      how: "Une ligne par modèle. Pour chaque jeu de cartes, le dernier essai de chaque moteur, et le plus rapide des deux est affiché. Les notes sont celles de l'essai le plus récent du modèle. Classé par la note de québécois, puis les deux autres tests, puis la vitesse. Huit questions seulement, notées brut : le test se trompe parfois, et les égalités sont fréquentes.",
+      how: "Une ligne par modèle. Pour chaque jeu de cartes, le dernier essai de chaque moteur, et le plus rapide des deux est affiché. Les notes sont celles de l'essai le plus récent du modèle. Classé par la note de québécois, puis les deux autres tests, puis la vitesse d'écriture. Huit questions seulement, notées brut : le test se trompe parfois, et les égalités sont fréquentes.",
       loading: "Chargement des résultats…",
     };
 ---
@@ -49,7 +49,7 @@ const t = en
 <script>
   type Measurement = {
     date: string; modele: string; config: string; statut: string; quant?: string; moteur?: string;
-    decode_jps?: number; qualite?: Record<string, string>;
+    decode_jps?: number; prefill_jps?: number; qualite?: Record<string, string>;
   };
 
   const root = document.querySelector<HTMLElement>("[data-vitrine]");
@@ -59,10 +59,10 @@ const t = en
     const pages = new Set<string>(JSON.parse(root.dataset.pages || "[]"));
     const list = root.querySelector<HTMLElement>("[data-list]")!;
     const S = EN
-      ? { qc: "Québécois", base: "basics", tools: "tools", one: "one card", three: "three cards", four: "four cards", unit: "tok/s",
+      ? { qc: "Québécois", base: "basics", tools: "tools", one: "one card", three: "three cards", four: "four cards", reads: "reads", writes: "writes", unit: "tok/s",
           no: "does not fit", none: "not measured", watch: "watch the test", locale: "en-CA",
           statuts: { ne_rentre_pas: "does not fit", trop_gros: "too big", echec: "failed", introuvable: "not found" } as Record<string, string> }
-      : { qc: "québécois", base: "base", tools: "outils", one: "une carte", three: "trois cartes", four: "quatre cartes", unit: "j/s",
+      : { qc: "québécois", base: "base", tools: "outils", one: "une carte", three: "trois cartes", four: "quatre cartes", reads: "lit", writes: "écrit", unit: "j/s",
           no: "n'entre pas", none: "pas mesuré", watch: "voir l'essai", locale: "fr-CA",
           statuts: { ne_rentre_pas: "n'entre pas", trop_gros: "trop gros", echec: "échec", introuvable: "introuvable" } as Record<string, string> };
 
@@ -72,7 +72,10 @@ const t = en
       if (cls) e.className = cls;
       return e;
     };
-    const num = (v: number) => v.toLocaleString(S.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const num = (v: number, d = 1) => v.toLocaleString(S.locale, { minimumFractionDigits: d, maximumFractionDigits: d });
+    // « lit 1 972, écrit 67,2 j/s »: a run without a reading speed keeps the output speed alone.
+    const speeds = (r: Measurement) =>
+      (r.prefill_jps ? `${S.reads} ${num(r.prefill_jps, 0)}, ${S.writes} ` : "") + `${num(r.decode_jps!)} ${S.unit}`;
     const part = (s: string | undefined) => {
       const [a, b] = (s ?? "").split("/").map(Number);
       return Number.isFinite(a) && b > 0 ? a / b : -1;
@@ -144,7 +147,7 @@ const t = en
             const r = x.runs[config];
             // Few models go on four cards: no « not measured » for the others.
             if (!r && config === "3x3060-1x3050") continue;
-            const text = !r ? S.none : r.statut === "ok" && r.decode_jps ? `${num(r.decode_jps)} ${S.unit} (${r.moteur === "llamacpp" ? "llama.cpp" : "Ollama"})` : S.statuts[r.statut] ?? r.statut;
+            const text = !r ? S.none : r.statut === "ok" && r.decode_jps ? `${speeds(r)} (${r.moteur === "llamacpp" ? "llama.cpp" : "Ollama"})` : S.statuts[r.statut] ?? r.statut;
             sub.append(el("span", `${label} : ${text}`, r && r.statut === "ok" ? "fits" : "nofit"));
           }
           const test = tests.find((y) => x.name === y.id || x.name.startsWith(`${y.id} (`));

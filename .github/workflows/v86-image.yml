@@ -1,0 +1,144 @@
+name: Console image for the browser
+
+# The console that boots in the visitor's browser (v86): a 32-bit Alpine with
+# the console's own tmux configuration (v86/Dockerfile). Rebuilt every week so
+# that what the site shows is the configuration of that week, not a souvenir.
+#
+# The result is one archive attached to the rolling release `v86-image`. The
+# deploy workflow unpacks it next to the site; nothing here publishes a page.
+#
+# On a hosted runner: it needs nothing from the cluster, and the minutes are
+# free on a public repository.
+
+on:
+  schedule:
+    # Monday 10:00 UTC, after the weekly rebuild of the console's own images.
+    - cron: "0 10 * * 1"
+  workflow_dispatch:
+  # While the page is a staging trial, `dev` publishes too: schedules and
+  # manual runs only exist once this file is on the default branch.
+  push:
+    branches: [dev]
+    paths:
+      - "v86/**"
+      - ".github/workflows/v86-image.yml"
+  pull_request:
+    paths:
+      - "v86/**"
+      - ".github/workflows/v86-image.yml"
+
+permissions:
+  contents: read
+
+env:
+  # ludorl82/.shell-configs: the default branch on the weekly run, so that a
+  # change to the console's configuration shows here within a week.
+  SHELL_CONFIGS_REF: main
+  # copy/v86, for its filesystem tools and its BIOS images (BSD-2-Clause;
+  # SeaBIOS and the VGA BIOS are LGPL, shipped unmodified).
+  V86_TOOLS_REF: 3d290f2fcdde31e41a70374fc87fc6ba19bc6849
+  V86_NPM_VERSION: 0.5.494
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write   # the rolling release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ludorl82/.shell-configs
+          ref: ${{ env.SHELL_CONFIGS_REF }}
+          path: v86/shell-configs
+      - uses: actions/checkout@v4
+        with:
+          repository: copy/v86
+          ref: ${{ env.V86_TOOLS_REF }}
+          path: .v86-src
+          sparse-checkout: |
+            tools
+            bios
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet zstandard==0.23.0
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: "386"
+
+      - name: Build the image and export its filesystem
+        run: |
+          docker build --platform linux/386 --pull --no-cache -t console-v86 v86
+          docker create --platform linux/386 --name console-v86 console-v86
+          docker export console-v86 -o rootfs.tar
+          tar -f rootfs.tar --delete .dockerenv || true
+          # What the visitor will find, for the manifest and the release notes.
+          docker run --rm --platform linux/386 console-v86 sh -c \
+            '. /etc/os-release; echo "$PRETTY_NAME"; tmux -V; zsh --version; uname -m' | tee versions.txt
+
+      - name: Convert it to v86's 9p layout
+        run: |
+          mkdir -p out/rootfs
+          python3 .v86-src/tools/fs2json.py --zstd --out out/fs.json rootfs.tar
+          python3 .v86-src/tools/copy-to-sha256.py --zstd rootfs.tar out/rootfs
+          echo "files: $(ls out/rootfs | wc -l), $(du -sh out/rootfs | cut -f1)"
+
+      - name: Boot it once and save the machine state
+        run: |
+          npm pack --silent "v86@${V86_NPM_VERSION}" >/dev/null
+          mkdir -p .v86-npm && tar -xzf "v86-${V86_NPM_VERSION}.tgz" -C .v86-npm
+          node v86/build-state.mjs .v86-npm/package .v86-src/bios out out/state.bin
+          zstd -19 --rm -q out/state.bin
+          cp .v86-npm/package/build/libv86.mjs .v86-npm/package/build/v86.wasm out/
+          cp .v86-npm/package/LICENSE out/LICENSE.v86
+          cp .v86-src/bios/seabios.bin .v86-src/bios/vgabios.bin .v86-src/bios/COPYING.LESSER out/
+
+      - name: Write the manifest and check the budget
+        run: |
+          python3 - <<'EOF'
+          import json, os, subprocess, datetime
+          out = "out"
+          size = lambda p: os.path.getsize(os.path.join(out, p))
+          rootfs = sum(size(os.path.join("rootfs", f)) for f in os.listdir(os.path.join(out, "rootfs")))
+          biggest = max(size(os.path.join("rootfs", f)) for f in os.listdir(os.path.join(out, "rootfs")))
+          m = {
+              "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "shellConfigs": subprocess.check_output(["git", "-C", "v86/shell-configs", "rev-parse", "--short", "HEAD"], text=True).strip(),
+              "v86": os.environ["V86_NPM_VERSION"],
+              "versions": open("versions.txt").read().split("\n")[:-1],
+              "bytes": {"state": size("state.bin.zst"), "wasm": size("v86.wasm"), "js": size("libv86.mjs"), "rootfs": rootfs},
+          }
+          json.dump(m, open(os.path.join(out, "manifest.json"), "w"), indent=1)
+          print(json.dumps(m, indent=1))
+          # What a visitor downloads before the first prompt: the state, the
+          # emulator and its BIOS. The filesystem comes file by file, on demand.
+          first = m["bytes"]["state"] + m["bytes"]["wasm"] + m["bytes"]["js"]
+          assert first < 25 * 1024 * 1024, f"first load is {first} bytes, over the 25 MB budget"
+          # Cloudflare Pages refuses a file over 25 MiB and a site over 20,000 files.
+          assert max(biggest, m["bytes"]["state"]) < 25 * 1024 * 1024, "a file is over the Pages limit"
+          assert len(os.listdir(os.path.join(out, "rootfs"))) < 8000, "too many files for the Pages project"
+          EOF
+          tar -cf console-v86.tar -C out .
+          ls -la console-v86.tar
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: console-v86
+          path: console-v86.tar
+          retention-days: 7
+
+      - name: Publish the rolling release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Rebuilt weekly by the v86-image workflow. $(tr '\n' ';' < versions.txt)"
+          gh release view v86-image >/dev/null 2>&1 \
+            || gh release create v86-image --title "Console image for the browser" --notes "$notes" --latest=false
+          gh release upload v86-image console-v86.tar out/manifest.json --clobber
+          gh release edit v86-image --notes "$notes"

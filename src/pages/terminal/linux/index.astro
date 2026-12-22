@@ -1,0 +1,15 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import LinuxConsole from "../../../components/LinuxConsole.astro";
+
+// A trial: the page exists only where SHOW_V86 builds it (staging), and no
+// menu links to it yet.
+export function getStaticPaths() {
+  return process.env.SHOW_V86 === "1" ? [{ params: {} }] : [];
+}
+---
+
+<BaseLayout title="Console Linux — Le labo de Ludo" description="La console du labo, en vrai Linux dans le fureteur : tmux, zsh et vi, sans rien installer.">
+  <h1>Console Linux</h1>
+  <LinuxConsole />
+</BaseLayout>

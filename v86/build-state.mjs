@@ -5,7 +5,7 @@
 //
 //   node build-state.mjs <v86 package dir> <bios dir> <image dir> <out file>
 //
-// <image dir> holds fs.json and rootfs-flat/, as written by v86's fs2json.py
+// <image dir> holds fs.json and rootfs/, as written by v86's fs2json.py
 // and copy-to-sha256.py. Adapted from v86's tools/docker/alpine/build-state.js.
 import path from "node:path";
 import fs from "node:fs";
@@ -35,7 +35,7 @@ const emulator = new V86({
   uart1: true,
   network_relay_url: "<UNUSED>",
   bzimage_initrd_from_filesystem: true,
-  filesystem: { baseurl: path.join(images, "rootfs-flat") + "/", basefs: path.join(images, "fs.json") },
+  filesystem: { baseurl: path.join(images, "rootfs") + "/", basefs: path.join(images, "fs.json") },
 });
 
 const LIMIT_MS = 15 * 60 * 1000;

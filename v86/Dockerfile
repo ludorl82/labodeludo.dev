@@ -11,7 +11,7 @@ FROM docker.io/i386/alpine:3.21
 
 # linux-virt: the small kernel, with virtio and 9p as modules.
 RUN apk add --no-cache openrc alpine-base agetty alpine-conf linux-virt linux-firmware-none \
-      tmux zsh less ncurses-terminfo-base jq
+      tmux zsh less ncurses-terminfo-base jq curl
 
 # The console's tmux theme. Only the theme files are kept.
 ARG THEMEPACK_REF=7c59902f64dcd7ea356e891274b21144d1ea5948

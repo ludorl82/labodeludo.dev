@@ -43,6 +43,10 @@
     const meta = root.querySelector<HTMLElement>("[data-linux-meta]")!;
     const screen = root.querySelector<HTMLElement>("[data-linux-screen]")!;
     const frame = root.querySelector<HTMLElement>("[data-linux-frame]")!;
+    // The image's build stamp, added to every URL that keeps its name from one
+    // week to the next: a browser holding last week's state would otherwise
+    // restore it onto this week's filesystem.
+    let stamp = "";
     const mb = (n: number) => (n / 1048576).toFixed(1).replace(".", ",") + " Mo";
 
     // The manifest says what was built and when; without it there is no image
@@ -50,6 +54,7 @@
     fetch(BASE + "manifest.json", { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((m) => {
+        stamp = "?v=" + encodeURIComponent(String(m.built));
         const first = m.bytes.state + m.bytes.wasm + m.bytes.js;
         const day = String(m.built).slice(0, 10);
         meta.textContent = `Image du ${day} · ${m.versions.slice(0, 2).join(" · ")} · ${mb(first)} à télécharger`;
@@ -68,7 +73,7 @@
           import("@xterm/xterm"),
           import("@xterm/addon-fit"),
           // Served next to the site, not bundled: it changes with the image.
-          import(/* @vite-ignore */ BASE + "libv86.mjs"),
+          import(/* @vite-ignore */ BASE + "libv86.mjs" + stamp),
         ]);
         await document.fonts.load('14px "Hack Nerd Font Mono"').catch(() => {});
 
@@ -87,7 +92,7 @@
         fit.fit();
 
         const emulator = new V86({
-          wasm_path: BASE + "v86.wasm",
+          wasm_path: BASE + "v86.wasm" + stamp,
           bios: { url: BASE + "seabios.bin" },
           vga_bios: { url: BASE + "vgabios.bin" },
           autostart: true,
@@ -101,8 +106,8 @@
           disable_keyboard: true,
           disable_mouse: true,
           bzimage_initrd_from_filesystem: true,
-          initial_state: { url: BASE + "state.bin.zst" },
-          filesystem: { baseurl: BASE + "rootfs/", basefs: BASE + "fs.json" },
+          initial_state: { url: BASE + "state.bin.zst" + stamp },
+          filesystem: { baseurl: BASE + "rootfs/", basefs: BASE + "fs.json" + stamp },
         });
 
         // Serial output arrives a byte at a time: hand it to xterm once per frame.

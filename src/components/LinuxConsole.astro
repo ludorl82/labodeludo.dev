@@ -20,6 +20,7 @@
     <button type="button" class="linux-start" data-linux-start>Démarrer la console</button>
     <p class="linux-status" data-linux-status role="status" aria-live="polite"></p>
   </div>
+  <button type="button" class="linux-full" data-linux-full hidden>Plein écran</button>
   <div class="linux-frame" data-linux-frame hidden><div class="linux-screen" data-linux-screen></div></div>
 </section>
 
@@ -92,6 +93,23 @@
         const fit = new FitAddon();
         term.loadAddon(fit);
         frame.hidden = false;
+
+        // Full screen. There, Chromium lets a page hold the keyboard
+        // (Keyboard Lock): Ctrl-W, Ctrl-T, Ctrl-N and Esc reach the shell
+        // instead of the browser, and leaving takes a long press on Esc.
+        // Other browsers go full screen without it.
+        const full = root.querySelector<HTMLButtonElement>("[data-linux-full]")!;
+        if (frame.requestFullscreen) {
+          full.hidden = false;
+          full.addEventListener("click", async () => {
+            await frame.requestFullscreen();
+            await (navigator as any).keyboard?.lock?.().catch(() => {});
+            term.focus();
+          });
+          document.addEventListener("fullscreenchange", () => {
+            if (!document.fullscreenElement) (navigator as any).keyboard?.unlock?.();
+          });
+        }
         frame.scrollIntoView({ block: "nearest" });
         term.open(screen);
         fit.fit();
@@ -205,6 +223,25 @@
     background: #000;
     padding: 0.25rem;
     scroll-margin: 3rem 0 4.5rem;
+  }
+  .linux-full {
+    align-self: flex-start;
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid var(--panel-border);
+    padding: 0.2rem 0.6rem;
+    cursor: pointer;
+  }
+  .linux-frame:fullscreen {
+    border: 0;
+    padding: 0.5rem;
+    display: flex;
+  }
+  .linux-frame:fullscreen .linux-screen {
+    height: auto;
+    flex: 1;
   }
   .linux-screen {
     height: min(calc(100dvh - 14rem), 34rem);

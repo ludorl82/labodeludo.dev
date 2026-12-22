@@ -1,0 +1,36 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BancModele from "../../components/BancModele.astro";
+import { benchModels, loadBench, verdict, type Measurement } from "../../lib/banc";
+
+// One page per model the bench has published (src/lib/banc.ts reads the
+// list at build time). A model measured tonight gets its page at the next
+// deployment; until then the bench table lists it without a link.
+export async function getStaticPaths() {
+  const { genere } = await loadBench();
+  return (await benchModels()).map((m) => ({ params: { modele: m.id }, props: { mesures: m.mesures, genere } }));
+}
+
+const { modele } = Astro.params;
+const { mesures, genere } = Astro.props as { mesures: Measurement[]; genere: string };
+const test = (await getCollection("casts")).find((c) => c.data.type === "mesure" && c.id === `essai-${modele}`);
+
+// The page's one-line answer: on one card when the bench tried it there, else on three.
+const tried = verdict(mesures, "1x3060").kind === "none" ? "3x3060" : "1x3060";
+const v = verdict(mesures, tried);
+const where = tried === "1x3060" ? "Sur une RTX 3060 de 12 Go" : "Sur trois RTX 3060 de 12 Go (pas essayé sur une seule)";
+const answer =
+  v.kind === "ok" ? `oui, à ${v.run.decode_jps?.toLocaleString("fr-CA", { maximumFractionDigits: 1 })} jetons par seconde`
+  : v.kind === "deborde" ? "oui, en débordant sur le processeur"
+  : v.kind === "statut" ? "non"
+  : "pas essayé";
+---
+
+<BaseLayout
+  title={`${modele} sur RTX 3060 de 12 Go — Banc d'essai du labo de Ludo`}
+  description={`${modele} roule-t-il sur une carte de gamer? ${where} : ${answer}. Vitesse, mémoire vidéo et cinq tests de qualité, mesurés la nuit par le banc du labo, sur une carte et sur trois.`}
+  translations={{ fr: `/banc/${modele}/`, en: `/en/banc/${modele}/` }}
+>
+  <BancModele lang="fr" id={modele!} mesures={mesures} genere={genere} test={test && `/casts/${test.id}/`} />
+</BaseLayout>

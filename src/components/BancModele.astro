@@ -1,0 +1,540 @@
+---
+/**
+ * One model of the bench, on a page of its own (/banc/<model>/): does it run
+ * on a gamer's card, how fast, how its speed moved from one engine release
+ * to the next, and every measurement the bench published for it.
+ *
+ * Unlike the bench table, this is HTML at build time: the page is what a
+ * search for « <model> on a 12 GB card » should find. The data is the
+ * bench's public file, read by src/lib/banc.ts. No sentence here is written
+ * by a model: each one is a template filled with the bench's figures, as on
+ * the tests' pages (scripts/essai-from-banc.py).
+ */
+import { CONFIGS, ENGINES, SUITES, verdict, type Measurement, type Verdict } from "../lib/banc";
+
+interface Props {
+  lang?: "fr" | "en";
+  id: string;
+  mesures: Measurement[];
+  genere: string;
+  /** The model's « Bob l'a essayé » cast page, when it has one. */
+  test?: string;
+}
+const { lang = "fr", id, mesures, genere, test } = Astro.props;
+const en = lang === "en";
+const locale = en ? "en-CA" : "fr-CA";
+const home = en ? "/en/banc/" : "/banc/";
+
+const num = (v: number | undefined, d: number) =>
+  v === undefined ? "" : v.toLocaleString(locale, { minimumFractionDigits: d, maximumFractionDigits: d });
+const utc = (d: string) => new Date(`${d}T12:00:00Z`);
+const day = (d: string, year = true) =>
+  utc(d).toLocaleDateString(locale, { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+const engine = (m: Measurement) => `${ENGINES[m.moteur]} ${m.version}`;
+const cards = (c: string) => (c.startsWith("1x") ? 1 : 3);
+const score = (m: Measurement, k: string) => m.qualite?.[k] ?? "";
+
+const T = en
+  ? {
+      back: "← the bench",
+      lede: (n: number, a: string, b: string) =>
+        n === 1 ? `Measured once by the lab's bench, on ${a}.`
+        : a === b ? `Measured ${n} times by the lab's bench, on ${a}.`
+        : `Measured ${n} times by the lab's bench, from ${a} to ${b}.`,
+      size: (g: string) => `Size on disk: ${g} GB.`,
+      verdict: "Does it run on a gaming card?",
+      one: "One 12 GB RTX 3060",
+      three: "Three 12 GB RTX 3060s",
+      ok: (r: Measurement) => `yes: ${num(r.decode_jps, 1)} tokens per second (${engine(r)}, ${day(r.date)})`,
+      spill: (r: Measurement, whole?: string) =>
+        `yes, but it spills over under ${ENGINES[r.moteur]}: ${Math.floor((r.part_gpu ?? 0) * 100)}% of the model on the ${cards(r.config) === 1 ? "card" : "cards"}, the rest on the processor, ${num(r.decode_jps, 1)} tokens per second` +
+        (whole ? `; it fits whole under ${whole}` : ""),
+      statuts: { ne_rentre_pas: "no, it does not fit", trop_gros: "no, too big", introuvable: "not tested: the model was not found", echec: "the test failed" } as Record<string, string>,
+      failed: "the test failed",
+      none: "not tested",
+      watch: "▶ Watch the test: a real answer replayed at its measured speed",
+      latest: "Latest measurements",
+      latestNote: "The most recent run for each set of cards and each engine.",
+      chart: "Output speed, release after release",
+      chartNote: "Tokens generated per second at each run that fit, by engine. Same scale on both charts.",
+      chartOne: "One card",
+      chartThree: "Three cards",
+      history: "Every measurement",
+      cols: ["Date", "Engine", "Cards", "Result", "Output (tok/s)", "First token (s)", "Peak VRAM (GiB)", "Load (s)", "Basics", "HA tools", "Québécois", "Night verdicts", "MCP tools"],
+      st: { ok: "ok", ne_rentre_pas: "does not fit", trop_gros: "too big", echec: "failed", introuvable: "not found" } as Record<string, string>,
+      unit: "tok/s",
+      foot: (d: string) => `Figures published by the bench on ${d}, without editing. This page is rebuilt at each deployment of the site; the `,
+      footLink: "bench table",
+      footEnd: " is always the latest.",
+      how: "How the bench works",
+      howHref: "/en/blog/banc-dessai/",
+    }
+  : {
+      back: "← le banc",
+      lede: (n: number, a: string, b: string) =>
+        n === 1 ? `Mesuré une fois par le banc du labo, le ${a}.`
+        : a === b ? `Mesuré ${n} fois par le banc du labo, le ${a}.`
+        : `Mesuré ${n} fois par le banc du labo, du ${a} au ${b}.`,
+      size: (g: string) => `Taille sur disque : ${g} Go.`,
+      verdict: "Est-ce qu'il roule sur une carte de gamer?",
+      one: "Une RTX 3060 de 12 Go",
+      three: "Trois RTX 3060 de 12 Go",
+      ok: (r: Measurement) => `oui : ${num(r.decode_jps, 1)} jetons par seconde (${engine(r)}, ${day(r.date)})`,
+      spill: (r: Measurement, whole?: string) =>
+        `oui, mais il déborde sous ${ENGINES[r.moteur]} : ${Math.floor((r.part_gpu ?? 0) * 100)} % du modèle sur ${cards(r.config) === 1 ? "la carte" : "les cartes"}, le reste sur le processeur, ${num(r.decode_jps, 1)} jetons par seconde` +
+        (whole ? ` ; il tient en entier sous ${whole}` : ""),
+      statuts: { ne_rentre_pas: "non, il n'entre pas", trop_gros: "non, trop gros", introuvable: "pas essayé : le modèle était introuvable", echec: "essai raté" } as Record<string, string>,
+      failed: "essai raté",
+      none: "pas essayé",
+      watch: "▶ Voir l'essai : une vraie réponse rejouée à sa vitesse mesurée",
+      latest: "Dernières mesures",
+      latestNote: "L'essai le plus récent pour chaque jeu de cartes et chaque moteur.",
+      chart: "Vitesse d'écriture, version après version",
+      chartNote: "Jetons générés par seconde à chaque essai réussi, par moteur. Même échelle sur les deux graphiques.",
+      chartOne: "Une carte",
+      chartThree: "Trois cartes",
+      history: "Toutes les mesures",
+      cols: ["Date", "Moteur", "Cartes", "Résultat", "Écriture (j/s)", "Premier jeton (s)", "VRAM pic (Gio)", "Chargement (s)", "Base", "Outils HA", "Québécois", "Verdicts de nuit", "Outils MCP"],
+      st: { ok: "ok", ne_rentre_pas: "n'entre pas", trop_gros: "trop gros", echec: "échec", introuvable: "introuvable" } as Record<string, string>,
+      unit: "j/s",
+      foot: (d: string) => `Chiffres publiés par le banc le ${d}, sans retouche. Cette page est refaite à chaque déploiement du site ; la `,
+      footLink: "table du banc",
+      footEnd: " est toujours la plus récente.",
+      how: "Comment le banc fonctionne",
+      howHref: "/blog/banc-dessai/",
+    };
+
+const words = (v: Verdict) =>
+  v.kind === "ok" ? T.ok(v.run)
+  : v.kind === "deborde" ? T.spill(v.run, v.wholeUnder)
+  : v.kind === "statut" ? (T.statuts[v.statut] ?? T.failed)
+  : T.none;
+const verdicts = CONFIGS.map((c) => {
+  const v = verdict(mesures, c);
+  return { label: c === "1x3060" ? T.one : T.three, text: words(v), fits: v.kind === "ok" || v.kind === "deborde" };
+});
+
+const first = mesures[0];
+const last = mesures[mesures.length - 1];
+// The size comes from a run that loaded the model: a model that never fit has none worth printing.
+const size = [...mesures].reverse().find((m) => m.statut === "ok" && m.taille_go)?.taille_go;
+
+// The latest run of each (cards, engine), cards first.
+const latestBy = new Map<string, Measurement>();
+for (const m of mesures) latestBy.set(`${m.config}|${m.moteur}`, m);
+const latest = [...latestBy.values()].sort((a, b) => a.config.localeCompare(b.config) || a.moteur.localeCompare(b.moteur));
+const history = [...mesures].reverse();
+
+const row = (m: Measurement) => {
+  const ok = m.statut === "ok";
+  return [
+    day(m.date),
+    engine(m) + (m.quant ? ` (${m.quant})` : ""),
+    String(cards(m.config)),
+    T.st[m.statut] ?? m.statut,
+    ok ? num(m.decode_jps, 1) : "",
+    ok ? num(m.ttft_court_s, 2) : "",
+    ok && m.vram_pic_total_mio ? num(m.vram_pic_total_mio / 1024, 1) : "",
+    ok ? num(m.chargement_s, 1) : "",
+    ...SUITES.map((k) => score(m, k)),
+  ];
+};
+const NUMERIC = (i: number) => i === 2 || i >= 4;
+
+// ── The chart: output speed over time, one small chart per set of cards,
+// one line per engine. Drawn only when a line has at least two points.
+// Two series, told apart by more than colour: llama.cpp (the engine the lab
+// serves with) is a solid green line with filled dots; Ollama, the
+// comparison, is a dashed gray line with hollow dots. Each line is named at
+// its end. The table below is the same data as text.
+const W = 380, H = 210, L = 34, R = 104, TOP = 14, B = 26;
+type Point = { x: number; y: number; m: Measurement };
+const okRuns = mesures.filter((m) => m.statut === "ok" && m.decode_jps);
+const t0 = okRuns.length ? utc(okRuns[0].date).getTime() : 0;
+const t1 = okRuns.length ? utc(okRuns[okRuns.length - 1].date).getTime() : 0;
+const top = (() => {
+  const max = Math.max(1, ...okRuns.map((m) => m.decode_jps ?? 0));
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find((s) => max / s <= 4) ?? 1000;
+  return { max: Math.ceil(max / step) * step, step };
+})();
+const X = (d: string) => (t1 === t0 ? (L + W - R) / 2 : L + ((utc(d).getTime() - t0) / (t1 - t0)) * (W - R - L));
+const Y = (v: number) => H - B - (v / top.max) * (H - B - TOP);
+const ticks = Array.from({ length: Math.round(top.max / top.step) + 1 }, (_, i) => i * top.step);
+const charts = CONFIGS.map((config) => {
+  const series = (["llamacpp", "ollama"] as const)
+    .map((eng) => {
+      const pts: Point[] = okRuns
+        .filter((m) => m.config === config && m.moteur === eng)
+        .map((m) => ({ x: X(m.date), y: Y(m.decode_jps!), m }));
+      return { eng, pts, path: pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ") };
+    })
+    .filter((s) => s.pts.length);
+  // End labels, pushed apart when two lines end within a line of text.
+  const ends = series.map((s) => ({ s, y: s.pts[s.pts.length - 1].y })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 26) ends[i].y = ends[i - 1].y + 26;
+  const overflow = ends.length ? Math.max(0, ends[ends.length - 1].y - (H - B)) : 0;
+  for (const e of ends) e.y -= overflow;
+  return { config, title: config === "1x3060" ? T.chartOne : T.chartThree, series, ends };
+}).filter((c) => c.series.length);
+const showChart = charts.some((c) => c.series.some((s) => s.pts.length >= 2));
+---
+
+<article class="modele">
+  <a class="back" href={home}>{T.back}</a>
+
+  <header>
+    <h1>{id}</h1>
+    <p class="lede">
+      {T.lede(mesures.length, day(first.date), day(last.date))}
+      {size ? ` ${T.size(num(size, 1))}` : ""}
+    </p>
+  </header>
+
+  <section>
+    <h2>{T.verdict}</h2>
+    <dl class="verdict">
+      {verdicts.map((v) => (
+        <>
+          <dt>{v.label}</dt>
+          <dd class={v.fits ? "fits" : "nofit"}>{v.text}</dd>
+        </>
+      ))}
+    </dl>
+    {test && <p class="watch"><a href={test}>{T.watch}</a></p>}
+  </section>
+
+  <section>
+    <h2>{T.latest}</h2>
+    <p class="note">{T.latestNote}</p>
+    <div class="wrap" tabindex="0">
+      <table>
+        <thead><tr>{T.cols.map((c, i) => <th scope="col" class={NUMERIC(i) ? "num" : ""}>{c}</th>)}</tr></thead>
+        <tbody>
+          {latest.map((m) => (
+            <tr class={m.statut === "ok" ? "" : "ko"}>{row(m).map((c, i) => <td class={NUMERIC(i) ? "num" : ""}>{c}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {showChart && (
+    <section>
+      <h2>{T.chart}</h2>
+      <p class="note">{T.chartNote}</p>
+      <div class="charts" data-charts>
+        {charts.map((c) => (
+          <figure>
+            <figcaption>{c.title}</figcaption>
+            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${T.chart} — ${c.title}`}>
+              {ticks.map((v) => (
+                <>
+                  <line class="grid" x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} />
+                  <text class="tick" x={L - 6} y={Y(v) + 3.5} text-anchor="end">{v}</text>
+                </>
+              ))}
+              <text class="tick" x={L} y={H - 8} text-anchor="start">{day(okRuns[0].date, false)}</text>
+              {t1 !== t0 && <text class="tick" x={W - R} y={H - 8} text-anchor="end">{day(okRuns[okRuns.length - 1].date, false)}</text>}
+              {c.series.map((s) => (
+                <g class={`serie ${s.eng}`}>
+                  {s.pts.length > 1 && <path d={s.path} />}
+                  {s.pts.map((p) => (
+                    <>
+                      <circle class="dot" cx={p.x} cy={p.y} r="4" />
+                      <circle class="hit" cx={p.x} cy={p.y} r="12" tabindex="0"
+                        data-tip={`${day(p.m.date)} · ${engine(p.m)} · ${num(p.m.decode_jps, 1)} ${T.unit}`}>
+                        <title>{`${day(p.m.date)} · ${engine(p.m)} · ${num(p.m.decode_jps, 1)} ${T.unit}`}</title>
+                      </circle>
+                    </>
+                  ))}
+                </g>
+              ))}
+              {c.ends.map((e) => (
+                <text class="end" x={W - R + 12} y={e.y + 4}>
+                  <tspan class="name">{ENGINES[e.s.eng]}</tspan>
+                  <tspan class="value" x={W - R + 12} dy="13">{`${num(e.s.pts[e.s.pts.length - 1].m.decode_jps, 1)} ${T.unit}`}</tspan>
+                </text>
+              ))}
+            </svg>
+          </figure>
+        ))}
+        <div class="tip" data-tip-box hidden></div>
+      </div>
+    </section>
+  )}
+
+  <section>
+    <h2>{T.history}</h2>
+    <div class="wrap tall" tabindex="0">
+      <table>
+        <thead><tr>{T.cols.map((c, i) => <th scope="col" class={NUMERIC(i) ? "num" : ""}>{c}</th>)}</tr></thead>
+        <tbody>
+          {history.map((m) => (
+            <tr class={m.statut === "ok" ? "" : "ko"}>{row(m).map((c, i) => <td class={NUMERIC(i) ? "num" : ""}>{c}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="foot">
+    {T.foot(new Date(genere).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "America/Toronto" }))}<a href={home}>{T.footLink}</a>{T.footEnd}
+    <a href={T.howHref}>{T.how}</a>.
+  </p>
+</article>
+
+<script>
+  // The hover layer of the chart: the nearest point's date, engine and speed.
+  // The same text is in each point's <title> and in the table below.
+  for (const root of document.querySelectorAll<HTMLElement>("[data-charts]")) {
+    const box = root.querySelector<HTMLElement>("[data-tip-box]")!;
+    const show = (el: Element) => {
+      box.textContent = el.getAttribute("data-tip");
+      box.hidden = false;
+      const r = el.getBoundingClientRect();
+      const host = root.getBoundingClientRect();
+      const x = Math.min(Math.max(r.left + r.width / 2 - host.left, box.offsetWidth / 2 + 4), host.width - box.offsetWidth / 2 - 4);
+      box.style.left = `${x}px`;
+      box.style.top = `${r.top - host.top - 6}px`;
+    };
+    const hide = () => (box.hidden = true);
+    for (const hit of root.querySelectorAll(".hit")) {
+      hit.addEventListener("pointerenter", () => show(hit));
+      hit.addEventListener("pointerleave", hide);
+      hit.addEventListener("focus", () => show(hit));
+      hit.addEventListener("blur", hide);
+    }
+  }
+</script>
+
+<style>
+  .back {
+    display: inline-block;
+    margin-bottom: 2rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  h1 {
+    margin: 0 0 0.6rem;
+    overflow-wrap: anywhere;
+  }
+
+  h2 {
+    margin: 2.2rem 0 0.6rem;
+    font-size: 1.05rem;
+  }
+
+  .lede,
+  .note,
+  .foot,
+  .watch {
+    max-width: var(--measure);
+  }
+
+  .lede {
+    margin: 0;
+  }
+
+  .note,
+  .foot {
+    margin: 0 0 0.8rem;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .foot {
+    margin: 2.5rem 0 3rem;
+  }
+
+  .verdict {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.4rem 1.2rem;
+    margin: 0;
+    max-width: var(--measure);
+  }
+
+  .verdict dt {
+    color: var(--text-muted);
+  }
+
+  .verdict dd {
+    margin: 0;
+  }
+
+  .verdict .fits {
+    font-weight: 600;
+  }
+
+  .verdict .nofit {
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 36rem) {
+    .verdict {
+      grid-template-columns: 1fr;
+      gap: 0.1rem;
+    }
+
+    .verdict dd {
+      margin-bottom: 0.7rem;
+    }
+  }
+
+  .watch {
+    margin: 1rem 0 0;
+  }
+
+  /* Tables scroll inside their frame, never the page (same as the bench). */
+  .wrap {
+    overflow: auto;
+    max-width: 100%;
+    border: 1px solid var(--panel-border);
+  }
+
+  .wrap.tall {
+    max-height: calc(100dvh - 5rem);
+  }
+
+  table {
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    width: 100%;
+  }
+
+  th,
+  td {
+    padding: 0.35rem 0.75rem;
+    border-bottom: 1px solid var(--panel-border);
+    text-align: left;
+    background: var(--bg);
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--text-faint);
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  tbody tr:hover > * {
+    background: var(--panel);
+  }
+
+  tr.ko td {
+    color: var(--text-muted);
+  }
+
+  /* The charts: side by side when there is room, stacked on a phone. */
+  .charts {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 1rem 1.5rem;
+    max-width: 50rem;
+  }
+
+  figure {
+    margin: 0;
+  }
+
+  figcaption {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 0.3rem;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .grid {
+    stroke: var(--panel-border);
+    stroke-width: 1;
+    opacity: 0.6;
+  }
+
+  .tick {
+    font-size: 11px;
+    fill: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .serie path {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  /* #55b455: the site's green, one step darker so it sits in the lightness
+     band a data mark needs on black. Gray is the comparison series. */
+  .serie.llamacpp path {
+    stroke: #55b455;
+  }
+
+  .serie.llamacpp .dot {
+    fill: #55b455;
+    stroke: var(--bg);
+    stroke-width: 2;
+  }
+
+  .serie.ollama path {
+    stroke: #8a8a8a;
+    stroke-dasharray: 6 4;
+  }
+
+  .serie.ollama .dot {
+    fill: var(--bg);
+    stroke: #8a8a8a;
+    stroke-width: 2;
+  }
+
+  .hit {
+    fill: transparent;
+    cursor: default;
+    outline: none;
+  }
+
+  .hit:focus-visible {
+    stroke: var(--text);
+    stroke-width: 1;
+  }
+
+  .end .name {
+    font-size: 12px;
+    fill: var(--text);
+  }
+
+  .end .value {
+    font-size: 11px;
+    fill: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tip {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    padding: 0.25rem 0.5rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    pointer-events: none;
+    z-index: 3;
+  }
+</style>

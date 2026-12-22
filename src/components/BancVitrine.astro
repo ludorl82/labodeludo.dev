@@ -12,6 +12,7 @@
  * reading of it, and it says how it ranks.
  */
 import { getCollection } from "astro:content";
+import { benchModels } from "../lib/banc";
 
 interface Props {
   lang?: "fr" | "en";
@@ -22,6 +23,9 @@ const en = lang === "en";
 const tests = (await getCollection(en ? "castsEn" : "casts"))
   .filter((c) => c.data.type === "mesure")
   .map((c) => ({ id: c.id.replace(/^essai-/, ""), href: `${en ? "/en" : ""}/casts/${c.id}/` }));
+
+// The models that have a page of their own, known at build time.
+const pages = (await benchModels()).map((m) => m.id);
 
 const t = en
   ? {
@@ -36,7 +40,7 @@ const t = en
     };
 ---
 
-<section class="vitrine" data-vitrine data-lang={lang} data-tests={JSON.stringify(tests)}>
+<section class="vitrine" data-vitrine data-lang={lang} data-tests={JSON.stringify(tests)} data-pages={JSON.stringify(pages)}>
   <h2>{t.title}</h2>
   <p class="how">{t.how}</p>
   <ol data-list><li class="placeholder">{t.loading}</li></ol>
@@ -52,6 +56,7 @@ const t = en
   if (root) {
     const EN = root.dataset.lang === "en";
     const tests = JSON.parse(root.dataset.tests || "[]") as { id: string; href: string }[];
+    const pages = new Set<string>(JSON.parse(root.dataset.pages || "[]"));
     const list = root.querySelector<HTMLElement>("[data-list]")!;
     const S = EN
       ? { qc: "Québécois", base: "basics", tools: "tools", one: "one card", three: "three cards", unit: "tok/s",
@@ -123,7 +128,16 @@ const t = en
         for (const x of rows) {
           const li = el("li");
           const head = el("div", "", "head");
-          head.append(el("strong", x.name), el("span", `${S.qc} ${x.q!.quebecois}`, "qc"));
+          const strong = el("strong");
+          const id = Object.values(x.runs)[0]?.modele ?? "";
+          if (pages.has(id)) {
+            const a = el("a", x.name) as HTMLAnchorElement;
+            a.href = `${EN ? "/en" : ""}/banc/${encodeURIComponent(id)}/`;
+            strong.append(a);
+          } else {
+            strong.textContent = x.name;
+          }
+          head.append(strong, el("span", `${S.qc} ${x.q!.quebecois}`, "qc"));
           const sub = el("div", "", "sub");
           sub.append(el("span", `${S.base} ${x.q!.base ?? ""} · ${S.tools} ${x.q!["outils-ha"] ?? ""}`));
           for (const [config, label] of [["1x3060", S.one], ["3x3060", S.three]] as const) {
@@ -201,6 +215,10 @@ const t = en
     content: counter(rang) ". ";
     font-weight: 400;
     color: var(--text-faint);
+  }
+
+  ol :global(.head strong a) {
+    color: inherit;
   }
 
   ol :global(.head strong) {

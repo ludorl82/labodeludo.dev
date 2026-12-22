@@ -1,0 +1,23 @@
+#!/bin/sh
+hostname labo
+ip link set lo up
+modprobe virtio_net 2>/dev/null
+ip link set eth0 up && udhcpc -i eth0 -n -q -t 8 -T 1 >/dev/null 2>&1
+(
+  while :; do
+    while read -r first second; do
+      case "$first" in
+        site)
+          case "$second" in
+            ""|*[!a-z0-9.-]*) ;;
+            *) echo "$second" > /run/site; chmod 0644 /run/site ;;
+          esac ;;
+        ""|*[!0-9]*) ;;
+        *)
+          case "$second" in ""|*[!0-9]*) continue ;; esac
+          stty -F /dev/ttyS0 cols "$first" rows "$second" ;;
+      esac
+    done < /dev/ttyS1
+    sleep 1
+  done
+) >/dev/null 2>&1 &

@@ -11,7 +11,7 @@ FROM docker.io/i386/alpine:3.21
 
 # linux-virt: the small kernel, with virtio and 9p as modules.
 RUN apk add --no-cache openrc alpine-base agetty alpine-conf linux-virt linux-firmware-none \
-      tmux zsh less ncurses-terminfo-base
+      tmux zsh less ncurses-terminfo-base jq curl
 
 # The console's tmux theme. Only the theme files are kept.
 ARG THEMEPACK_REF=7c59902f64dcd7ea356e891274b21144d1ea5948
@@ -39,6 +39,7 @@ RUN for i in devfs dmesg mdev hwdrivers; do rc-update add $i sysinit; done && \
 COPY shell-configs/.console.tmux.conf /home/visiteur/.tmux/tmux.conf
 COPY shell-configs/.console.tmux.keys.conf /home/visiteur/.tmux/tmux.keys.conf
 COPY home/ /home/visiteur/
+COPY bin/ /usr/local/bin/
 RUN cd /home/visiteur && ln -sf .tmux/tmux.conf .tmux.conf && \
     mkdir -p .tmux/tmux-yank .shell-scripts/scripts && \
     printf '#!/bin/sh\nexit 0\n' > .tmux/tmux-yank/yank.tmux && \
@@ -46,25 +47,18 @@ RUN cd /home/visiteur && ln -sf .tmux/tmux.conf .tmux.conf && \
     chmod +x .tmux/tmux-yank/yank.tmux .shell-scripts/scripts/yank.sh && \
     chown -R visiteur:visiteur /home/visiteur
 
-# The page's side channel, on the second serial port. A serial line has no
-# window size of its own, so the page writes "<cols> <rows>" there and this
-# sets it on the console's line, which is what makes tmux redraw at the size
-# of the visitor's terminal. Digits only; anything else is ignored. It also
-# sets the host name: Docker owns /etc/hostname while the image is built.
-RUN mkdir -p /etc/local.d && printf '%s\n' \
-      '#!/bin/sh' \
-      'hostname labo' \
-      '(' \
-      '  while :; do' \
-      '    while read -r cols rows; do' \
-      '      case "$cols$rows" in ""|*[!0-9]*) continue ;; esac' \
-      '      stty -F /dev/ttyS0 cols "$cols" rows "$rows"' \
-      '    done < /dev/ttyS1' \
-      '    sleep 1' \
-      '  done' \
-      ') >/dev/null 2>&1 &' \
-      > /etc/local.d/page-channel.start && \
-    chmod +x /etc/local.d/page-channel.start && rc-update add local default
+# The page's side channel, on the second serial port, one line per message:
+#   "<cols> <rows>"  a serial line has no window size of its own; this sets it
+#                    on the console's line, so tmux redraws at the size of the
+#                    visitor's terminal;
+#   "site <host>"    the host the page was served from, which `bob` calls.
+# Anything else is ignored. The script also sets the host name (Docker owns
+# /etc/hostname while the image is built) and brings the network up: one
+# virtio card, addressed by DHCP. Its other end is v86's fetch backend, in the
+# page, which answers DHCP and DNS itself and turns the machine's plain HTTP
+# requests into fetch() calls made by the browser.
+COPY page-channel.start /etc/local.d/page-channel.start
+RUN chmod +x /etc/local.d/page-channel.start && rc-update add local default
 
 # An initramfs that can mount the 9p root.
 RUN mkinitfs -F "base virtio 9p" "$(cat /usr/share/kernel/virt/kernel.release)"

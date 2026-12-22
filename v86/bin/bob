@@ -1,0 +1,19 @@
+#!/bin/sh
+# Ask Bob, the lab's model, from inside the browser console.
+#
+# The machine has no network of its own: its HTTP requests are carried out by
+# the visitor's browser (v86's fetch backend), so this is the site's own chat
+# endpoint, called as the page would call it, under the same limits.
+[ $# -gt 0 ] || { echo "usage : bob <ta question>"; exit 2; }
+site="$(cat /run/site 2>/dev/null)"
+[ -n "$site" ] || site=labodeludo.dev
+body="$(jq -cn --arg q "$*" '{messages: [{role: "user", content: $q}], lang: "fr"}')"
+# http:// on purpose: the browser upgrades it to https; TLS cannot be spoken
+# from in here.
+reply="$(wget -q -O - -T 90 --header 'Content-Type: application/json' \
+  --post-data "$body" "http://$site/api/bob/chat")" || {
+  echo "Bob ne répond pas pour le moment."; exit 1
+}
+printf '%s\n' "$reply" | jq -r --arg site "$site" '
+  (.reply // .error // "(pas de réponse)"),
+  ((.links // [])[] | select(.href | type == "string" and startswith("/")) | "  https://\($site)\(.href)")'

@@ -110,6 +110,8 @@ jobs:
               "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
               "shellConfigs": subprocess.check_output(["git", "-C", "v86/shell-configs", "rev-parse", "--short", "HEAD"], text=True).strip(),
               "v86": os.environ["V86_NPM_VERSION"],
+              # The machine build-state.mjs saved: the page must restore into the same one.
+              "net": True,
               "versions": open("versions.txt").read().split("\n")[:-1],
               "bytes": {"state": size("state.bin.zst"), "wasm": size("v86.wasm"), "js": size("libv86.mjs"), "rootfs": rootfs},
           }

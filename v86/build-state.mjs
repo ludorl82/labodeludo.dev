@@ -33,7 +33,7 @@ const emulator = new V86({
   autostart: true,
   ...MACHINE,
   uart1: true,
-  network_relay_url: "<UNUSED>",
+  net_device: { type: "virtio", relay_url: "fetch" },
   bzimage_initrd_from_filesystem: true,
   filesystem: { baseurl: path.join(images, "rootfs") + "/", basefs: path.join(images, "fs.json") },
 });
@@ -54,7 +54,9 @@ emulator.add_listener("serial0-output-byte", (byte) => {
     stage = "settle";
     console.log(`console up after ${Math.round((Date.now() - started) / 1000)} s`);
     // Leading space: zsh keeps such a line out of the history.
-    emulator.serial0_send(" clear; cat LISEZ-MOI\n");
+    // The address must be in the saved state: the page restores a machine
+    // that already holds its lease.
+    emulator.serial0_send(" ip -4 -o addr show eth0 | grep -q inet && echo net-up || echo net-DOWN; sleep 1; clear; cat LISEZ-MOI\n");
     setTimeout(async () => {
       const state = await emulator.save_state();
       fs.writeFileSync(out, new Uint8Array(state));

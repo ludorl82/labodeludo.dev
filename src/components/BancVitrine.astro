@@ -30,12 +30,12 @@ const pages = (await benchModels()).map((m) => m.id);
 const t = en
   ? {
       title: "The ranking",
-      how: "One line per model. For each set of cards, the latest run of each engine, and the faster of the two is shown. The scores are those of the model's most recent run. Ranked by the Québécois score, then the other two tests, then output speed. Eight questions only, graded as is: the test is sometimes wrong, and ties are common.",
+      how: "One line per model and quantization. For each set of cards, the latest run of each engine, and the faster of the two is shown. The scores are those of its most recent run. Ranked by the Québécois score, then the other two tests, then output speed. Eight questions only, graded as is: the test is sometimes wrong, and ties are common.",
       loading: "Loading the results…",
     }
   : {
       title: "Le palmarès",
-      how: "Une ligne par modèle. Pour chaque jeu de cartes, le dernier essai de chaque moteur, et le plus rapide des deux est affiché. Les notes sont celles de l'essai le plus récent du modèle. Classé par la note de québécois, puis les deux autres tests, puis la vitesse d'écriture. Huit questions seulement, notées brut : le test se trompe parfois, et les égalités sont fréquentes.",
+      how: "Une ligne par modèle et par quantification. Pour chaque jeu de cartes, le dernier essai de chaque moteur, et le plus rapide des deux est affiché. Les notes sont celles de son essai le plus récent. Classé par la note de québécois, puis les deux autres tests, puis la vitesse d'écriture. Huit questions seulement, notées brut : le test se trompe parfois, et les égalités sont fréquentes.",
       loading: "Chargement des résultats…",
     };
 ---

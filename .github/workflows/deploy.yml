@@ -127,6 +127,19 @@ jobs:
         env:
           SHOW_LIVE_ARCH: "1"
           SHOW_TMUX: "1"
+          # SHOW_V86: /terminal/linux/, the console as a real Linux in the
+          # browser. A trial, staging only.
+          SHOW_V86: "1"
+      # The image that page boots: built weekly by v86-image.yml and attached
+      # to the rolling release `v86-image`. Missing or unreadable = the page
+      # says the console is not available.
+      - name: Unpack the console image for the browser
+        run: |
+          mkdir -p dist/v86
+          curl -fsSL --max-time 180 https://github.com/${{ github.repository }}/releases/download/v86-image/console-v86.tar -o "$RUNNER_TEMP/console-v86.tar" \
+            && tar -xf "$RUNNER_TEMP/console-v86.tar" -C dist/v86 --no-same-owner \
+            && python3 -c 'import json,sys; print("console image built", json.load(open(sys.argv[1]))["built"])' dist/v86/manifest.json \
+            || { echo "no console image yet"; rm -rf dist/v86; }
       # /banc/ reads /banc/resultats.json, which the bench drops only next to
       # the prod site: staging takes a copy at build time so the page shows
       # there. Missing or unreadable = the page says so.

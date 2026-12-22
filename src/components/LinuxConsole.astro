@@ -1,0 +1,188 @@
+---
+// The console, as a real Linux in the visitor's browser (v86). The image is
+// built weekly by .github/workflows/v86-image.yml and unpacked under /v86/ by
+// the deploy; this component only loads it, on request (the first load is
+// about 12 MB, so nothing is fetched before the visitor asks).
+//
+// Everything runs in the tab. The machine has no network: nothing typed here
+// reaches the lab.
+---
+
+<section class="linux" data-linux-console>
+  <div class="linux-intro">
+    <p>
+      Un vrai Linux, dans ton fureteur : Alpine 32 bits, avec le tmux et les raccourcis de ma console
+      (préfixe <kbd>Ctrl</kbd>-<kbd>a</kbd>). Il roule dans cet onglet, sur ta machine, sans réseau.
+    </p>
+    <p class="linux-meta" data-linux-meta></p>
+    <button type="button" class="linux-start" data-linux-start>Démarrer la console</button>
+    <p class="linux-status" data-linux-status role="status" aria-live="polite"></p>
+  </div>
+  <div class="linux-screen" data-linux-screen hidden></div>
+</section>
+
+<script>
+  import "@xterm/xterm/css/xterm.css";
+
+  // Must match v86/build-state.mjs: a saved state only restores into the
+  // machine it was saved from.
+  const MACHINE = {
+    memory_size: 256 * 1024 * 1024,
+    vga_memory_size: 8 * 1024 * 1024,
+    cmdline:
+      "rw root=host9p rootfstype=9p rootflags=trans=virtio,cache=loose modules=virtio_pci tsc=reliable init_on_free=on console=ttyS0",
+  };
+  const BASE = "/v86/";
+
+  const root = document.querySelector<HTMLElement>("[data-linux-console]");
+  if (root) {
+    const start = root.querySelector<HTMLButtonElement>("[data-linux-start]")!;
+    const status = root.querySelector<HTMLElement>("[data-linux-status]")!;
+    const meta = root.querySelector<HTMLElement>("[data-linux-meta]")!;
+    const screen = root.querySelector<HTMLElement>("[data-linux-screen]")!;
+    const mb = (n: number) => (n / 1048576).toFixed(1).replace(".", ",") + " Mo";
+
+    // The manifest says what was built and when; without it there is no image
+    // next to this site, and the button would only fail later.
+    fetch(BASE + "manifest.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((m) => {
+        const first = m.bytes.state + m.bytes.wasm + m.bytes.js;
+        const day = String(m.built).slice(0, 10);
+        meta.textContent = `Image du ${day} · ${m.versions.slice(0, 2).join(" · ")} · ${mb(first)} à télécharger`;
+      })
+      .catch(() => {
+        start.disabled = true;
+        status.textContent = "L'image de la console n'est pas disponible pour le moment.";
+      });
+
+    start.addEventListener("click", async () => {
+      start.disabled = true;
+      status.textContent = "Téléchargement de la console…";
+      const t0 = performance.now();
+      try {
+        const [{ Terminal }, { FitAddon }, { V86 }] = await Promise.all([
+          import("@xterm/xterm"),
+          import("@xterm/addon-fit"),
+          // Served next to the site, not bundled: it changes with the image.
+          import(/* @vite-ignore */ BASE + "libv86.mjs"),
+        ]);
+        await document.fonts.load('14px "Hack Nerd Font Mono"').catch(() => {});
+
+        const term = new Terminal({
+          fontFamily: '"Hack Nerd Font Mono", ui-monospace, monospace',
+          fontSize: 14,
+          cursorBlink: true,
+          scrollback: 0, // tmux owns the scrollback, as in the real console
+          theme: { background: "#000000", foreground: "#d0d0d0" },
+        });
+        const fit = new FitAddon();
+        term.loadAddon(fit);
+        screen.hidden = false;
+        term.open(screen);
+        fit.fit();
+
+        const emulator = new V86({
+          wasm_path: BASE + "v86.wasm",
+          bios: { url: BASE + "seabios.bin" },
+          vga_bios: { url: BASE + "vgabios.bin" },
+          autostart: true,
+          ...MACHINE,
+          uart1: true,
+          disable_keyboard: true,
+          disable_mouse: true,
+          bzimage_initrd_from_filesystem: true,
+          initial_state: { url: BASE + "state.bin.zst" },
+          filesystem: { baseurl: BASE + "rootfs/", basefs: BASE + "fs.json" },
+        });
+
+        // Serial output arrives a byte at a time: hand it to xterm once per frame.
+        let pending: number[] = [];
+        let scheduled = false;
+        emulator.add_listener("serial0-output-byte", (byte: number) => {
+          pending.push(byte);
+          if (scheduled) return;
+          scheduled = true;
+          requestAnimationFrame(() => {
+            term.write(Uint8Array.from(pending));
+            pending = [];
+            scheduled = false;
+          });
+        });
+        const encoder = new TextEncoder();
+        term.onData((data: string) => emulator.serial_send_bytes(0, encoder.encode(data)));
+
+        // A serial line carries no window size: the page sends "<cols> <rows>"
+        // on the second port, where the image applies it (v86/Dockerfile).
+        const resize = () => {
+          fit.fit();
+          emulator.serial_send_bytes(1, encoder.encode(`${term.cols} ${term.rows}\n`));
+        };
+        let timer = 0;
+        new ResizeObserver(() => {
+          clearTimeout(timer);
+          timer = window.setTimeout(resize, 150);
+        }).observe(screen);
+
+        emulator.add_listener("emulator-ready", () => {
+          const s = ((performance.now() - t0) / 1000).toFixed(1).replace(".", ",");
+          status.textContent = `Console prête en ${s} s. Ctrl-a c ouvre une fenêtre ; « cat LISEZ-MOI » pour le reste.`;
+          root.classList.add("is-running");
+          setTimeout(() => {
+            resize();
+            // Ctrl-L: have the shell redraw at the new size.
+            emulator.serial_send_bytes(0, Uint8Array.of(12));
+            term.focus();
+          }, 300);
+        });
+      } catch (error) {
+        console.error(error);
+        status.textContent = "La console n'a pas pu démarrer dans ce fureteur.";
+        start.disabled = false;
+      }
+    });
+  }
+</script>
+
+<style>
+  .linux {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .linux-intro {
+    max-width: var(--measure);
+  }
+  .linux-meta,
+  .linux-status {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    min-height: 1.2em;
+  }
+  .linux-start {
+    font: inherit;
+    color: var(--bg);
+    background: var(--text-muted);
+    border: 0;
+    padding: 0.4rem 0.9rem;
+    cursor: pointer;
+  }
+  .linux-start:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .linux.is-running .linux-start {
+    display: none;
+  }
+  .linux-screen {
+    height: min(70vh, 34rem);
+    border: 1px solid var(--panel-border);
+    background: #000;
+    padding: 0.25rem;
+    overflow: hidden;
+  }
+  kbd {
+    border: 1px solid var(--panel-border);
+    padding: 0 0.3em;
+  }
+</style>

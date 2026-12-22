@@ -1,0 +1,11 @@
+La console du labo de Ludo, dans ton fureteur.
+
+C'est un vrai Linux (Alpine, 32 bits) qui roule dans cet onglet, sur ta
+machine : rien de ce que tu tapes ici ne va au labo. tmux et ses raccourcis
+sont ceux de la vraie console ; le préfixe est Ctrl-a.
+
+  Ctrl-a c        nouvelle fenêtre         Ctrl-a "   couper en deux
+  Ctrl-a h j k l  changer de panneau       Ctrl-a d   détacher
+  vi fichier      éditer
+
+La configuration vient de github.com/ludorl82/.shell-configs.

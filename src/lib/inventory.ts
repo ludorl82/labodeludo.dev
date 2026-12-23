@@ -248,6 +248,8 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       // are local inference, the work this role names.
       "app:banc-modeles",
       "app:bge-m3",
+      // The small model that answers the chat when qwen4 on bob does not.
+      "app:qwen-relief",
     ],
   },
   "hote-conteneurs": {

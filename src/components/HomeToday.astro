@@ -4,8 +4,8 @@
  * refonte-site-qwen4-plan.md, section 14). Three panes above the list of
  * posts: on the left one of Bob's tests and, in a box of their own, the
  * newest posts; on the right Bob himself and, in its own box, the week's
- * digest. The test's box alone wears the accent, as tmux marks its active
- * pane.
+ * digest. One box wears the accent, as tmux marks its active pane: the
+ * test's at first, then the one the visitor clicks or tabs into.
  *
  * Everything is read at build time from what the repo already holds, so the
  * page works without JavaScript and costs no inference:
@@ -102,7 +102,7 @@ const t = en
   <div class="col">
   {
     test && (
-      <section class="pane main" aria-label={t.today}>
+      <section class="pane main active" aria-label={t.today}>
         <p class="pane-name">0 · {t.today}</p>
         <div class="test">
           <h2># {t.tested} · {test.date}</h2>
@@ -175,6 +175,18 @@ const t = en
 </div>
 
 <script is:inline>
+  // The active pane follows the pointer and the keyboard: click a box, or tab
+  // into it, and it takes the accent from the one that had it.
+  (function () {
+    var panes = document.querySelectorAll(".today .pane");
+    function activate(pane) {
+      panes.forEach(function (p) { p.classList.toggle("active", p === pane); });
+    }
+    panes.forEach(function (p) {
+      p.addEventListener("pointerdown", function () { activate(p); });
+      p.addEventListener("focusin", function () { activate(p); });
+    });
+  })();
   document.querySelectorAll("[data-ask]").forEach(function (b) {
     b.addEventListener("click", function () {
       document.dispatchEvent(new CustomEvent("palette:open", { detail: { prefix: b.dataset.ask } }));
@@ -207,7 +219,9 @@ const t = en
     gap: 0.75rem;
   }
 
-  .main {
+  /* The active pane wears the accent, as in tmux. The test's box at first;
+     the box you click or tab into afterwards (the script below). */
+  .pane.active {
     border-color: var(--accent-live);
   }
 

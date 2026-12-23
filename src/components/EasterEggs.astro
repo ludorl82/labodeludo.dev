@@ -58,6 +58,10 @@ const bobHint =
 const QUIPS = lang === "en" ? BOB_QUIPS_EN : BOB_QUIPS;
 const initialQuip = QUIPS[Math.floor(Math.random() * QUIPS.length)];
 
+// The Linux console in the browser (/terminal/linux/) is a trial: only a
+// build that has the page sends the Konami code there.
+const linuxConsole = process.env.SHOW_V86 === "1" ? "/terminal/linux/?go" : "";
+
 const title = lang === "en" ? "Keyboard shortcuts" : "Raccourcis clavier";
 ---
 
@@ -198,7 +202,7 @@ const title = lang === "en" ? "Keyboard shortcuts" : "Raccourcis clavier";
   }
 </style>
 
-<script define:vars={{ lang, homeHref, pages, quips: QUIPS }}>
+<script define:vars={{ lang, homeHref, pages, quips: QUIPS, linuxConsole }}>
   const help = document.getElementById("keyboard-help");
   const toast = document.getElementById("sudo-toast");
   const bobOverlay = document.getElementById("bob-overlay");
@@ -462,6 +466,11 @@ const title = lang === "en" ? "Keyboard shortcuts" : "Raccourcis clavier";
       showToast(message, 5000);
       document.body.classList.add("sudo-glitch");
       window.setTimeout(() => document.body.classList.remove("sudo-glitch"), 500);
+      // Root was a joke; the shell is not. Where the console exists, the code
+      // opens it (it starts by itself with ?go; Alt-Enter there goes full screen).
+      if (linuxConsole && !location.pathname.startsWith("/terminal/linux") && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+        window.setTimeout(() => (location.href = linuxConsole), 1600);
+      }
     }
   });
 </script>

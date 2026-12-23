@@ -86,13 +86,14 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
   class="labo-term"
   aria-label={t.label}
   data-lang={lang}
+  data-console={process.env.SHOW_V86 === "1" ? "/terminal/linux/?go" : undefined}
   data-hosts={JSON.stringify(hosts)}
   data-tests={JSON.stringify(tests)}
   data-windows={JSON.stringify(windows)}
 >
   <div class="bar">
     <span class="title">$ bob</span>
-    <button type="button" class="full-toggle" id="lt-full" data-expand={t.expand} data-collapse={t.collapse}>{t.expand}</button>
+    <button type="button" class="full-toggle" id="lt-full" data-expand={t.expand} data-collapse={t.collapse} title={en ? "Alt-Enter" : "Alt-Entrée"}>{t.expand}</button>
   </div>
   <div class="out" id="lt-out" role="log" aria-live="polite">
     <p class="dim">{t.welcome}</p>
@@ -108,7 +109,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
         opencode and Claude Code do): filled by the script, from the same
         list as /aide. */}
     <ul class="sugg" id="lt-sugg" role="listbox" aria-label={t.sugg} hidden></ul>
-    <label for="lt-in"><span class="who">visiteur@labo</span><span class="sep">:~$</span><span class="sr">{t.input}</span></label>
+    <label for="lt-in"><span class="sep" aria-hidden="true">&gt;</span><span class="sr">{t.input}</span></label>
     <input id="lt-in" type="text" placeholder={t.hint} aria-controls="lt-sugg" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="500" />
   </form>
   <noscript><p class="dim">{en ? "This terminal needs JavaScript." : "Ce terminal demande JavaScript."}</p></noscript>
@@ -133,6 +134,9 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     const history: string[] = [];
     let cursor = 0;
     let busy = false;
+    // The request to Bob in flight, if any: Escape twice aborts it.
+    let asking: AbortController | null = null;
+    let lastEscape = 0;
     // The same conversation as the palette's (bob-memory): what was said to
     // Bob anywhere on the site continues here, links included.
     let turns: Turn[] = [];
@@ -212,30 +216,37 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
       return bench;
     }
 
+    // The Linux console in the browser: a trial, present only where its page is built.
+    // It needs a real keyboard (tmux prefixes, Escape, arrows) and 15 MB:
+    // not offered on a phone or a tablet.
+    const keyboard = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const consoleHref = keyboard ? root.dataset.console : undefined;
     const HELP = en
       ? [
-          ["help", "this list (or type / alone)"],
-          ["bench [model]", "every model, fastest first; bench qwen3 for every run of one"],
-          ["test [id]", "Bob's tests, as recordings"],
+          ["/help", "this list (or type / alone)"],
+          ["/bench [model]", "every model, fastest first; /bench qwen3 for every run of one"],
+          ["/test [id]", "Bob's tests, as recordings"],
           ["<anything else>", "a question for Bob (the lab's own model answers)"],
-          ["archi [host]", "the lab's machines, from the public snapshot"],
-          ["articles <word>", "search the articles"],
-          ["ls", "the windows of this site"],
-          ["cd <window>", "go to a window"],
+          ...(consoleHref ? [["/console", "a real Linux in this tab, with Ludo's tmux (French page)"]] : []),
+          ["/archi [host]", "the lab's machines, from the public snapshot"],
+          ["/articles <word>", "search the articles"],
+          ["/ls", "the windows of this site"],
+          ["/cd <window>", "go to a window"],
           ["sudo su -", "try it"],
-          ["clear", "clear the screen"],
+          ["/clear", "clear the screen"],
         ]
       : [
-          ["aide", "cette liste (ou tape / seul)"],
-          ["banc [modèle]", "tous les modèles, du plus rapide au plus lent ; banc qwen3 pour tous les essais d'un seul"],
-          ["essai [id]", "les essais de Bob, en enregistrements"],
+          ["/aide", "cette liste (ou tape / seul)"],
+          ["/banc [modèle]", "tous les modèles, du plus rapide au plus lent ; /banc qwen3 pour tous les essais d'un seul"],
+          ["/essai [id]", "les essais de Bob, en enregistrements"],
           ["<tout le reste>", "une question pour Bob (le modèle du labo répond)"],
-          ["archi [hôte]", "les machines du labo, d'après l'instantané public"],
-          ["articles <mot>", "chercher dans les articles"],
-          ["ls", "les fenêtres du site"],
-          ["cd <fenêtre>", "aller à une fenêtre"],
+          ...(consoleHref ? [["/console", "un vrai Linux dans cet onglet, avec le tmux de Ludo"]] : []),
+          ["/archi [hôte]", "les machines du labo, d'après l'instantané public"],
+          ["/articles <mot>", "chercher dans les articles"],
+          ["/ls", "les fenêtres du site"],
+          ["/cd <fenêtre>", "aller à une fenêtre"],
           ["sudo su -", "essaie"],
-          ["clear", "vider l'écran"],
+          ["/clear", "vider l'écran"],
         ];
 
     const commands: Record<string, (arg: string) => Promise<void> | void> = {
@@ -246,6 +257,17 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
         out.replaceChildren();
         turns = [];
         clearConversation();
+      },
+      console: () => {
+        if (!consoleHref) {
+          return void say(
+            root.dataset.console
+              ? en ? "console: it needs a keyboard. Come back on a computer." : "console : il lui faut un clavier. Reviens sur un ordinateur."
+              : en ? "console: not available here" : "console : pas disponible ici",
+            "dim",
+          );
+        }
+        location.href = consoleHref;
       },
       ls: () => table(windows.map((w, i) => [`${i + 1}:${w.label}`, w.href])),
       cd: (arg) => {
@@ -286,7 +308,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
         const scores = (r: Row) => SCORES.map(([k]) => r.qualite?.[k] ?? "");
         // Every column after the first is a number.
         const NUMS = Array.from({ length: 1 + MEASURES.length + SCORES.length }, (_, i) => i + 1);
-        const verb = en ? "bench" : "banc";
+        const verb = en ? "/bench" : "/banc";
         if (arg) {
           const q = arg.toLowerCase();
           const names = [...new Set(rows.map((r) => r.modele))].sort();
@@ -347,8 +369,8 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
         const eg = top[0]?.modele ?? "qwen3-8b";
         say(
           en
-            ? `${top.length} models, fastest first (${rows.length} runs that fit). For every run of one model, touch its name or type bench and the name, e.g. bench ${eg} (part of the name is enough).`
-            : `${top.length} modèles, du plus rapide au plus lent (${rows.length} essais qui entrent). Pour tous les essais d'un modèle, touche son nom ou tape banc et le nom, p. ex. banc ${eg} (un bout du nom suffit).`,
+            ? `${top.length} models, fastest first (${rows.length} runs that fit). For every run of one model, touch its name or type /bench and the name, e.g. /bench ${eg} (part of the name is enough).`
+            : `${top.length} modèles, du plus rapide au plus lent (${rows.length} essais qui entrent). Pour tous les essais d'un modèle, touche son nom ou tape /banc et le nom, p. ex. /banc ${eg} (un bout du nom suffit).`,
           "dim",
         );
       },
@@ -395,6 +417,10 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
         openers?.remove();
         const p = bobLine();
         const stopThinking = startThinking(p, lang);
+        // Escape twice gives up on the answer (see the keydown below); said
+        // only while there is something to interrupt.
+        const hint = say(en ? "esc twice to interrupt" : "Échap deux fois pour interrompre", "dim hint");
+        asking = new AbortController();
         const sent: Turn[] = [...turns, { role: "user" as const, content: arg }].slice(-MAX_TURNS);
         try {
           const res = await fetch("/api/bob/chat", {
@@ -403,6 +429,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
             // toMessages strips the per-turn links: they are for replaying
             // the page, not for the model.
             body: JSON.stringify({ messages: toMessages(sent) }),
+            signal: asking.signal,
           });
           const data = await res.json();
           stopThinking();
@@ -423,10 +450,15 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
           }
         } catch {
           stopThinking();
-          p.className = "err";
-          p.textContent = en ? "the line is down. try again." : "le fil est coupé. réessaie.";
+          const stopped = asking?.signal.aborted;
+          p.className = stopped ? "dim" : "err";
+          p.textContent = stopped
+            ? en ? "interrupted." : "interrompu."
+            : en ? "the line is down. try again." : "le fil est coupé. réessaie.";
         } finally {
           stopThinking();
+          hint.remove();
+          asking = null;
           p.scrollIntoView({ block: "nearest" });
         }
       },
@@ -438,22 +470,31 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
       const echo = say("", "echo");
       const who = document.createElement("span");
       who.className = "sep";
-      who.textContent = "$ ";
+      who.textContent = "> ";
       echo.append(who, line);
       const [first, ...rest] = line.trim().split(/\s+/);
       if (!first) return;
-      // `/banc` and `banc` are the same command; the slash is what brings the
-      // list up, and what says "this is not a question".
+      // A command takes a slash, as in opencode and Claude Code; a line
+      // without one is a question for Bob, the concierge of this window.
+      // (`sudo` is the one exception: a joke nobody types with a slash.)
       const slash = first.startsWith("/");
       const head = slash ? first.slice(1) : first;
       const name = alias[head.toLowerCase()] ?? head.toLowerCase();
-      const fn = commands[name];
+      const fn = slash || name === "sudo" ? commands[name] : undefined;
       if (slash && !fn) {
         return void say(en ? `/${head}: no such command. Type / to see them.` : `/${head} : commande inconnue. Tape / pour les voir.`, "err");
       }
-      // Bob is the concierge of this window: what is not one of his
-      // commands is a question for him.
-      const call = fn ? () => fn(rest.join(" ")) : () => commands.bob(line.trim());
+      // A command typed bare, out of habit (`clear`, `banc qwen3`): not worth
+      // one of the visitor's questions. Say the rule and hand the line back,
+      // slash added. Longer lines, or ones ending with a question mark, are
+      // sentences that happen to start with such a word.
+      const text = line.trim();
+      if (!fn && commands[name] && name !== "bob" && rest.length <= 1 && !(text.length > 1 && text.endsWith("?"))) {
+        say(en ? `Commands take a slash: /${text}` : `Les commandes prennent une barre oblique : /${text}`, "dim");
+        input.value = `/${text}`;
+        return;
+      }
+      const call = fn ? () => fn(rest.join(" ")) : () => commands.bob(text);
       busy = true;
       try {
         await call();
@@ -465,6 +506,9 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
       }
     }
 
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.altKey) e.preventDefault();
+    });
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       if (busy) return;
@@ -478,10 +522,10 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     });
     /* ------------------------------------------------ the slash list --- */
     const sugg = root.querySelector<HTMLUListElement>("#lt-sugg")!;
-    // From the help table: the rows that are commands (not "<anything else>"),
-    // by their first word; `arg` says whether something is typed after it.
-    const SLASH = HELP.filter((r) => /^[a-zé]/.test(r[0]) && !r[0].startsWith("sudo")).map((r) => {
-      const [name, ...arg] = r[0].split(" ");
+    // From the help table: the rows that are commands (they start with the
+    // slash), by their first word; `arg` says whether something is typed after it.
+    const SLASH = HELP.filter((r) => r[0].startsWith("/")).map((r) => {
+      const [name, ...arg] = r[0].slice(1).split(" ");
       return { name, arg: arg.join(" "), desc: r[1] };
     });
     let picked = 0;
@@ -574,7 +618,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
           const echo = say("", "echo");
           const mark = document.createElement("span");
           mark.className = "sep";
-          mark.textContent = "$ ";
+          mark.textContent = "> ";
           echo.append(mark, m.content);
         } else renderReply(bobLine(), m.content, (m.links || []) as any, lang);
       }
@@ -600,6 +644,26 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
       e.stopPropagation();
       setFull(!root.classList.contains("full"));
     });
+    // Alt-Enter toggles it too, as in the Linux console and in a terminal.
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.altKey && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        setFull(!root.classList.contains("full"));
+      }
+    });
+    // Escape twice within a second interrupts Bob, as in Claude Code. Runs
+    // first (capture), so the second press does not also leave full screen.
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key !== "Escape" || !asking) return;
+        e.stopImmediatePropagation();
+        const now = Date.now();
+        if (now - lastEscape < 1000) asking.abort();
+        lastEscape = now;
+      },
+      true,
+    );
     document.addEventListener(
       "keydown",
       (e) => {
@@ -613,7 +677,12 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
 
     // A link (or Bob) can hand over a command. It is shown, not run.
     const given = new URLSearchParams(location.search).get("c");
-    if (given) input.value = given.slice(0, 500);
+    if (given) {
+      // Links written before commands took a slash hand over `banc qwen3`.
+      const w = given.trim().split(/\s+/)[0].toLowerCase();
+      const bare = !w.startsWith("/") && (alias[w] ?? w) in commands && w !== "bob" && w !== "sudo";
+      input.value = ((bare ? "/" : "") + given).slice(0, 500);
+    }
     if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) input.focus({ preventScroll: true });
   }
 </script>
@@ -763,8 +832,12 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     color: #c55555;
   }
 
+  /* The visitor's own lines: set apart from the answers by a faint band. */
   .out :global(.echo) {
     margin-top: 0.6rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--text) 7%, transparent);
     color: var(--text);
   }
 
@@ -785,6 +858,13 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     align-items: center;
     gap: 0.5rem;
     margin-top: 0.5rem;
+    padding: 0.45rem 0.7rem;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+  }
+
+  .line:focus-within {
+    border-color: var(--accent-live);
   }
 
   /* The slash list opens upwards, over the log. */

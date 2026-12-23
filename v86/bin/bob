@@ -1,0 +1,57 @@
+#!/bin/sh
+# Talk to Bob, the lab's model, from inside the browser console.
+#
+#   bob <question>   one question, one answer
+#   bob              a conversation: Bob keeps the last turns in mind
+#
+# The machine has no network of its own: its HTTP requests are carried out by
+# the visitor's browser (v86's fetch backend), so this is the site's own chat
+# endpoint, called as the page would call it, under the same limits.
+site="$(cat /run/site 2>/dev/null)"
+[ -n "$site" ] || site=labodeludo.dev
+MAX_CHARS=500   # the endpoint's own limit on a question
+KEEP=12         # and on the turns it reads
+
+# ask <messages as JSON>: prints Bob's reply, then the links he gave; returns
+# non-zero when nothing came back.
+ask() {
+  body="$(jq -cn --argjson m "$1" '{messages: $m, lang: "fr"}')"
+  # http:// on purpose: the browser upgrades it to https; TLS cannot be spoken
+  # from in here.
+  raw="$(wget -q -O - -T 90 --header 'Content-Type: application/json' \
+    --post-data "$body" "http://$site/api/bob/chat")" || return 1
+  reply="$(printf '%s' "$raw" | jq -r '.reply // empty')"
+  [ -n "$reply" ] || { printf '%s\n' "$raw" | jq -r '.error // empty'; return 1; }
+  printf '%s\n' "$reply"
+  printf '%s' "$raw" | jq -r --arg site "$site" '
+    (.links // [])[] | select((.href | type) == "string" and (.href | test("^/[^/]"))) | "  https://\($site)\(.href)"'
+}
+
+if [ $# -gt 0 ]; then
+  ask "$(jq -cn --arg q "$*" '[{role: "user", content: $q}]')" || {
+    echo "Bob ne répond pas pour le moment."; exit 1
+  }
+  exit 0
+fi
+
+bold="$(printf '\033[1m')"; dim="$(printf '\033[2m')"; off="$(printf '\033[0m')"
+echo "${dim}Bob, le robot du labo. Une ligne vide ou Ctrl-D pour sortir.${off}"
+messages='[]'
+while :; do
+  printf '\n%stoi>%s ' "$bold" "$off"
+  IFS= read -r question || { echo; break; }
+  [ -n "$question" ] || break
+  if [ "${#question}" -gt "$MAX_CHARS" ]; then
+    echo "${dim}Trop long pour Bob : $MAX_CHARS caractères au plus.${off}"; continue
+  fi
+  messages="$(jq -cn --argjson m "$messages" --arg q "$question" --argjson keep "$KEEP" \
+    '($m + [{role: "user", content: $q}])[-$keep:]')"
+  printf '%sbob>%s ' "$bold" "$off"
+  if ask "$messages"; then
+    messages="$(jq -cn --argjson m "$messages" --arg a "$reply" '$m + [{role: "assistant", content: $a}]')"
+  else
+    echo "${dim}Bob ne répond pas pour le moment.${off}"
+    # Forget the unanswered question, so the next one stands on its own.
+    messages="$(jq -cn --argjson m "$messages" '$m[:-1]')"
+  fi
+done

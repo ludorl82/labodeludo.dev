@@ -1,0 +1,12 @@
+La console du labo de Ludo, dans ton fureteur.
+
+C'est un vrai Linux (Alpine, 32 bits) qui roule dans cet onglet, sur ta
+machine. Seule la commande bob envoie quelque chose au labo. tmux et ses
+raccourcis sont ceux de la vraie console ; le préfixe est Ctrl-a.
+
+  Ctrl-a c        nouvelle fenêtre         Ctrl-a "   couper en deux
+  Ctrl-a h j k l  changer de panneau       Ctrl-a d   détacher
+  vi fichier      éditer                   bob             parler à Bob
+
+Les raccourcis de zsh et de tmux sont listés sous le terminal, dans la page.
+La configuration vient de github.com/ludorl82/.shell-configs.

@@ -1,0 +1,358 @@
+---
+// The console, as a real Linux in the visitor's browser (v86). The image is
+// built weekly by .github/workflows/v86-image.yml and unpacked under /v86/ by
+// the deploy; this component only loads it, on request (the first load is
+// about 12 MB, so nothing is fetched before the visitor asks).
+//
+// Everything runs in the tab. The machine's only network is HTTP, carried out
+// by the visitor's own browser (v86's fetch backend); `bob` uses it to call
+// the site's chat endpoint.
+---
+
+<section class="linux" data-linux-console>
+  <div class="linux-intro">
+    <p>
+      Un vrai Linux, dans ton fureteur : Alpine 32 bits, avec le tmux et les raccourcis de ma console
+      (préfixe <kbd>Ctrl</kbd>-<kbd>a</kbd>). Il roule dans cet onglet, sur ta machine ; son seul réseau est le HTTP
+      que ton fureteur accepte de faire pour lui.
+    </p>
+    <p class="linux-meta" data-linux-meta></p>
+    <button type="button" class="linux-start" data-linux-start>Démarrer la console</button>
+    <p class="linux-status" data-linux-status role="status" aria-live="polite"></p>
+  </div>
+  <p class="linux-fullbar" data-linux-fullbar hidden>
+    <button type="button" class="linux-full" data-linux-full>Plein écran</button>
+    <span><kbd>Alt</kbd>-<kbd>Entrée</kbd> y entre et en sort ; un appui long sur <kbd>Échap</kbd> en sort aussi. Dans Chrome et Edge, le plein écran laisse aussi passer au terminal les raccourcis du fureteur.</span>
+  </p>
+  <div class="linux-frame" data-linux-frame hidden><div class="linux-screen" data-linux-screen></div></div>
+  <details class="linux-keys">
+    <summary>Raccourcis de clavier</summary>
+    <div class="linux-keys-cols">
+      <div>
+        <h2>tmux (préfixe <kbd>Ctrl</kbd>-<kbd>a</kbd>)</h2>
+        <dl>
+          <dt>préfixe <kbd>c</kbd></dt><dd>nouvelle fenêtre</dd>
+          <dt>préfixe <kbd>"</kbd> ou <kbd>%</kbd></dt><dd>couper le panneau, en haut et en bas ou côte à côte</dd>
+          <dt>préfixe <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd></dt><dd>changer de panneau</dd>
+          <dt>préfixe <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></dt><dd>échanger les panneaux</dd>
+          <dt><kbd>Ctrl</kbd>-<kbd>PgPréc</kbd> <kbd>PgSuiv</kbd></dt><dd>fenêtre précédente, suivante (en plein écran : ailleurs, le fureteur change d'onglet)</dd>
+          <dt><kbd>Alt</kbd>-<kbd>←</kbd> <kbd>→</kbd></dt><dd>la même chose, sans plein écran</dd>
+          <dt><kbd>Ctrl</kbd>-<kbd>Maj</kbd>-<kbd>PgPréc</kbd> <kbd>PgSuiv</kbd></dt><dd>déplacer la fenêtre</dd>
+          <dt><kbd>Maj</kbd>-<kbd>Alt</kbd>-<kbd>←</kbd> <kbd>→</kbd></dt><dd>déplacer la fenêtre</dd>
+          <dt>préfixe <kbd>S</kbd></dt><dd>taper dans tous les panneaux à la fois</dd>
+          <dt>préfixe <kbd>R</kbd></dt><dd>nommer la fenêtre d'après le dossier</dd>
+          <dt>préfixe <kbd>[</kbd></dt><dd>mode copie, à la vi : <kbd>v</kbd> sélectionne, <kbd>y</kbd> copie, préfixe <kbd>p</kbd> colle</dd>
+          <dt>préfixe <kbd>d</kbd></dt><dd>détacher</dd>
+        </dl>
+      </div>
+      <div>
+        <h2>zsh (mode vi)</h2>
+        <dl>
+          <dt><kbd>Ctrl</kbd>-<kbd>r</kbd></dt><dd>chercher dans l'historique (fzf)</dd>
+          <dt><kbd>Ctrl</kbd>-<kbd>p</kbd> <kbd>Ctrl</kbd>-<kbd>n</kbd></dt><dd>historique qui commence par ce qui est tapé</dd>
+          <dt><kbd>Ctrl</kbd>-<kbd>a</kbd> <kbd>Ctrl</kbd>-<kbd>e</kbd></dt><dd>début, fin de ligne (dans tmux, <kbd>Ctrl</kbd>-<kbd>a</kbd> deux fois)</dd>
+          <dt><kbd>Ctrl</kbd>-<kbd>f</kbd> <kbd>Ctrl</kbd>-<kbd>b</kbd></dt><dd>un caractère en avant, en arrière</dd>
+          <dt><kbd>Maj</kbd>-<kbd>→</kbd> <kbd>←</kbd></dt><dd>un mot en avant, en arrière</dd>
+          <dt><kbd>Ctrl</kbd>-<kbd>k</kbd> <kbd>Ctrl</kbd>-<kbd>u</kbd></dt><dd>effacer jusqu'à la fin, jusqu'au début</dd>
+          <dt><kbd>Ctrl</kbd>-<kbd>h</kbd></dt><dd>effacer le mot précédent</dd>
+          <dt><kbd>Ctrl</kbd>-<kbd>y</kbd></dt><dd>recoller ce qui vient d'être effacé</dd>
+          <dt><kbd>Échap</kbd> puis <kbd>v</kbd></dt><dd>éditer la commande dans vi</dd>
+        </dl>
+      </div>
+    </div>
+  </details>
+</section>
+
+<script>
+  import "@xterm/xterm/css/xterm.css";
+
+  // Must match v86/build-state.mjs: a saved state only restores into the
+  // machine it was saved from.
+  const MACHINE = {
+    memory_size: 256 * 1024 * 1024,
+    vga_memory_size: 8 * 1024 * 1024,
+    cmdline:
+      "rw root=host9p rootfstype=9p rootflags=trans=virtio,cache=loose modules=virtio_pci tsc=reliable init_on_free=on console=ttyS0",
+  };
+  const BASE = "/v86/";
+
+  const root = document.querySelector<HTMLElement>("[data-linux-console]");
+  if (root) {
+    const start = root.querySelector<HTMLButtonElement>("[data-linux-start]")!;
+    const status = root.querySelector<HTMLElement>("[data-linux-status]")!;
+    const meta = root.querySelector<HTMLElement>("[data-linux-meta]")!;
+    const screen = root.querySelector<HTMLElement>("[data-linux-screen]")!;
+    const frame = root.querySelector<HTMLElement>("[data-linux-frame]")!;
+    // The image's build stamp, added to every URL that keeps its name from one
+    // week to the next: a browser holding last week's state would otherwise
+    // restore it onto this week's filesystem.
+    let stamp = "";
+    // Whether the image was saved with a network card. A state only restores
+    // into the machine it was saved from, and the page can be deployed before
+    // or after the image it loads: the image says what it is.
+    let withNet = false;
+    const mb = (n: number) => (n / 1048576).toFixed(1).replace(".", ",") + " Mo";
+
+    // A phone or a tablet has no Escape, no Ctrl and no arrows worth the
+    // name, and the image is 15 MB: the console is for a real keyboard.
+    const keyboard = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (!keyboard) {
+      start.disabled = true;
+      status.textContent = "La console demande un clavier : elle n'est pas offerte sur un téléphone ou une tablette. Reviens sur un ordinateur.";
+    }
+
+    // The manifest says what was built and when; without it there is no image
+    // next to this site, and the button would only fail later.
+    fetch(BASE + "manifest.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((m) => {
+        stamp = "?v=" + encodeURIComponent(String(m.built));
+        withNet = m.net === true;
+        const first = m.bytes.state + m.bytes.wasm + m.bytes.js;
+        const day = String(m.built).slice(0, 10);
+        meta.textContent = `Image du ${day} · ${m.versions.slice(0, 2).join(" · ")} · ${mb(first)} à télécharger`;
+      })
+      // Arrived by the site's key sequence (?go): the visitor asked for the
+      // console, so it starts without the button.
+      .then(() => {
+        if (keyboard && new URLSearchParams(location.search).has("go")) start.click();
+      })
+      .catch(() => {
+        start.disabled = true;
+        status.textContent = "L'image de la console n'est pas disponible pour le moment.";
+      });
+
+    start.addEventListener("click", async () => {
+      start.disabled = true;
+      status.textContent = "Téléchargement de la console…";
+      const t0 = performance.now();
+      try {
+        const [{ Terminal }, { FitAddon }, { V86 }] = await Promise.all([
+          import("@xterm/xterm"),
+          import("@xterm/addon-fit"),
+          // Served next to the site, not bundled: it changes with the image.
+          import(/* @vite-ignore */ BASE + "libv86.mjs" + stamp),
+        ]);
+        await document.fonts.load('14px "Hack Nerd Font Mono"').catch(() => {});
+
+        const term = new Terminal({
+          fontFamily: '"Hack Nerd Font Mono", ui-monospace, monospace',
+          fontSize: 14,
+          cursorBlink: true,
+          scrollback: 0, // tmux owns the scrollback, as in the real console
+          theme: { background: "#000000", foreground: "#d0d0d0" },
+        });
+        const fit = new FitAddon();
+        term.loadAddon(fit);
+        frame.hidden = false;
+
+        // Full screen. There, Chromium lets a page hold the keyboard
+        // (Keyboard Lock): Ctrl-W, Ctrl-T, Ctrl-N and Esc reach the shell
+        // instead of the browser, and leaving takes a long press on Esc.
+        // Other browsers go full screen without it.
+        const full = root.querySelector<HTMLButtonElement>("[data-linux-full]")!;
+        const fullbar = root.querySelector<HTMLElement>("[data-linux-fullbar]")!;
+        if (frame.requestFullscreen) {
+          fullbar.hidden = false;
+          const toggleFull = async () => {
+            if (document.fullscreenElement) {
+              await document.exitFullscreen();
+            } else {
+              await frame.requestFullscreen();
+              await (navigator as any).keyboard?.lock?.().catch(() => {});
+            }
+            term.focus();
+          };
+          full.addEventListener("click", toggleFull);
+          // Alt-Enter, as in a desktop terminal: in and out of full screen.
+          // The key press is the user gesture the browser asks for, and the
+          // shell never sees it.
+          term.attachCustomKeyEventHandler((event: KeyboardEvent) => {
+            if (event.key !== "Enter" || !event.altKey || event.ctrlKey || event.metaKey) return true;
+            if (event.type === "keydown" && !event.repeat) void toggleFull();
+            event.preventDefault();
+            return false;
+          });
+          document.addEventListener("fullscreenchange", () => {
+            if (!document.fullscreenElement) (navigator as any).keyboard?.unlock?.();
+          });
+        }
+        frame.scrollIntoView({ block: "nearest" });
+        term.open(screen);
+        fit.fit();
+
+        const emulator = new V86({
+          wasm_path: BASE + "v86.wasm" + stamp,
+          bios: { url: BASE + "seabios.bin" },
+          vga_bios: { url: BASE + "vgabios.bin" },
+          autostart: true,
+          ...MACHINE,
+          uart1: true,
+          // The machine's plain HTTP requests become fetch() calls made by
+          // this page: no relay, and only what the browser itself may fetch.
+          // The saved state holds a DHCP lease for its card's address, hence
+          // the preserved MAC.
+          ...(withNet
+            ? { net_device: { type: "virtio", relay_url: "fetch" }, preserve_mac_from_state_image: true }
+            : {}),
+          disable_keyboard: true,
+          disable_mouse: true,
+          bzimage_initrd_from_filesystem: true,
+          initial_state: { url: BASE + "state.bin.zst" + stamp },
+          filesystem: { baseurl: BASE + "rootfs/", basefs: BASE + "fs.json" + stamp },
+        });
+
+        // Serial output arrives a byte at a time: hand it to xterm once per frame.
+        let pending: number[] = [];
+        let scheduled = false;
+        emulator.add_listener("serial0-output-byte", (byte: number) => {
+          pending.push(byte);
+          if (scheduled) return;
+          scheduled = true;
+          requestAnimationFrame(() => {
+            term.write(Uint8Array.from(pending));
+            pending = [];
+            scheduled = false;
+          });
+        });
+        const encoder = new TextEncoder();
+        term.onData((data: string) => emulator.serial_send_bytes(0, encoder.encode(data)));
+
+        // A serial line carries no window size: the page sends "<cols> <rows>"
+        // on the second port, where the image applies it (v86/Dockerfile).
+        const resize = () => {
+          fit.fit();
+          emulator.serial_send_bytes(1, encoder.encode(`${term.cols} ${term.rows}\n`));
+        };
+        let timer = 0;
+        new ResizeObserver(() => {
+          clearTimeout(timer);
+          timer = window.setTimeout(resize, 150);
+        }).observe(screen);
+
+        emulator.add_listener("emulator-ready", () => {
+          const s = ((performance.now() - t0) / 1000).toFixed(1).replace(".", ",");
+          status.textContent = `Console prête en ${s} s. Ctrl-a c ouvre une fenêtre ; « cat LISEZ-MOI » pour le reste.`;
+          root.classList.add("is-running");
+          setTimeout(() => {
+            // Which site `bob` should call: this one (staging or production).
+            emulator.serial_send_bytes(1, encoder.encode(`site ${location.host}\n`));
+            resize();
+            // Ctrl-L: have the shell redraw at the new size.
+            emulator.serial_send_bytes(0, Uint8Array.of(12));
+            term.focus();
+          }, 300);
+        });
+      } catch (error) {
+        console.error(error);
+        status.textContent = "La console n'a pas pu démarrer dans ce fureteur.";
+        start.disabled = false;
+      }
+    });
+  }
+</script>
+
+<style>
+  .linux {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .linux-intro {
+    max-width: var(--measure);
+  }
+  .linux-meta,
+  .linux-status {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    min-height: 1.2em;
+  }
+  .linux-start {
+    font: inherit;
+    color: var(--bg);
+    background: var(--text-muted);
+    border: 0;
+    padding: 0.4rem 0.9rem;
+    cursor: pointer;
+  }
+  .linux-start:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .linux.is-running .linux-start {
+    display: none;
+  }
+  /* The frame carries the border and the padding; the screen inside has
+     neither, because the fit measures its box to count rows: with padding on
+     the measured element, the last row (the tmux status line) was cut. */
+  .linux-frame {
+    border: 1px solid var(--panel-border);
+    background: #000;
+    padding: 0.25rem;
+    scroll-margin: 3rem 0 4.5rem;
+  }
+  .linux-fullbar {
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    margin: 0;
+  }
+  .linux-fullbar[hidden] {
+    display: none;
+  }
+  .linux-keys {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .linux-keys summary {
+    cursor: pointer;
+  }
+  .linux-keys-cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 0 2rem;
+  }
+  .linux-keys h2 {
+    font-size: 0.9rem;
+    margin: 1rem 0 0.5rem;
+  }
+  .linux-keys dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.3rem 1rem;
+    margin: 0;
+  }
+  .linux-keys dd {
+    margin: 0;
+  }
+  .linux-full {
+    flex: none;
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid var(--panel-border);
+    padding: 0.2rem 0.6rem;
+    cursor: pointer;
+  }
+  .linux-frame:fullscreen {
+    border: 0;
+    padding: 0.5rem;
+    display: flex;
+  }
+  .linux-frame:fullscreen .linux-screen {
+    height: auto;
+    flex: 1;
+  }
+  .linux-screen {
+    height: min(calc(100dvh - 14rem), 34rem);
+    min-height: 16rem;
+    overflow: hidden;
+  }
+  kbd {
+    border: 1px solid var(--panel-border);
+    padding: 0 0.3em;
+  }
+</style>

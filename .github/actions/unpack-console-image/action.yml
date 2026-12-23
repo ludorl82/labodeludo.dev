@@ -1,0 +1,17 @@
+name: Unpack the console image for the browser
+description: >-
+  Puts the image /terminal/linux/ boots into dist/v86/. It is built weekly by
+  v86-image.yml and attached to the rolling release `v86-image`. Missing or
+  unreadable = no dist/v86, and the page says the console is not available.
+  Every job that publishes a build made with SHOW_V86 must run this after the
+  build: a job that forgot would publish the page without its machine.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        mkdir -p dist/v86
+        curl -fsSL --max-time 180 "https://github.com/${{ github.repository }}/releases/download/v86-image/console-v86.tar" -o "$RUNNER_TEMP/console-v86.tar" \
+          && tar -xf "$RUNNER_TEMP/console-v86.tar" -C dist/v86 --no-same-owner \
+          && python3 -c 'import json,sys; print("console image built", json.load(open(sys.argv[1]))["built"])' dist/v86/manifest.json \
+          || { echo "no console image yet"; rm -rf dist/v86; }

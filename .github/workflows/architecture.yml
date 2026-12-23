@@ -68,6 +68,10 @@ jobs:
         env:
           SHOW_LIVE_ARCH: "1"
           SHOW_TMUX: "1"
+          SHOW_V86: "1"
+      # SHOW_V86 is set in BOTH places too (here and deploy.yml), and
+      # each is followed by the step that brings the machine the page boots.
+      - uses: ./.github/actions/unpack-console-image
       # Production is Cloudflare Pages (project `labodeludo`, cloudflare-iac
       # live/pages-labodeludo.tf) since 2026-12-16; the S3 bucket that served
       # the site before received a copy of every deploy until 2026-12-19.

@@ -84,13 +84,13 @@ const questions = [...(openers.openers ?? []), ...(openers.curated ?? [])]
 const t = en
   ? {
       today: "today", tested: "Bob tested it", unit: "tok/s", tests: "tests", watch: "watch the test",
-      bench: "the bench, in the terminal", latest: "Latest posts", posts: "posts", bob: "bob",
+      bench: "every run of this model", latest: "Latest posts", posts: "posts", bob: "bob",
       intro: "Bob answers with the lab's own model, on the cards in the basement.", ask: "Ask him:",
       digest: "Bob's feed",
     }
   : {
       today: "aujourd'hui", tested: "Bob l'a essayé", unit: "j/s", tests: "tests", watch: "voir l'essai",
-      bench: "le banc, dans le terminal", latest: "Derniers articles", posts: "articles", bob: "bob",
+      bench: "tous les essais de ce modèle", latest: "Derniers articles", posts: "articles", bob: "bob",
       intro: "Bob répond avec le modèle du labo, sur les cartes du sous-sol.", ask: "Demande-lui :",
       digest: "Le fil de Bob",
     };
@@ -124,7 +124,7 @@ const t = en
           <p class="quality">{t.tests} {test.quality.join(" · ")}</p>
           <p class="actions">
             <a class="btn primary" href={test.href}>▶ {t.watch}</a>
-            <a class="btn" href={`${en ? "/en" : ""}/terminal/?c=${en ? "bench" : "banc"}`}>{t.bench}</a>
+            <a class="btn" href={`${en ? "/en" : ""}/terminal/?c=${encodeURIComponent(`${en ? "bench" : "banc"} ${test.model}`)}`}>{t.bench}</a>
           </p>
         </div>
       </section>

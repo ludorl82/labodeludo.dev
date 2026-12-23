@@ -36,6 +36,7 @@ import os
 import re
 import subprocess
 import sys
+import zoneinfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -246,6 +247,15 @@ def en_date(iso):
     return f"{d.strftime('%B')} {d.day}, {d.year}"
 
 
+def local_day(iso):
+    """The day of the run in Montréal: the bench dates in UTC, so an evening
+    run carries tomorrow's date."""
+    d = datetime.datetime.fromisoformat(iso)
+    if d.tzinfo is None:
+        return iso[:10]
+    return d.astimezone(zoneinfo.ZoneInfo("America/Toronto")).date().isoformat()
+
+
 def build(src, index, model, quant):
     row, full, by_config = pick(src, index, model, quant)
     if row is None:
@@ -274,7 +284,7 @@ def build(src, index, model, quant):
                 "request); `banc` and `reference` are the rows the public bench file shows.",
         "id": slug(model, quant),
         "source": "banc",
-        "date": banc["date"],
+        "date": local_day(str(row["date"])),
         "modele": model,
         "quant": row.get("quant") or (full.get("modele") or {}).get(row["moteur"], "") or "",
         "moteur": ENGINES[row["moteur"]],

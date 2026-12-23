@@ -74,6 +74,13 @@ const MAX_CHARS = 2600;
 const COLLECTIONS = [
   { dir: "src/content/blog", lang: "fr", url: (slug) => `/blog/${slug}/` },
   { dir: "src/content/blog-en", lang: "en", url: (slug) => `/en/blog/${slug}/` },
+  // Since 2026-12-22, everything else the site publishes as prose: Bob could
+  // name these pages and say nothing of what is on them.
+  { dir: "src/content/nouvelles", kind: "fil", lang: "fr", url: (slug) => `/nouvelles/${slug}/` },
+  { dir: "src/content/nouvelles-en", kind: "fil", lang: "en", url: (slug) => `/en/nouvelles/${slug}/` },
+  { dir: "src/content/casts", kind: "cast", lang: "fr", url: (slug) => `/casts/${slug}/` },
+  { dir: "src/content/casts-en", kind: "cast", lang: "en", url: (slug) => `/en/casts/${slug}/` },
+  { dir: "src/content/pages", kind: "page", lang: "fr", url: (slug) => `/${slug}/` },
 ];
 
 /** Frontmatter, for the four fields this needs. Deliberately not a YAML
@@ -198,8 +205,12 @@ for (const col of COLLECTIONS) {
   for (const file of (await readdir(col.dir)).filter((f) => /\.mdx?$/.test(f))) {
     const raw = await readFile(path.join(col.dir, file), "utf8");
     const { data, body } = frontmatter(raw);
-    const slug = file.replace(/\.mdx?$/, "");
-    const title = data.title ?? slug;
+    // Outside the blog the slug carries its kind: the Worker groups passages
+    // by slug, and a cast named like the article it illustrates would
+    // otherwise be read as one text.
+    const id = file.replace(/\.mdx?$/, "");
+    const slug = col.kind ? `${col.kind}:${id}` : id;
+    const title = data.title ?? id;
     const pieces = chunk(stripMdx(body));
     pieces.forEach((text, i) => {
       // The title rides along in the embedded text: a chunk deep inside an
@@ -212,7 +223,7 @@ for (const col of COLLECTIONS) {
         slug,
         lang: col.lang,
         title,
-        url: col.url(slug),
+        url: col.url(id),
         date: String(data.pubDate ?? "").slice(0, 10),
         i,
         text,

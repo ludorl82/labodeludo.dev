@@ -66,7 +66,9 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
     const picks = [...root.querySelectorAll<HTMLSelectElement>("[data-pick]")];
 
     const asked = new URLSearchParams(location.search);
-    let models = [...new Set((asked.get("m") ?? "").split(",").filter(Boolean))].slice(0, picks.length);
+    const linked = [...new Set((asked.get("m") ?? "").split(",").filter(Boolean))].slice(0, picks.length);
+    let models = [...linked];
+    let touched = false;
     // Cards nobody chose follow the models: see `settle`.
     let config = CARD_SETS.find((c) => c === asked.get("cartes")) as string | undefined;
     let chosen = !!config;
@@ -110,7 +112,7 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
       picks.forEach((select, i) => {
         const options = runs.models
           .filter((m) => m === models[i] || !models.includes(m))
-          .map((m) => new Option(m, m, false, m === models[i]));
+          .map((m) => new Option([m, runs.quant(m, engine)].filter(Boolean).join(" · "), m, false, m === models[i]));
         if (select.dataset.none) options.unshift(new Option(`(${select.dataset.none})`, "", false, !models[i]));
         select.replaceChildren(...options);
         // A third model before a fourth.
@@ -138,7 +140,7 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
           const tr = el("tr");
           const th = el("th");
           th.scope = "row";
-          th.append(nameOf(m));
+          th.append(nameOf(m), el("span", "faint note quant", runs.quant(m, engine)));
           tr.append(
             th,
             ...sets.map((c) => {
@@ -170,7 +172,10 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
               const gap = Math.round((values[i]! / ref - 1) * 100);
               val.append(" ", el("span", "gap", gap ? `${gap > 0 ? "+" : "−"}${num(Math.abs(gap), 0, lang)}${lang === "fr" ? "\u00a0" : ""}%` : "="));
             }
-            li.append(el("span", "name", models[i]), val);
+            const name = el("span", "name", models[i]);
+            const quant = cell.kind === "ok" ? cell.run.quant : "";
+            if (quant) name.append(" ", el("span", "faint", quant));
+            li.append(name, val);
             // No empty bar for a figure that does not exist: it reads as zero.
             if (cell.kind === "ok") li.append(track(cell.value / max, i === 0));
             if (cell.kind === "ok") li.title = [cell.run.date, `${ENGINE_NAMES[cell.run.moteur]} ${cell.run.version}`, cell.run.quant].filter(Boolean).join(" · ");
@@ -184,6 +189,7 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
 
     picks.forEach((select, i) =>
       select.addEventListener("change", () => {
+        touched = true;
         if (select.value) models[i] = select.value;
         else models.splice(i, 1);
         draw();
@@ -191,6 +197,9 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
     );
     onBench(root, (r) => {
       runs = r;
+      // A model newer than the build is only in the live figures: the first
+      // drawing dropped it from the link, the second takes it back.
+      if (!touched && linked.length) models = [...linked];
       draw();
     });
   }
@@ -199,7 +208,7 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
 <style is:global>
   .comparer .picks {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
     gap: 0.75rem;
     margin-bottom: 1rem;
   }
@@ -277,6 +286,10 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
 
   .comparer .note {
     display: block;
+  }
+
+  .comparer .quant {
+    font-weight: 400;
   }
 
   .comparer .metrics {

@@ -1,0 +1,866 @@
+{
+ "_doc": "One test, built from the bench by scripts/essai-from-banc.py. `flux` is the answer the bench captured during the run (arrival time of each piece, seconds since the request); `banc` and `reference` are the rows the public bench file shows.",
+ "id": "qwen38-27b-q6",
+ "source": "banc",
+ "date": "2026-12-22",
+ "modele": "qwen38-27b-q6",
+ "quant": "UD-Q6_K",
+ "moteur": "llama.cpp",
+ "version": "b13409",
+ "contexte": "8k",
+ "materiel": "3 × RTX 3060 12 Go",
+ "materiel_en": "3 × RTX 3060 12 GB",
+ "vram_mio": [
+  [
+   6889,
+   12288
+  ],
+  [
+   7207,
+   12288
+  ],
+  [
+   8017,
+   12288
+  ]
+ ],
+ "capture": {
+  "temperature": 0,
+  "essais_par_langue": 2,
+  "garde": "le deuxième des deux",
+  "sans_raisonnement_demande": true
+ },
+ "verdict": {
+  "1x3060": null,
+  "3x3060": "ok"
+ },
+ "flux": {
+  "fr": {
+   "question": "En trois phrases, c'est quoi un homelab, pis pourquoi quelqu'un en voudrait un dans son sous-sol?",
+   "events": [
+    [
+     0.4065,
+     "Un"
+    ],
+    [
+     0.476,
+     " hom"
+    ],
+    [
+     0.5416,
+     "el"
+    ],
+    [
+     0.6065,
+     "ab"
+    ],
+    [
+     0.6715,
+     " est"
+    ],
+    [
+     0.7365,
+     " un"
+    ],
+    [
+     0.8014,
+     " petit"
+    ],
+    [
+     0.8666,
+     " centre"
+    ],
+    [
+     0.9315,
+     " de"
+    ],
+    [
+     0.9966,
+     " données"
+    ],
+    [
+     1.0616,
+     " personnel"
+    ],
+    [
+     1.1266,
+     ","
+    ],
+    [
+     1.1916,
+     " généralement"
+    ],
+    [
+     1.2567,
+     " composé"
+    ],
+    [
+     1.3217,
+     " de"
+    ],
+    [
+     1.3865,
+     " serve"
+    ],
+    [
+     1.4515,
+     "urs"
+    ],
+    [
+     1.5163,
+     ","
+    ],
+    [
+     1.5814,
+     " de"
+    ],
+    [
+     1.6462,
+     " stockage"
+    ],
+    [
+     1.7112,
+     " et"
+    ],
+    [
+     1.7761,
+     " de"
+    ],
+    [
+     1.8412,
+     " réseaux"
+    ],
+    [
+     1.9061,
+     ","
+    ],
+    [
+     1.9709,
+     " que"
+    ],
+    [
+     2.0361,
+     " l"
+    ],
+    [
+     2.101,
+     "'on"
+    ],
+    [
+     2.166,
+     " inst"
+    ],
+    [
+     2.231,
+     "alle"
+    ],
+    [
+     2.2959,
+     " et"
+    ],
+    [
+     2.3609,
+     " g"
+    ],
+    [
+     2.4258,
+     "ère"
+    ],
+    [
+     2.4907,
+     " soi"
+    ],
+    [
+     2.5557,
+     "-même"
+    ],
+    [
+     2.6206,
+     " à"
+    ],
+    [
+     2.6856,
+     " la"
+    ],
+    [
+     2.7506,
+     " maison"
+    ],
+    [
+     2.8156,
+     "."
+    ],
+    [
+     2.8805,
+     " On"
+    ],
+    [
+     2.9455,
+     " en"
+    ],
+    [
+     3.0107,
+     " veut"
+    ],
+    [
+     3.0755,
+     " un"
+    ],
+    [
+     3.1405,
+     " pour"
+    ],
+    [
+     3.2054,
+     " exp"
+    ],
+    [
+     3.2704,
+     "é"
+    ],
+    [
+     3.3353,
+     "rim"
+    ],
+    [
+     3.4002,
+     "enter"
+    ],
+    [
+     3.465,
+     " libre"
+    ],
+    [
+     3.5301,
+     "ment"
+    ],
+    [
+     3.5949,
+     " avec"
+    ],
+    [
+     3.6601,
+     " des"
+    ],
+    [
+     3.725,
+     " technologies"
+    ],
+    [
+     3.7899,
+     " comme"
+    ],
+    [
+     3.8565,
+     " les"
+    ],
+    [
+     3.9215,
+     " cont"
+    ],
+    [
+     3.9865,
+     "ene"
+    ],
+    [
+     4.0515,
+     "urs"
+    ],
+    [
+     4.1166,
+     ","
+    ],
+    [
+     4.1815,
+     " la"
+    ],
+    [
+     4.2466,
+     " virtual"
+    ],
+    [
+     4.3115,
+     "isation"
+    ],
+    [
+     4.3764,
+     " ou"
+    ],
+    [
+     4.4414,
+     " la"
+    ],
+    [
+     4.5064,
+     " sécurité"
+    ],
+    [
+     4.5713,
+     " informatique"
+    ],
+    [
+     4.6362,
+     " sans"
+    ],
+    [
+     4.7013,
+     " ris"
+    ],
+    [
+     4.7662,
+     "quer"
+    ],
+    [
+     4.831,
+     " de"
+    ],
+    [
+     4.8962,
+     " comprom"
+    ],
+    [
+     4.9612,
+     "ett"
+    ],
+    [
+     5.0263,
+     "re"
+    ],
+    [
+     5.0912,
+     " son"
+    ],
+    [
+     5.1562,
+     " environnement"
+    ],
+    [
+     5.2211,
+     " professionnel"
+    ],
+    [
+     5.2864,
+     "."
+    ],
+    [
+     5.3531,
+     " Le"
+    ],
+    [
+     5.4179,
+     " sous"
+    ],
+    [
+     5.483,
+     "-s"
+    ],
+    [
+     5.5481,
+     "ol"
+    ],
+    [
+     5.6129,
+     " est"
+    ],
+    [
+     5.678,
+     " souvent"
+    ],
+    [
+     5.7464,
+     " choisi"
+    ],
+    [
+     5.8114,
+     " car"
+    ],
+    [
+     5.8765,
+     " il"
+    ],
+    [
+     5.9414,
+     " offre"
+    ],
+    [
+     6.0086,
+     " un"
+    ],
+    [
+     6.0736,
+     " espace"
+    ],
+    [
+     6.1453,
+     " dédié"
+    ],
+    [
+     6.2104,
+     ","
+    ],
+    [
+     6.2754,
+     " une"
+    ],
+    [
+     6.3401,
+     " température"
+    ],
+    [
+     6.4052,
+     " plus"
+    ],
+    [
+     6.4702,
+     " stable"
+    ],
+    [
+     6.5351,
+     " et"
+    ],
+    [
+     6.6001,
+     " une"
+    ],
+    [
+     6.6651,
+     " meilleure"
+    ],
+    [
+     6.7334,
+     " isolation"
+    ],
+    [
+     6.7984,
+     " ac"
+    ],
+    [
+     6.8638,
+     "oust"
+    ],
+    [
+     6.9289,
+     "ique"
+    ],
+    [
+     6.9938,
+     " pour"
+    ],
+    [
+     7.0589,
+     " le"
+    ],
+    [
+     7.124,
+     " matériel"
+    ],
+    [
+     7.189,
+     " qui"
+    ],
+    [
+     7.2539,
+     " tourne"
+    ],
+    [
+     7.3221,
+     " en"
+    ],
+    [
+     7.387,
+     " continu"
+    ],
+    [
+     7.4519,
+     "."
+    ]
+   ],
+   "jetons": 109,
+   "jps_serveur": 15.3,
+   "reflexion_s": null
+  },
+  "en": {
+   "question": "In three sentences, what is a homelab, and why would anyone want one in their basement?",
+   "events": [
+    [
+     0.2964,
+     "A"
+    ],
+    [
+     0.3661,
+     " hom"
+    ],
+    [
+     0.4318,
+     "el"
+    ],
+    [
+     0.4971,
+     "ab"
+    ],
+    [
+     0.5622,
+     " is"
+    ],
+    [
+     0.6279,
+     " a"
+    ],
+    [
+     0.6929,
+     " personal"
+    ],
+    [
+     0.7584,
+     ","
+    ],
+    [
+     0.8235,
+     " self"
+    ],
+    [
+     0.8886,
+     "-host"
+    ],
+    [
+     0.9538,
+     "ed"
+    ],
+    [
+     1.0188,
+     " server"
+    ],
+    [
+     1.0838,
+     " environment"
+    ],
+    [
+     1.1487,
+     " where"
+    ],
+    [
+     1.2142,
+     " individuals"
+    ],
+    [
+     1.2804,
+     " experiment"
+    ],
+    [
+     1.3455,
+     " with"
+    ],
+    [
+     1.4106,
+     " networking"
+    ],
+    [
+     1.4756,
+     ","
+    ],
+    [
+     1.5407,
+     " virtual"
+    ],
+    [
+     1.6059,
+     "ization"
+    ],
+    [
+     1.671,
+     ","
+    ],
+    [
+     1.736,
+     " and"
+    ],
+    [
+     1.8012,
+     " software"
+    ],
+    [
+     1.8661,
+     " development"
+    ],
+    [
+     1.9313,
+     " in"
+    ],
+    [
+     1.9964,
+     " a"
+    ],
+    [
+     2.0615,
+     " controlled"
+    ],
+    [
+     2.1266,
+     " setting"
+    ],
+    [
+     2.1916,
+     "."
+    ],
+    [
+     2.2565,
+     " People"
+    ],
+    [
+     2.3217,
+     " build"
+    ],
+    [
+     2.3866,
+     " them"
+    ],
+    [
+     2.4517,
+     " in"
+    ],
+    [
+     2.5169,
+     " their"
+    ],
+    [
+     2.5819,
+     " bas"
+    ],
+    [
+     2.647,
+     "ements"
+    ],
+    [
+     2.712,
+     " to"
+    ],
+    [
+     2.7771,
+     " gain"
+    ],
+    [
+     2.8422,
+     " hands"
+    ],
+    [
+     2.9072,
+     "-on"
+    ],
+    [
+     2.9722,
+     " technical"
+    ],
+    [
+     3.0374,
+     " skills"
+    ],
+    [
+     3.1024,
+     ","
+    ],
+    [
+     3.1674,
+     " test"
+    ],
+    [
+     3.2323,
+     " new"
+    ],
+    [
+     3.2974,
+     " technologies"
+    ],
+    [
+     3.3623,
+     " without"
+    ],
+    [
+     3.4273,
+     " risk"
+    ],
+    [
+     3.4923,
+     ","
+    ],
+    [
+     3.5574,
+     " and"
+    ],
+    [
+     3.6225,
+     " host"
+    ],
+    [
+     3.6876,
+     " private"
+    ],
+    [
+     3.7527,
+     " services"
+    ],
+    [
+     3.8178,
+     " like"
+    ],
+    [
+     3.8826,
+     " media"
+    ],
+    [
+     3.9476,
+     " libraries"
+    ],
+    [
+     4.0126,
+     " or"
+    ],
+    [
+     4.0776,
+     " backups"
+    ],
+    [
+     4.1426,
+     "."
+    ],
+    [
+     4.2076,
+     " Ultimately"
+    ],
+    [
+     4.2725,
+     ","
+    ],
+    [
+     4.3375,
+     " it"
+    ],
+    [
+     4.4023,
+     " serves"
+    ],
+    [
+     4.4675,
+     " as"
+    ],
+    [
+     4.5327,
+     " a"
+    ],
+    [
+     4.5976,
+     " low"
+    ],
+    [
+     4.6626,
+     "-cost"
+    ],
+    [
+     4.7277,
+     " sandbox"
+    ],
+    [
+     4.7926,
+     " for"
+    ],
+    [
+     4.8577,
+     " learning"
+    ],
+    [
+     4.9225,
+     " and"
+    ],
+    [
+     4.9878,
+     " innovation"
+    ],
+    [
+     5.0527,
+     " that"
+    ],
+    [
+     5.1177,
+     " offers"
+    ],
+    [
+     5.1826,
+     " complete"
+    ],
+    [
+     5.2476,
+     " control"
+    ],
+    [
+     5.3127,
+     " over"
+    ],
+    [
+     5.3776,
+     " one"
+    ],
+    [
+     5.4426,
+     "'s"
+    ],
+    [
+     5.5076,
+     " digital"
+    ],
+    [
+     5.5725,
+     " infrastructure"
+    ],
+    [
+     5.6374,
+     "."
+    ]
+   ],
+   "jetons": 83,
+   "jps_serveur": 15.4,
+   "reflexion_s": null
+  }
+ },
+ "banc": {
+  "date": "2026-12-22",
+  "moteur": "llamacpp",
+  "version": "b13409",
+  "modele": "qwen38-27b-q6",
+  "config": "3x3060",
+  "statut": "ok",
+  "quant": "UD-Q6_K",
+  "taille_go": 22.0,
+  "part_gpu": 1.0,
+  "decode_jps": 15.3,
+  "prefill_jps": 936.6,
+  "ttft_court_s": 0.62,
+  "chargement_s": 29.6,
+  "vram_pic_total_mio": 22204,
+  "qualite": {
+   "base": "7/7",
+   "outils-ha": "4/4",
+   "quebecois": "7/8"
+  }
+ },
+ "reference": {
+  "date": "2026-12-22",
+  "moteur": "llamacpp",
+  "version": "b13409",
+  "modele": "qwen4-35b-a3b",
+  "config": "3x3060",
+  "statut": "ok",
+  "quant": "UD-Q4_K_XL",
+  "taille_go": 36.2,
+  "part_gpu": 1.0,
+  "decode_jps": 67.2,
+  "prefill_jps": 1972.0,
+  "ttft_court_s": 0.269,
+  "chargement_s": 45.2,
+  "vram_pic_total_mio": 24068,
+  "qualite": {
+   "base": "7/7",
+   "outils-ha": "4/4",
+   "quebecois": "7/8"
+  }
+ },
+ "reference_nom": "Qwen4-35B-A3B"
+}

@@ -104,6 +104,11 @@
         const day = String(m.built).slice(0, 10);
         meta.textContent = `Image du ${day} · ${m.versions.slice(0, 2).join(" · ")} · ${mb(first)} à télécharger`;
       })
+      // Arrived by the site's key sequence (?go): the visitor asked for the
+      // console, so it starts without the button.
+      .then(() => {
+        if (new URLSearchParams(location.search).has("go")) start.click();
+      })
       .catch(() => {
         start.disabled = true;
         status.textContent = "L'image de la console n'est pas disponible pour le moment.";

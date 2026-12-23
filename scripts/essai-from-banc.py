@@ -43,10 +43,17 @@ ROOT = os.path.dirname(HERE)
 
 # The model every test is paced against: the one behind the site's chat.
 REFERENCE = {"id": "qwen4-35b-a3b", "nom": "Qwen4-35B-A3B", "config": "3x3060"}
-CONFIGS = ("1x3060", "3x3060")
+# A gamer's cards, and the lab's own four-card set. A test always answers for
+# the first two; the third is shown when the bench ran the model on it.
+GAMER_CONFIGS = ("1x3060", "3x3060")
+LAB_CONFIG = "3x3060-1x3050"
+CONFIGS = (*GAMER_CONFIGS, LAB_CONFIG)
 HARDWARE = {
     "1x3060": ("1 × RTX 3060 12 Go", "1 × RTX 3060 12 GB", "une RTX 3060 de 12 Go", "one 12 GB RTX 3060"),
     "3x3060": ("3 × RTX 3060 12 Go", "3 × RTX 3060 12 GB", "trois RTX 3060 de 12 Go", "three 12 GB RTX 3060s"),
+    LAB_CONFIG: ("3 × RTX 3060 12 Go + 1 × RTX 3050 8 Go", "3 × RTX 3060 12 GB + 1 × RTX 3050 8 GB",
+                 "quatre cartes (trois RTX 3060 de 12 Go et une RTX 3050 de 8 Go)",
+                 "four cards (three 12 GB RTX 3060s and one 8 GB RTX 3050)"),
 }
 ENGINES = {"llamacpp": "llama.cpp", "ollama": "Ollama"}
 # The tests run on the engine the lab serves its models with (Ludo,
@@ -107,8 +114,6 @@ def latest_per_engine(index, model, quant=None):
             continue
         if quant and r.get("quant") != quant:
             continue
-        # The bench also has a four-card set, the lab's own: a test page
-        # answers for one card and for three.
         if r.get("config") not in CONFIGS:
             continue
         k = (r.get("config"), r.get("moteur"))
@@ -148,6 +153,9 @@ def verdict_of(by_config, engine):
             out[config] = sorted(runs, key=lambda r: str(r.get("date", "")))[-1].get("statut")
         else:
             out[config] = None
+    # The lab's own cards say nothing when the bench did not try them.
+    if out[LAB_CONFIG] is None:
+        del out[LAB_CONFIG]
     return out
 
 
@@ -192,11 +200,12 @@ def slug(model, quant):
 def pick(src, index, model, quant):
     """The run to show: among the latest run of each engine on each set of
     cards, the fastest whose full result carries a complete answer. One asked
-    without reasoning goes before one that was not."""
+    without reasoning goes before one that was not, and a gamer's cards before
+    the lab's four, which are shown only for a model that needs them."""
     by_config = latest_per_engine(index, model, quant)
     runs = [r for rs in by_config.values() for r in rs if r.get("statut") == "ok" and r.get("fichier")]
     older = None
-    for r in sorted(runs, key=lambda r: -(r.get("decode_jps") or 0)):
+    for r in sorted(runs, key=lambda r: (r["config"] == LAB_CONFIG, -(r.get("decode_jps") or 0))):
         full = src.read(r["fichier"])
         demo = full.get("demo") or {}
         if complete(demo) and asked_off(demo):
@@ -221,6 +230,15 @@ def reference_row(index):
     if not latest:
         raise RuntimeError(f"no ok run of the reference model {REFERENCE['id']} on {REFERENCE['config']}")
     return public_row(max(latest.values(), key=lambda r: r["decode_jps"]))
+
+
+def read_index(src):
+    """The index, with the names the public file uses: the bench marks a model
+    it found on Hugging Face with « hf- », and publishes it without."""
+    index = src.read("index.json")
+    for r in index:
+        r["modele"] = str(r.get("modele", "")).removeprefix("hf-")
+    return index
 
 
 def fr_num(x, digits=1):
@@ -329,6 +347,10 @@ def page(d, lang):
     ratio = n(b["decode_jps"] / r["decode_jps"])
     think = f.get("reflexion_s")
     suffix = "" if lang == "fr" else "-en"
+    lab_row = ""
+    if LAB_CONFIG in d["verdict"]:
+        label = "Les quatre cartes du labo (44 Go)" if lang == "fr" else "The lab's four cards (44 GB)"
+        lab_row = f"\n| {label} | {verdict_words(d, LAB_CONFIG, lang)} |"
     settings = ""
     if d["capture"].get("sans_raisonnement_demande"):
         if lang == "fr":
@@ -378,7 +400,7 @@ vitesse.
 | | |
 |---|---|
 | Une carte de 12 Go | {verdict_words(d, '1x3060', 'fr')} |
-| Trois cartes de 12 Go | {verdict_words(d, '3x3060', 'fr')} |
+| Trois cartes de 12 Go | {verdict_words(d, '3x3060', 'fr')} |{lab_row}
 
 ## Ce que l'enregistrement ne dit pas
 
@@ -428,7 +450,7 @@ speed.
 | | |
 |---|---|
 | One 12 GB card | {verdict_words(d, '1x3060', 'en')} |
-| Three 12 GB cards | {verdict_words(d, '3x3060', 'en')} |
+| Three 12 GB cards | {verdict_words(d, '3x3060', 'en')} |{lab_row}
 
 ## What the recording does not say
 
@@ -488,7 +510,7 @@ def main():
     if not a.dir and not a.bucket:
         sys.exit("give --dir or --bucket (or set BANC_BUCKET)")
     src = Source(a.bucket, a.dir)
-    index = src.read("index.json")
+    index = read_index(src)
     if a.list:
         for model in eligible(src, index):
             print(model)

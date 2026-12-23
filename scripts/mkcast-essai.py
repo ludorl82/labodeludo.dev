@@ -62,7 +62,7 @@ T = {
         "untested": "pas essayé", "v_fail": "essai raté",
         "why_nofit": "le serveur n'a pas pu le charger sur une seule carte",
         "pace": "{} fois la vitesse de {}, mesurée sur {}",
-        "card": "carte", "total": "total", "of": "sur", "each": "cartes de {} Mio",
+        "card": "carte", "total": "total", "of": "sur", "each": "cartes de {} Mio", "and": "et",
         "s3": "# 3. Une question, à la vitesse mesurée",
         "measured": "{}, {}, rejoué tel quel",
         "paced": "{}, {}, pas une réponse",
@@ -74,7 +74,7 @@ T = {
         "first": "premier jeton", "peak": "mémoire au pic",
         "quality": "qualité", "q_base": "base", "q_tools": "outils", "q_qc": "québécois",
         "s5": "# 5. Verdict",
-        "three": "Trois cartes de 12 Go", "one": "Une carte de 12 Go",
+        "three": "Trois cartes de 12 Go", "one": "Une carte de 12 Go", "four": "Quatre cartes, 44 Go",
         "yes": "oui", "no": "non", "spill": "oui, mais déborde",
         "why_spill": "sous {} : {} % du modèle sur la carte, le reste sur le processeur, {} jetons par seconde",
         "whole": "il tient en entier sous {}",
@@ -94,7 +94,7 @@ T = {
         "untested": "not tested", "v_fail": "test failed",
         "why_nofit": "the server could not load it on a single card",
         "pace": "{} times the speed of {}, measured on {}",
-        "card": "card", "total": "total", "of": "of", "each": "{} MiB cards",
+        "card": "card", "total": "total", "of": "of", "each": "{} MiB cards", "and": "and",
         "s3": "# 3. One question, at the measured speed",
         "measured": "{}, {}, replayed as is",
         "paced": "{}, {}, not an answer",
@@ -106,7 +106,7 @@ T = {
         "first": "first token", "peak": "peak memory",
         "quality": "quality", "q_base": "basics", "q_tools": "tools", "q_qc": "Québécois",
         "s5": "# 5. Verdict",
-        "three": "Three 12 GB cards", "one": "One 12 GB card",
+        "three": "Three 12 GB cards", "one": "One 12 GB card", "four": "Four cards, 44 GB",
         "yes": "yes", "no": "no", "spill": "yes, spills over",
         "why_spill": "under {}: {}% of the model on the card, the rest on the processor, {} tokens per second",
         "whole": "it fits whole under {}",
@@ -247,7 +247,11 @@ def build(d, lang, P):
         kv(s["model"], f"{BOLD}{d['modele']}{R}{FG} · {d['quant']}")
     kv(s["engine"], f"{d['moteur']} {d['version']}")
     kv(s["ctx"], f"{d['contexte']} · {s['bench_ctx'] if d.get('source') == 'banc' else s['slot']}")
-    kv(s["hw"], hw, 1.8)
+    # Two kinds of cards do not fit on one narrow line.
+    kinds = hw.split(" + ") if narrow else [hw]
+    for k, kind in enumerate(kinds):
+        last_kind = k == len(kinds) - 1
+        kv("" if k else s["hw"], kind if last_kind else kind + " +", 1.8 if last_kind else 0.3)
     line()
 
     # --- 2. video memory -------------------------------------------------
@@ -263,7 +267,8 @@ def build(d, lang, P):
     line(f"  {DIM}{s['total']:<{len(s['card']) + 5}}{R}{' ' * bw}  {BOLD}{FG}{num(used_all, lang):>6}{R} "
          f"{DIM}{mib}{R}", 0.3 if narrow else 2.0)
     if narrow:
-        line(f"  {DIM}{s['each'].format(num(d['vram_mio'][0][1], lang))}{R}", 2.0)
+        sizes = f" {s['and']} ".join(num(x, lang) for x in sorted({total for _, total in d["vram_mio"]}, reverse=True))
+        line(f"  {DIM}{s['each'].format(sizes)}{R}", 2.0)
 
     # --- 3. the answer, at its real pace ---------------------------------
     clear()
@@ -282,7 +287,8 @@ def build(d, lang, P):
     label_a, label_b = d["modele"], d["reference_nom"]
 
     def cards_of(r):
-        n = int(r["config"][0])
+        # "3x3060-1x3050" is four cards.
+        n = sum(int(group.split("x")[0]) for group in r["config"].split("-"))
         return s["cards1"] if n == 1 else s["cards"].format(n)
 
     # Under each bar, the engine and the cards: two figures from two engines
@@ -400,7 +406,10 @@ def build(d, lang, P):
         # bench did not run says so.
         word = {"ok": (GREEN, s["yes"]), "deborde": (SPIN, s["spill"]), "ne_rentre_pas": (SPIN, s["no"]),
                 "trop_gros": (SPIN, s["no"]), None: (DIM, s["untested"])}
-        for key, label in (("1x3060", s["one"]), ("3x3060", s["three"])):
+        for key, label in (("1x3060", s["one"]), ("3x3060", s["three"]), ("3x3060-1x3050", s["four"])):
+            # The lab's own four cards: only when the bench tried them.
+            if key == "3x3060-1x3050" and key not in verdict:
+                continue
             color, text = word.get(verdict.get(key), (SPIN, s["v_fail"]))
             line(f"  {FG}{label:<24}{R}{color}{BOLD}{text}{R}", 0.7)
             # Right under its own line: below the last one, it would read as

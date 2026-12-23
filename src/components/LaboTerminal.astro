@@ -118,7 +118,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
 
 <script>
   import { MAX_TURNS, clearConversation, loadConversation, saveConversation, toMessages, type Turn } from "../lib/bob-memory";
-  import { renderReply } from "../lib/bob-render";
+  import { renderReply, renderFacts } from "../lib/bob-render";
   import { startThinking } from "../lib/bob-thinking";
 
   const root = document.querySelector<HTMLElement>(".labo-term");
@@ -264,6 +264,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
           ["/ls", "the windows of this site"],
           ["/cd <window>", "go to a window"],
           ["sudo su -", "try it"],
+          ["/suggestion <idea>", "leave Ludo an idea for the site; he reads them in the morning"],
           ["/clear", "clear the screen"],
         ]
       : [
@@ -277,6 +278,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
           ["/ls", "les fenêtres du site"],
           ["/cd <fenêtre>", "aller à une fenêtre"],
           ["sudo su -", "essaie"],
+          ["/suggestion <idée>", "laisser une idée pour le site ; Ludo les lit le matin"],
           ["/clear", "vider l'écran"],
         ];
 
@@ -444,6 +446,28 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
           out.append(p);
         }
       },
+      // A visitor's idea, stored by the Worker and read by Ludo in one digest
+      // the next morning. The page sends it; Bob never does.
+      suggestion: async (arg) => {
+        const text = arg.trim();
+        if (text.length < 10) {
+          return void say(en ? "suggestion: write your idea after it, e.g. /suggestion a light theme" : "suggestion : écris ton idée après, p. ex. /suggestion un thème clair", "err");
+        }
+        const res = await fetch("/api/bob/suggestion", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text, page: { path: location.pathname, title: document.title } }),
+        });
+        if (res.ok) return void say(en ? "Noted. Ludo reads them in the morning, all at once. Thanks." : "Noté. Ludo les lit le matin, toutes ensemble. Merci.");
+        say(
+          res.status === 429
+            ? en ? "suggestion: enough for now, try again later." : "suggestion : assez pour l'instant, réessaie plus tard."
+            : res.status === 400
+              ? en ? "suggestion: 10 to 500 characters, no link, e-mail or phone number." : "suggestion : de 10 à 500 caractères, sans lien, courriel ni numéro."
+              : en ? "suggestion: could not note it." : "suggestion : pas réussi à la noter.",
+          "err",
+        );
+      },
       bob: async (arg) => {
         if (!arg) return void say(en ? "bob: ask a question" : "bob : pose une question", "err");
         openers?.remove();
@@ -474,6 +498,9 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
             p.before(note);
           }
           renderReply(p, data.reply || (en ? "(no answer)" : "(pas de réponse)"), data.links, lang);
+          // The figures of the models he named, from the bench itself.
+          const facts = renderFacts(data.facts, lang);
+          if (facts) p.after(facts);
           if (data.reply) {
             turns = [...sent, { role: "assistant" as const, content: data.reply, links: data.links || [] }].slice(-MAX_TURNS);
             // Written once the answer is real, so a failed turn leaves no
@@ -535,7 +562,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
       } finally {
         // What a command printed is kept for Bob (see `shell`); his own
         // answers are already the conversation, and the joke is not data.
-        if (fn && !["bob", "sudo", "clear"].includes(name) && echo.isConnected) {
+        if (fn && !["bob", "sudo", "clear", "suggestion"].includes(name) && echo.isConnected) {
           const lines: string[] = [];
           for (let el = echo.nextElementSibling; el; el = el.nextElementSibling) lines.push(printed(el));
           shell.push(`> ${text}\n${lines.filter(Boolean).join("\n")}`.trim());
@@ -788,6 +815,13 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     cursor: pointer;
   }
 
+  .out :global(.bob-facts) {
+    margin: 0.2rem 0 0.6rem;
+  }
+  .out :global(.bob-facts p) {
+    margin: 0;
+    color: var(--text-faint);
+  }
   .out :global(.dim) {
     color: var(--text-faint);
   }

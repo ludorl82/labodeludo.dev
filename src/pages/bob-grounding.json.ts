@@ -384,7 +384,7 @@ export const GET: APIRoute = async () => {
             pathEn: "/en/terminal/",
             // Written with the slash the terminal asks for since 2026-12-22;
             // `commands` stays bare, it is the Worker's allow-list of names.
-            commands: ["banc", "essai", "archi", "articles", ...(process.env.SHOW_V86 === "1" ? ["console"] : [])],
+            commands: ["banc", "essai", "archi", "articles", "suggestion", ...(process.env.SHOW_V86 === "1" ? ["console"] : [])],
             help: [
               "/banc|les modèles les plus rapides du banc d'essai",
               "/banc <modèle>|tous les essais d'un modèle, avec vitesse, mémoire et tests",
@@ -393,6 +393,7 @@ export const GET: APIRoute = async () => {
               "/archi|les machines du labo",
               "/archi <machine>|la fiche d'une machine",
               "/articles <mot>|les articles dont le titre contient le mot",
+              "/suggestion <idée>|le visiteur laisse une idée pour le site à Ludo, qui les lit le matin ; à proposer quand quelqu'un dit ce qu'il aimerait voir ici",
               ...(process.env.SHOW_V86 === "1"
                 ? ["/console|ouvre la console Linux du fureteur (il faut un clavier)"]
                 : []),

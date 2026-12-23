@@ -157,6 +157,12 @@ export function track(share: number, main = true): HTMLElement {
   return t;
 }
 
+/** Adds or removes `k`, in the list's own order; the last one stays. */
+export function toggle<K extends string>(all: readonly K[], on: K[], k: string): K[] {
+  const next = all.filter((x) => (x === k) !== on.includes(x));
+  return next.length ? next : on;
+}
+
 /** A row of buttons; `current` lists the pressed ones. */
 export function choices(host: HTMLElement, items: { key: string; label: string }[], current: string | string[], pick: (key: string) => void) {
   // Redrawn in place: the pressed button must keep the keyboard's focus.

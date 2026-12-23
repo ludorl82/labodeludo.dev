@@ -53,6 +53,7 @@ const T = en
       statuts: { ne_rentre_pas: "no, it does not fit", trop_gros: "no, too big", introuvable: "not tested: the model was not found", echec: "the test failed" } as Record<string, string>,
       failed: "the test failed",
       none: "not tested",
+      compare: "Compare it with other models →",
       watch: "▶ Watch the test: a real answer replayed at its measured speed",
       latest: "Latest measurements",
       latestNote: "The most recent run for each set of cards and each engine. Output is the speed at which the model writes its answer, input the speed at which it reads a long question.",
@@ -89,6 +90,7 @@ const T = en
       statuts: { ne_rentre_pas: "non, il n'entre pas", trop_gros: "non, trop gros", introuvable: "pas essayé : le modèle était introuvable", echec: "essai raté" } as Record<string, string>,
       failed: "essai raté",
       none: "pas essayé",
+      compare: "Le comparer à d'autres modèles →",
       watch: "▶ Voir l'essai : une vraie réponse rejouée à sa vitesse mesurée",
       latest: "Dernières mesures",
       latestNote: "L'essai le plus récent pour chaque jeu de cartes et chaque moteur. L'écriture est la vitesse à laquelle le modèle rédige sa réponse, la lecture celle à laquelle il lit une longue question.",
@@ -208,6 +210,7 @@ const showChart = charts.some((c) => c.series.some((s) => s.pts.length >= 2));
       ))}
     </dl>
     {test && <p class="watch"><a href={test}>{T.watch}</a></p>}
+    <p class="watch"><a href={`${home}comparer/?m=${encodeURIComponent(id)}`}>{T.compare}</a></p>
   </section>
 
   <section>

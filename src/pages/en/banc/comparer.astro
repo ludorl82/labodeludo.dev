@@ -1,0 +1,34 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import BancComparer from "../../../components/BancComparer.astro";
+---
+
+<BaseLayout lang="en"
+  title="Compare models — Le labo de Ludo's bench"
+  description="Two to four language models side by side, measured on the same RTX 3060 cards: speed, video memory and quality tests."
+  translations={{ fr: "/banc/comparer/", en: "/en/banc/comparer/" }}
+>
+  <a class="back" href="/en/banc/">&larr; the bench</a>
+  <h1>Compare models</h1>
+  <p class="lede">Pick two to four models: the bench measured them all here, on the lab's cards.</p>
+  <BancComparer lang="en" />
+</BaseLayout>
+
+<style>
+  .back {
+    display: inline-block;
+    margin-bottom: 2rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  h1 {
+    margin: 0 0 0.6rem;
+  }
+
+  .lede {
+    margin: 0;
+    max-width: var(--measure);
+  }
+</style>

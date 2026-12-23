@@ -124,7 +124,16 @@ const t =
     );
     // Bring the current window into view when the row scrolls (a phone).
     var cur = document.querySelector(".tmux-bar [aria-current]");
-    if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: "nearest", inline: "center" });
+    // Scroll the ROW, not scrollIntoView: that also scrolls the page sideways
+    // when something in it is wider than the screen, and the article then
+    // opens shifted to the right.
+    var row = cur && cur.parentElement;
+    while (row && row.scrollWidth <= row.clientWidth && row !== document.body) row = row.parentElement;
+    if (row && row !== document.body) {
+      var c = cur.getBoundingClientRect();
+      var r = row.getBoundingClientRect();
+      row.scrollLeft += c.left + c.width / 2 - (r.left + r.width / 2);
+    }
   })();
 </script>
 

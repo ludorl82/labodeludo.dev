@@ -1,9 +1,9 @@
 ---
 /**
  * The home page's "window of the day" (tmux redesign, step 3; labo,
- * refonte-site-qwen4-plan.md, section 14). Two panes above the list of posts:
- * Bob's latest test and the newest posts on the left, Bob himself and the
- * week's digest on the right.
+ * refonte-site-qwen4-plan.md, section 14). Three panes above the list of
+ * posts: on the left one of Bob's tests and, in a box of their own, the
+ * newest posts; on the right Bob himself and the week's digest.
  *
  * Everything is read at build time from what the repo already holds, so the
  * page works without JavaScript and costs no inference:
@@ -84,23 +84,24 @@ const questions = [...(openers.openers ?? []), ...(openers.curated ?? [])]
 const t = en
   ? {
       today: "today", tested: "Bob tested it", unit: "tok/s", tests: "tests", watch: "watch the test",
-      bench: "the bench, in the terminal", latest: "Latest posts", bob: "bob",
+      bench: "the bench, in the terminal", latest: "Latest posts", posts: "posts", bob: "bob",
       intro: "Bob answers with the lab's own model, on the cards in the basement.", ask: "Ask him:",
       digest: "Bob's feed",
     }
   : {
       today: "aujourd'hui", tested: "Bob l'a essayé", unit: "j/s", tests: "tests", watch: "voir l'essai",
-      bench: "le banc, dans le terminal", latest: "Derniers articles", bob: "bob",
+      bench: "le banc, dans le terminal", latest: "Derniers articles", posts: "articles", bob: "bob",
       intro: "Bob répond avec le modèle du labo, sur les cartes du sous-sol.", ask: "Demande-lui :",
       digest: "Le fil de Bob",
     };
 ---
 
 <div class="today">
-  <section class="pane main" aria-label={t.today}>
-    <p class="pane-name">0 · {t.today}</p>
-    {
-      test && (
+  <div class="col">
+  {
+    test && (
+      <section class="pane main" aria-label={t.today}>
+        <p class="pane-name">0 · {t.today}</p>
         <div class="test">
           <h2># {t.tested} · {test.date}</h2>
           <p class="what">{test.model} <span>· {test.hw}</span></p>
@@ -126,9 +127,11 @@ const t = en
             <a class="btn" href={`${en ? "/en" : ""}/terminal/?c=${en ? "bench" : "banc"}`}>{t.bench}</a>
           </p>
         </div>
-      )
-    }
-    <h2># {t.latest}</h2>
+      </section>
+    )
+  }
+  <section class="pane" aria-label={t.latest}>
+    <p class="pane-name">1 · {t.posts}</p>
     <ul class="posts">
       {
         posts.map((p) => (
@@ -140,9 +143,10 @@ const t = en
       }
     </ul>
   </section>
+  </div>
 
   <section class="pane side" aria-label={t.bob}>
-    <p class="pane-name">1 · {t.bob}</p>
+    <p class="pane-name">2 · {t.bob}</p>
     <p class="intro">{t.intro}</p>
     {
       questions.length > 0 && (
@@ -188,8 +192,17 @@ const t = en
     border: 1px solid var(--panel-border);
   }
 
-  .main {
+  /* The left column: the test of the day in its own box, the posts in
+     theirs. One subject a box. */
+  .col {
     flex: 999 1 26rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .main {
     border-color: var(--accent-live);
   }
 
@@ -211,10 +224,6 @@ const t = en
     font-size: 0.875rem;
     font-weight: 400;
     color: var(--text-faint);
-  }
-
-  .test {
-    margin-bottom: 2rem;
   }
 
   .what {

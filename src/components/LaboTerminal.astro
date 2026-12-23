@@ -14,8 +14,9 @@
  *    a data file says is text, not markup.
  *  - No shell, no container, no new endpoint in the lab.
  *
- * `?c=<command>` prefills the prompt (it does NOT run it): a link, or Bob,
- * can hand the visitor a command, and the visitor presses Enter.
+ * `?c=<command>` hands the terminal a command: a link, or Bob, can send the
+ * visitor to one. A command that only reads a public file runs on arrival;
+ * anything else is shown in the prompt and waits for Enter.
  */
 import { getCollection } from "astro:content";
 import arch from "../data/architecture.json";
@@ -681,7 +682,15 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
       // Links written before commands took a slash hand over `banc qwen3`.
       const w = given.trim().split(/\s+/)[0].toLowerCase();
       const bare = !w.startsWith("/") && (alias[w] ?? w) in commands && w !== "bob" && w !== "sudo";
-      input.value = ((bare ? "/" : "") + given).slice(0, 500);
+      const line = ((bare ? "/" : "") + given).slice(0, 500);
+      // A command that only reads a public file runs on arrival: the button
+      // "the bench, in the terminal" showed a filled prompt and no bench,
+      // and a phone has no obvious Enter. Anything else (a question for Bob,
+      // which is counted, or a command that leaves the page) is only shown.
+      const head = line.trim().split(/\s+/)[0].slice(1).toLowerCase();
+      const READS = ["help", "bench", "archi", "articles", "ls"];
+      if (line.startsWith("/") && READS.includes(alias[head] ?? head)) run(line);
+      else input.value = line;
     }
     if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) input.focus({ preventScroll: true });
   }

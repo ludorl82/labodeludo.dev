@@ -145,8 +145,8 @@ export function track(share: number, main = true): HTMLElement {
   return t;
 }
 
-/** A row of buttons, one pressed at a time. */
-export function choices(host: HTMLElement, items: { key: string; label: string }[], current: string, pick: (key: string) => void) {
+/** A row of buttons; `current` lists the pressed ones. */
+export function choices(host: HTMLElement, items: { key: string; label: string }[], current: string | string[], pick: (key: string) => void) {
   // Redrawn in place: the pressed button must keep the keyboard's focus.
   const focused = host.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.key : undefined;
   host.replaceChildren(
@@ -154,7 +154,7 @@ export function choices(host: HTMLElement, items: { key: string; label: string }
       const b = el("button", "", label);
       b.type = "button";
       b.dataset.key = key;
-      b.setAttribute("aria-pressed", String(key === current));
+      b.setAttribute("aria-pressed", String([current].flat().includes(key)));
       b.addEventListener("click", () => pick(key));
       return b;
     }),

@@ -3,7 +3,9 @@
  * The home page's "window of the day" (tmux redesign, step 3; labo,
  * refonte-site-qwen4-plan.md, section 14). Three panes above the list of
  * posts: on the left one of Bob's tests and, in a box of their own, the
- * newest posts; on the right Bob himself and the week's digest.
+ * newest posts; on the right Bob himself and, in its own box, the week's
+ * digest. The test's box alone wears the accent, as tmux marks its active
+ * pane.
  *
  * Everything is read at build time from what the repo already holds, so the
  * page works without JavaScript and costs no inference:
@@ -86,13 +88,13 @@ const t = en
       today: "today", tested: "Bob tested it", unit: "tok/s", tests: "tests", watch: "watch the test",
       bench: "every run of this model", latest: "Latest posts", posts: "posts", bob: "bob",
       intro: "Bob answers with the lab's own model, on the cards in the basement.", ask: "Ask him:",
-      digest: "Bob's feed",
+      digest: "Bob's feed", feed: "feed",
     }
   : {
       today: "aujourd'hui", tested: "Bob l'a essayé", unit: "j/s", tests: "tests", watch: "voir l'essai",
       bench: "tous les essais de ce modèle", latest: "Derniers articles", posts: "articles", bob: "bob",
       intro: "Bob répond avec le modèle du labo, sur les cartes du sous-sol.", ask: "Demande-lui :",
-      digest: "Le fil de Bob",
+      digest: "Le fil de Bob", feed: "fil",
     };
 ---
 
@@ -145,6 +147,7 @@ const t = en
   </section>
   </div>
 
+  <div class="col narrow">
   <section class="pane side" aria-label={t.bob}>
     <p class="pane-name">2 · {t.bob}</p>
     <p class="intro">{t.intro}</p>
@@ -158,15 +161,17 @@ const t = en
         </>
       )
     }
-    {
-      digest && (
-        <>
-          <h2># {t.digest} · {day(digest.data.pubDate)}</h2>
-          <a class="digest" href={`${digestBase}/${digest.id}/`}>{digest.data.title}</a>
-        </>
-      )
-    }
   </section>
+  {
+    digest && (
+      <section class="pane side" aria-label={t.digest}>
+        <p class="pane-name">3 · {t.feed}</p>
+        <h2># {t.digest} · {day(digest.data.pubDate)}</h2>
+        <a class="digest" href={`${digestBase}/${digest.id}/`}>{digest.data.title}</a>
+      </section>
+    )
+  }
+  </div>
 </div>
 
 <script is:inline>
@@ -206,8 +211,13 @@ const t = en
     border-color: var(--accent-live);
   }
 
-  .side {
+  /* The right column: Bob's questions in one box, the week's feed in its
+     own. One subject a box here too. */
+  .narrow {
     flex: 1 1 15rem;
+  }
+
+  .side {
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
@@ -366,10 +376,6 @@ const t = en
     margin: 0.4rem 0 0;
     font-size: 0.8125rem;
     color: var(--text-faint);
-  }
-
-  .side h2 {
-    margin-top: 1.25rem;
   }
 
   .digest {

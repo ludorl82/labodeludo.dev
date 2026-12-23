@@ -237,7 +237,9 @@ const title = lang === "en" ? "Keyboard shortcuts" : "Raccourcis clavier";
     const here = stops.indexOf(activePane());
     const next = stops[Math.max(0, Math.min(here + delta, stops.length - 1))];
     panes.forEach((p) => p.classList.toggle("active", p === next));
-    syncLinks();
+    // Not syncLinks(): coming back from the list, the focus is still in it,
+    // and syncLinks would read that as "the list it is" and undo the move.
+    links = next ? paneItems(next) : listLinks;
     if (links.length) {
       focusAt(0);
     } else if (next) {

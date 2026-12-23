@@ -167,3 +167,46 @@ export function renderReply(
     target.after(row);
   }
 }
+
+/** The bench rows the Worker attached to an answer (see `benchFacts` in the
+ *  bob-chat Worker): the figures of every model Bob named, straight from the
+ *  published table, so what is shown does not depend on how he read it. */
+export type BobFacts = {
+  fields?: string;
+  models: { model: string; href: string; rows: Record<string, string>[] }[];
+};
+
+/** A small table of those rows, or null when there is nothing to show.
+ *  Text nodes and one validated link per model, never innerHTML. */
+export function renderFacts(facts: BobFacts | undefined, lang: "fr" | "en" = "fr"): HTMLElement | null {
+  const models = (facts?.models ?? []).filter((m) => m && typeof m.model === "string" && Array.isArray(m.rows) && m.rows.length);
+  if (!models.length) return null;
+  const en = lang === "en";
+  const head = en ? ["model", "cards", "tok/s", "1st tok s", "GiB", "tests", "date"] : ["modèle", "cartes", "j/s", "jeton s", "Gio", "tests", "date"];
+  const cell = (v: unknown) => (typeof v === "string" ? v : "");
+  const lines = models.flatMap((m) =>
+    m.rows.map((r, i) => [i ? "" : m.model, cell(r.cards), cell(r.speed), cell(r.first), cell(r.gib), cell(r.tests), cell(r.date)]),
+  );
+  const widths = head.map((h, c) => Math.max(h.length, ...lines.map((l) => l[c].length)));
+  const fmt = (l: string[]) => l.map((v, c) => (c >= 2 && c <= 4 ? v.padStart(widths[c]) : v.padEnd(widths[c]))).join("  ").trimEnd();
+  const box = document.createElement("div");
+  box.className = "bob-facts";
+  const cap = document.createElement("p");
+  cap.className = "bob-facts-cap";
+  cap.textContent = en ? "From the bench, as measured:" : "Du banc, tel que mesuré :";
+  const pre = document.createElement("pre");
+  pre.textContent = [fmt(head), ...lines.map(fmt)].join("\n");
+  box.append(cap, pre);
+  const nav = document.createElement("p");
+  nav.className = "bob-facts-links";
+  for (const m of models) {
+    // Same rule as every other link Bob hands out: a site path, nothing else.
+    if (!/^\/banc\/[A-Za-z0-9._-]+\/$/.test(m.href)) continue;
+    const a = document.createElement("a");
+    a.href = (en ? "/en" : "") + m.href;
+    a.textContent = m.model;
+    nav.append(nav.childNodes.length ? " · " : "", a);
+  }
+  if (nav.childNodes.length) box.append(nav);
+  return box;
+}

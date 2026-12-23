@@ -265,6 +265,18 @@ const canAsk = true;
     white-space: pre-wrap;
   }
 
+  .palette-body :global(.bob-facts pre) {
+    margin: 0.3rem 0;
+    overflow-x: auto;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+  .palette-body :global(.bob-facts p) {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--text-faint);
+  }
   .palette-body :global(.palette-answer a) {
     color: var(--accent-live);
   }
@@ -309,7 +321,7 @@ const canAsk = true;
   // NOT define:vars: that makes the script inline, and inline scripts are not
   // processed by the bundler, so `import` would silently be undefined at
   // runtime. Config rides on a data attribute instead.
-  import { renderReply } from "../lib/bob-render";
+  import { renderReply, renderFacts } from "../lib/bob-render";
   import { startThinking } from "../lib/bob-thinking";
   import {
     MAX_TURNS,
@@ -689,6 +701,11 @@ const canAsk = true;
         // never an href the Worker did not validate.
         stopThinking();
         renderReply(p, data.reply || t.empty, data.links, lang);
+        const facts = renderFacts(data.facts, lang);
+        if (facts) {
+          facts.classList.add("palette-answer");
+          p.after(facts);
+        }
         // Only a real answer joins the memory: an empty reply as context would
         // teach the next turn that Bob sometimes says nothing.
         if (data.reply) {

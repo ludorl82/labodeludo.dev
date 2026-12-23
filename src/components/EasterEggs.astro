@@ -22,7 +22,8 @@ const shortcuts =
         ["/", "search everything"],
         [":", "run a command"],
         ["⌘K / ^K", "open the palette"],
-        ["j / k", "move between posts, or scroll an article"],
+        ["j / k", "move within the active pane or the post list, or scroll an article"],
+        ["h / l", "previous / next pane on the homepage"],
         ["f / b", "page down / up, faster"],
         ["gg / G", "top / bottom of the list or article"],
         ["gh", "go to the homepage"],
@@ -36,7 +37,8 @@ const shortcuts =
         ["/", "tout chercher"],
         [":", "lancer une commande"],
         ["⌘K / ^K", "ouvrir la palette"],
-        ["j / k", "se déplacer entre les articles, ou faire défiler un article"],
+        ["j / k", "se déplacer dans le volet actif ou la liste d'articles, ou faire défiler un article"],
+        ["h / l", "volet précédent / suivant, à l'accueil"],
         ["f / b", "avancer / reculer d'une page, plus vite"],
         ["gg / G", "haut / bas de la liste ou de l'article"],
         ["gh", "revenir à l'accueil"],
@@ -207,11 +209,41 @@ const title = lang === "en" ? "Keyboard shortcuts" : "Raccourcis clavier";
   const toast = document.getElementById("sudo-toast");
   const bobOverlay = document.getElementById("bob-overlay");
   const bobQuip = document.getElementById("bob-quip");
-  const links = Array.from(
+  const listLinks = Array.from(
     document.querySelectorAll(
       ".list .row-link, .authors .author-link, .items .item-link, .diagram .node-link"
     )
   );
+  // The home page's panes (HomeToday): j and k walk what the ACTIVE pane
+  // holds, as they would in a tmux pane, and h and l change pane. The list of
+  // posts under the panes is the last stop of h and l, with no pane active.
+  // On every other page there are no panes and `links` is the list, as before.
+  const panes = Array.from(document.querySelectorAll(".today .pane"));
+  const paneItems = (pane) => Array.from(pane.querySelectorAll("a[href], button"));
+  const activePane = () => panes.find((p) => p.classList.contains("active")) || null;
+  let links = listLinks;
+  function syncLinks() {
+    // Focus already in the list (a click, the Tab key): the list it is, and
+    // no pane is the active one any more.
+    if (panes.length && listLinks.includes(document.activeElement)) {
+      panes.forEach((p) => p.classList.remove("active"));
+    }
+    const pane = activePane();
+    links = pane ? paneItems(pane) : listLinks;
+  }
+  function gotoPane(delta) {
+    if (!panes.length) return;
+    const stops = listLinks.length ? panes.concat([null]) : panes;
+    const here = stops.indexOf(activePane());
+    const next = stops[Math.max(0, Math.min(here + delta, stops.length - 1))];
+    panes.forEach((p) => p.classList.toggle("active", p === next));
+    syncLinks();
+    if (links.length) {
+      focusAt(0);
+    } else if (next) {
+      next.scrollIntoView({ block: "nearest" });
+    }
+  }
 
   function toggleHelp() {
     help.hidden = !help.hidden;
@@ -341,6 +373,7 @@ const title = lang === "en" ? "Keyboard shortcuts" : "Raccourcis clavier";
     if (gPending) {
       if (e.key === "g") {
         e.preventDefault();
+        syncLinks();
         if (links.length) {
           focusAt(0);
         } else {
@@ -376,9 +409,16 @@ const title = lang === "en" ? "Keyboard shortcuts" : "Raccourcis clavier";
       return;
     }
 
+    if (panes.length && (e.key === "h" || e.key === "l")) {
+      e.preventDefault();
+      gotoPane(e.key === "l" ? 1 : -1);
+      return;
+    }
+
     const SCROLL_STEP = 100;
     const PAGE_ROWS = 5;
     const PAGE_FRACTION = 0.85;
+    syncLinks();
     const current = links.indexOf(document.activeElement);
 
     if (e.key === "j") {

@@ -115,7 +115,18 @@ ne pas mélanger les deux.
    starting `Sur une rangée` renders « matériel.Sur ». Put `{" "}` right
    after any expression that is followed by prose. The build fails on a
    glued sentence in a caption.
-7. Do not commit; the driver gates and commits.
+7. The page reads marks on the drawing's groups (`RackExplorer.astro`:
+   a sheet on click, the shared onduleur lit on hover) and a media query
+   stacks the bays on a narrow screen. Keep them: each bay in
+   `<g class="rack">` with its `--dx`/`--dy` style, each row in
+   `<g class="row" tabindex="0">` with `data-name`, `data-power`,
+   `data-title` and `data-sheet`, each chip in `<g class="chip">` with
+   `data-name`, `data-host`, `data-title` and `data-sheet`, each power rail
+   in `<g class="rail" data-ups>`, the drawn legend in `<g class="legend">`
+   with its worded twin `ul.legend-m`, and `stackStyle` on the figure. All
+   of it is derived from the data, like the rest; a new row or chip gets the
+   same marks.
+8. Do not commit; the driver gates and commits.
 
 Report at the end, in one short paragraph: what changed in the fleet, what
 you redrew, and anything in the data that looked wrong rather than merely

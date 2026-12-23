@@ -1,0 +1,172 @@
+---
+// Makes the rack elevation (RackDiagram.astro) something to explore, without
+// drawing anything itself: the drawing is redone by the nightly job, and this
+// only reads the marks it leaves on its groups.
+//
+//   g.row[data-name][data-power][data-title][data-sheet]   a machine on a shelf
+//   g.chip[data-name][data-host][data-title][data-sheet]   a guest inside one
+//   g.rail[data-ups]                                       an onduleur's rail
+//
+// Pointing at a row lights what shares its onduleur (or, on an onduleur,
+// what hangs from it); picking a row or a chip (click, touch, Enter) pins
+// that and opens its sheet. Escape, the close button or a click elsewhere
+// lets go. Everything is written with textContent.
+---
+
+<aside class="rack-sheet" id="rack-sheet" hidden aria-live="polite">
+  <button type="button" class="close" id="rack-sheet-close" aria-label="Fermer la fiche">×</button>
+  <p class="title" id="rack-sheet-title"></p>
+  <dl id="rack-sheet-body"></dl>
+</aside>
+
+<script>
+  const fig = document.querySelector<HTMLElement>("figure.racks");
+  const sheet = document.getElementById("rack-sheet");
+  if (fig && sheet) {
+    const title = document.getElementById("rack-sheet-title")!;
+    const body = document.getElementById("rack-sheet-body")!;
+    const rows = [...fig.querySelectorAll<SVGGElement>("g.row")];
+    const rails = [...fig.querySelectorAll<SVGGElement>("g.rail")];
+    const chips = [...fig.querySelectorAll<SVGGElement>("g.chip")];
+    let pinned: SVGGElement | null = null;
+
+    const light = (el: SVGGElement | null) => {
+      for (const n of [...rows, ...rails, ...chips]) n.classList.remove("lit", "picked");
+      fig.classList.toggle("exploring", !!el);
+      if (!el) return;
+      const row = el.classList.contains("chip") ? rows.find((r) => r.dataset.name === el.dataset.host) : el;
+      if (el.classList.contains("chip")) el.classList.add("picked");
+      if (!row) return;
+      row.classList.add("lit");
+      if (row === el) row.classList.add("picked");
+      const name = row.dataset.name!;
+      // The onduleur this row hangs from, or the row itself when it is one.
+      const ups = rails.some((r) => r.dataset.ups === name) ? name : row.dataset.power;
+      if (!ups) return;
+      for (const r of rails) if (r.dataset.ups === ups) r.classList.add("lit");
+      for (const r of rows) if (r.dataset.name === ups || r.dataset.power === ups) r.classList.add("lit");
+    };
+
+    const open = (el: SVGGElement) => {
+      pinned = el;
+      light(el);
+      title.textContent = el.dataset.title ?? el.dataset.name ?? "";
+      body.replaceChildren();
+      let pairs: [string, string][] = [];
+      try {
+        pairs = JSON.parse(el.dataset.sheet ?? "[]");
+      } catch {
+        /* a sheet that does not parse shows its title only */
+      }
+      for (const [k, v] of pairs) {
+        const dt = document.createElement("dt");
+        dt.textContent = k;
+        const dd = document.createElement("dd");
+        dd.textContent = v;
+        body.append(dt, dd);
+      }
+      sheet.hidden = false;
+    };
+    const close = () => {
+      pinned = null;
+      light(null);
+      sheet.hidden = true;
+    };
+
+    const target = (e: Event) => (e.target as Element).closest<SVGGElement>("g.chip, g.row");
+    fig.addEventListener("pointerover", (e) => {
+      const el = target(e);
+      if (el && e.pointerType === "mouse") light(el);
+    });
+    fig.addEventListener("pointerleave", () => light(pinned));
+    fig.addEventListener("click", (e) => {
+      const el = target(e);
+      if (!el) return;
+      e.stopPropagation();
+      if (el === pinned) close();
+      else open(el);
+    });
+    fig.addEventListener("keydown", (e) => {
+      const el = target(e);
+      if (el && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        e.stopPropagation();
+        open(el);
+      }
+    });
+    document.getElementById("rack-sheet-close")!.addEventListener("click", close);
+    document.addEventListener("click", (e) => {
+      if (pinned && !sheet.contains(e.target as Node)) close();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && pinned) close();
+    });
+  }
+</script>
+
+<style is:global>
+  figure.racks.exploring g.row:not(.lit),
+  figure.racks.exploring g.rail:not(.lit) {
+    opacity: 0.3;
+  }
+  figure.racks g.row,
+  figure.racks g.rail {
+    transition: opacity 0.12s;
+  }
+  figure.racks g.picked > rect:first-child {
+    stroke: var(--accent-live);
+    stroke-dasharray: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    figure.racks g.row,
+    figure.racks g.rail {
+      transition: none;
+    }
+  }
+
+  .rack-sheet {
+    position: fixed;
+    right: 1rem;
+    bottom: 3.25rem;
+    z-index: 20;
+    width: min(24rem, calc(100vw - 2rem));
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 0.9rem 1rem 1rem;
+    border: 1px solid var(--accent-live);
+    background: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+  }
+  .rack-sheet .title {
+    margin: 0 1.5rem 0.6rem 0;
+    font-size: 1rem;
+    color: var(--text);
+  }
+  .rack-sheet dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.3rem 0.9rem;
+    margin: 0;
+  }
+  .rack-sheet dt {
+    color: var(--text-faint);
+  }
+  .rack-sheet dd {
+    margin: 0;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+  .rack-sheet .close {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.5rem;
+    padding: 0 0.4rem;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 1.1rem;
+    color: var(--text-faint);
+    cursor: pointer;
+  }
+</style>

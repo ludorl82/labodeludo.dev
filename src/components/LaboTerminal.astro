@@ -93,7 +93,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
 >
   <div class="bar">
     <span class="title">$ bob</span>
-    <button type="button" class="full-toggle" id="lt-full" data-expand={t.expand} data-collapse={t.collapse}>{t.expand}</button>
+    <button type="button" class="full-toggle" id="lt-full" data-expand={t.expand} data-collapse={t.collapse} title={en ? "Alt-Enter" : "Alt-Entrée"}>{t.expand}</button>
   </div>
   <div class="out" id="lt-out" role="log" aria-live="polite">
     <p class="dim">{t.welcome}</p>
@@ -109,7 +109,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
         opencode and Claude Code do): filled by the script, from the same
         list as /aide. */}
     <ul class="sugg" id="lt-sugg" role="listbox" aria-label={t.sugg} hidden></ul>
-    <label for="lt-in"><span class="who">visiteur@labo</span><span class="sep">:~$</span><span class="sr">{t.input}</span></label>
+    <label for="lt-in"><span class="sep" aria-hidden="true">&gt;</span><span class="sr">{t.input}</span></label>
     <input id="lt-in" type="text" placeholder={t.hint} aria-controls="lt-sugg" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="500" />
   </form>
   <noscript><p class="dim">{en ? "This terminal needs JavaScript." : "Ce terminal demande JavaScript."}</p></noscript>
@@ -134,6 +134,9 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     const history: string[] = [];
     let cursor = 0;
     let busy = false;
+    // The request to Bob in flight, if any: Escape twice aborts it.
+    let asking: AbortController | null = null;
+    let lastEscape = 0;
     // The same conversation as the palette's (bob-memory): what was said to
     // Bob anywhere on the site continues here, links included.
     let turns: Turn[] = [];
@@ -404,6 +407,10 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
         openers?.remove();
         const p = bobLine();
         const stopThinking = startThinking(p, lang);
+        // Escape twice gives up on the answer (see the keydown below); said
+        // only while there is something to interrupt.
+        const hint = say(en ? "esc twice to interrupt" : "Échap deux fois pour interrompre", "dim hint");
+        asking = new AbortController();
         const sent: Turn[] = [...turns, { role: "user" as const, content: arg }].slice(-MAX_TURNS);
         try {
           const res = await fetch("/api/bob/chat", {
@@ -412,6 +419,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
             // toMessages strips the per-turn links: they are for replaying
             // the page, not for the model.
             body: JSON.stringify({ messages: toMessages(sent) }),
+            signal: asking.signal,
           });
           const data = await res.json();
           stopThinking();
@@ -432,10 +440,15 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
           }
         } catch {
           stopThinking();
-          p.className = "err";
-          p.textContent = en ? "the line is down. try again." : "le fil est coupé. réessaie.";
+          const stopped = asking?.signal.aborted;
+          p.className = stopped ? "dim" : "err";
+          p.textContent = stopped
+            ? en ? "interrupted." : "interrompu."
+            : en ? "the line is down. try again." : "le fil est coupé. réessaie.";
         } finally {
           stopThinking();
+          hint.remove();
+          asking = null;
           p.scrollIntoView({ block: "nearest" });
         }
       },
@@ -447,7 +460,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
       const echo = say("", "echo");
       const who = document.createElement("span");
       who.className = "sep";
-      who.textContent = "$ ";
+      who.textContent = "> ";
       echo.append(who, line);
       const [first, ...rest] = line.trim().split(/\s+/);
       if (!first) return;
@@ -483,6 +496,9 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
       }
     }
 
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.altKey) e.preventDefault();
+    });
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       if (busy) return;
@@ -592,7 +608,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
           const echo = say("", "echo");
           const mark = document.createElement("span");
           mark.className = "sep";
-          mark.textContent = "$ ";
+          mark.textContent = "> ";
           echo.append(mark, m.content);
         } else renderReply(bobLine(), m.content, (m.links || []) as any, lang);
       }
@@ -618,6 +634,26 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
       e.stopPropagation();
       setFull(!root.classList.contains("full"));
     });
+    // Alt-Enter toggles it too, as in the Linux console and in a terminal.
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.altKey && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        setFull(!root.classList.contains("full"));
+      }
+    });
+    // Escape twice within a second interrupts Bob, as in Claude Code. Runs
+    // first (capture), so the second press does not also leave full screen.
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key !== "Escape" || !asking) return;
+        e.stopImmediatePropagation();
+        const now = Date.now();
+        if (now - lastEscape < 1000) asking.abort();
+        lastEscape = now;
+      },
+      true,
+    );
     document.addEventListener(
       "keydown",
       (e) => {
@@ -786,8 +822,13 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     color: #c55555;
   }
 
+  /* The visitor's own lines: set apart from the answers by a faint band. */
   .out :global(.echo) {
     margin-top: 0.6rem;
+    padding: 0.1rem 0.4rem;
+    margin-inline: -0.4rem;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--text) 7%, transparent);
     color: var(--text);
   }
 
@@ -808,6 +849,13 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     align-items: center;
     gap: 0.5rem;
     margin-top: 0.5rem;
+    padding: 0.45rem 0.7rem;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+  }
+
+  .line:focus-within {
+    border-color: var(--accent-live);
   }
 
   /* The slash list opens upwards, over the log. */

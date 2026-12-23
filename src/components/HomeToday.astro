@@ -378,7 +378,10 @@ const t = en
     color: var(--text-faint);
   }
 
+  /* In its own box the feed's link is a column item: the 18rem it shares
+     with the posts' links as a WIDTH would be read as a height here. */
   .digest {
+    flex: none;
     font-size: 0.9375rem;
   }
 </style>

@@ -9,8 +9,8 @@
 # endpoint, called as the page would call it, under the same limits.
 site="$(cat /run/site 2>/dev/null)"
 [ -n "$site" ] || site=labodeludo.dev
-MAX_CHARS=500   # the endpoint's own limit on a question
-KEEP=12         # and on the turns it reads
+MAX_CHARS=2000  # the endpoint's own limit on a question
+KEEP=48         # and on the turns it reads
 
 # ask <messages as JSON>: prints Bob's reply, then the links he gave; returns
 # non-zero when nothing came back.

@@ -48,7 +48,10 @@ export type Turn = { role: "user" | "assistant"; content: string; links?: Link[]
  * would not fail, he would quietly begin improvising — the one thing he is
  * built not to do.
  */
-export const MAX_TURNS = 12;
+// 24 exchanges since 2026-12-22, raised with the Worker's own limits (bob-chat,
+// MAX_TURNS, MAX_INPUT_CHARS): the window is 196608 tokens per slot now, and
+// the arithmetic above is the history of the number, not its current bound.
+export const MAX_TURNS = 48;
 
 const KEY = "bob:conversation";
 /** What the palette used to write for a one-time handoff. Read for as long as

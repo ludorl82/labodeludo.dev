@@ -147,7 +147,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     // fetched itself. It lives as long as the page; /clear empties it.
     // The Worker bounds it to the same number (cloudflare-iac, bob-chat,
     // MAX_TERMINAL_CHARS): they move together or the smaller one wins.
-    const MAX_SHELL = 3000;
+    const MAX_SHELL = 12000;
     let shell: string[] = [];
     const printed = (el: Element) =>
       (el.textContent ?? "")
@@ -539,7 +539,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
           const lines: string[] = [];
           for (let el = echo.nextElementSibling; el; el = el.nextElementSibling) lines.push(printed(el));
           shell.push(`> ${text}\n${lines.filter(Boolean).join("\n")}`.trim());
-          shell = shell.slice(-12);
+          shell = shell.slice(-24);
         }
         busy = false;
         input.scrollIntoView({ block: "nearest" });
@@ -721,7 +721,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
       // Links written before commands took a slash hand over `banc qwen3`.
       const w = given.trim().split(/\s+/)[0].toLowerCase();
       const bare = !w.startsWith("/") && (alias[w] ?? w) in commands && w !== "bob" && w !== "sudo";
-      const line = ((bare ? "/" : "") + given).slice(0, 500);
+      const line = ((bare ? "/" : "") + given).slice(0, 2000);
       // A command that only reads a public file runs on arrival: the button
       // "the bench, in the terminal" showed a filled prompt and no bench,
       // and a phone has no obvious Enter. Anything else (a question for Bob,

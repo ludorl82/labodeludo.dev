@@ -1,8 +1,8 @@
 import type { APIRoute } from "astro";
-import { benchModels } from "../lib/banc";
+import { benchModels, loadBench, verdict, CONFIGS } from "../lib/banc";
 import { getCollection } from "astro:content";
 import fleet from "../data/fleet.json";
-import { BOB_LOCAL_INTROS } from "../lib/bob-humor";
+import { BOB_LOCAL_INTROS, BOB_QUIPS, BOB_QUIPS_EN } from "../lib/bob-humor";
 import architecture from "../data/architecture.json";
 import dispatch from "../data/dispatch.json";
 import { SITE_SELF } from "../data/site-self";
@@ -216,6 +216,35 @@ export const GET: APIRoute = async () => {
   const benchPages = (await benchModels()).map(
     (m) => [`/banc/${m.id}/`, `${m.id} au banc — tous ses essais et ses chiffres`] as [string, string],
   );
+  const benchPagesEn = (await benchModels()).map(
+    (m) => [`/en/banc/${m.id}/`, `${m.id}, bench — every run and its figures`] as [string, string],
+  );
+  // The bench's table for the prompt: one line per model and set of cards, its
+  // latest whole run, fastest first. The same verdict the bench page shows.
+  const fr1 = (n: number | undefined, d = 1) =>
+    n === undefined ? "" : n.toLocaleString("fr-CA", { maximumFractionDigits: d, minimumFractionDigits: d });
+  const benchLines = (await benchModels())
+    .flatMap((m) =>
+      CONFIGS.map((c) => ({ id: m.id, c, v: verdict(m.mesures, c) })).flatMap(({ id, c, v }) =>
+        v.kind === "ok" && v.run.decode_jps
+          ? [{
+              jps: v.run.decode_jps,
+              line: [
+                id,
+                c,
+                fr1(v.run.decode_jps),
+                fr1(v.run.ttft_court_s, 2),
+                v.run.vram_pic_total_mio ? fr1(v.run.vram_pic_total_mio / 1024) : "",
+                Object.entries(v.run.qualite ?? {}).map(([k, s]) => `${k} ${s}`).join(", "),
+                v.run.date.slice(0, 10),
+              ].join("|"),
+            }]
+          : [],
+      ),
+    )
+    .sort((a, b) => b.jps - a.jps)
+    .map((r) => r.line);
+  const benchGenerated = (await loadBench()).genere;
   // The latest items only: the list is prompt Bob pays for at every question,
   // and the feed's index carries the older ones.
   const NEWS_MAX = 8;
@@ -253,6 +282,16 @@ export const GET: APIRoute = async () => {
     ...benchPages,
     ["/nouvelles/", "Le fil de Bob — chaque semaine, ce que les nouvelles versions changent au labo"],
     ...newsPages,
+    ["/blog/", "Tous les articles — l'index du blogue"],
+    // The Linux console in the browser, where the build ships it.
+    ...(process.env.SHOW_V86 === "1"
+      ? ([["/terminal/linux/", "La console Linux — un vrai Linux dans le fureteur, avec le look de la console de Ludo"]] as [string, string][])
+      : []),
+    // The English side of the bench and the feed: a visitor who writes in
+    // English was handed French pages.
+    ["/en/banc/", "The bench — what each model does on the lab's cards, measured here"],
+    ...benchPagesEn,
+    ["/en/nouvelles/", "Bob's feed — each week, what the new releases change in the lab"],
     ["/auteurs/", "Qui écrit ici"],
     ["/en/", "English home — the translated half of the site"],
     ["/en/casts/", "Terminal recordings — English index"],
@@ -343,15 +382,20 @@ export const GET: APIRoute = async () => {
         ? {
             path: "/terminal/",
             pathEn: "/en/terminal/",
-            commands: ["banc", "essai", "archi", "articles"],
+            // Written with the slash the terminal asks for since 2026-12-22;
+            // `commands` stays bare, it is the Worker's allow-list of names.
+            commands: ["banc", "essai", "archi", "articles", ...(process.env.SHOW_V86 === "1" ? ["console"] : [])],
             help: [
-              "banc|les modèles les plus rapides du banc d'essai",
-              "banc <modèle>|tous les essais d'un modèle, avec vitesse, mémoire et tests",
-              "essai|les essais de Bob, en enregistrements",
-              "essai <modèle>|ouvre l'enregistrement de l'essai",
-              "archi|les machines du labo",
-              "archi <machine>|la fiche d'une machine",
-              "articles <mot>|les articles dont le titre contient le mot",
+              "/banc|les modèles les plus rapides du banc d'essai",
+              "/banc <modèle>|tous les essais d'un modèle, avec vitesse, mémoire et tests",
+              "/essai|les essais de Bob, en enregistrements",
+              "/essai <modèle>|ouvre l'enregistrement de l'essai",
+              "/archi|les machines du labo",
+              "/archi <machine>|la fiche d'une machine",
+              "/articles <mot>|les articles dont le titre contient le mot",
+              ...(process.env.SHOW_V86 === "1"
+                ? ["/console|ouvre la console Linux du fureteur (il faut un clavier)"]
+                : []),
             ].join("\n"),
           }
         : undefined,
@@ -365,6 +409,14 @@ export const GET: APIRoute = async () => {
     // the other pools and rides along here so it is editable without a tofu
     // apply in cloudflare-iac.
     localIntros: BOB_LOCAL_INTROS,
+    // What Bob says when the model is away (the bench took the cards): the
+    // Worker picks one, after saying so. Same pool as the author page.
+    quips: BOB_QUIPS,
+    quipsEn: BOB_QUIPS_EN,
+    // The bench's table, for the prompt: see benchLines above.
+    benchFields: "modèle|cartes|j/s|1er jeton s|Gio|tests|date",
+    bench: benchLines.join("\n") || undefined,
+    benchGenerated: String(benchGenerated ?? "").slice(0, 10) || undefined,
     // What moved in the fleet last night, in one line, written by the nightly
     // job and gated before it lands (scripts/topology/check-dispatch.py holds
     // it to a computed diff, so it cannot name a machine that did not change).

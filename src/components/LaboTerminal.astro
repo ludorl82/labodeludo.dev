@@ -460,7 +460,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
             headers: { "content-type": "application/json" },
             // toMessages strips the per-turn links: they are for replaying
             // the page, not for the model.
-            body: JSON.stringify({ messages: toMessages(sent), terminal: shellText() || undefined }),
+            body: JSON.stringify({ messages: toMessages(sent), terminal: shellText() || undefined, page: { path: location.pathname, title: document.title } }),
             signal: asking.signal,
           });
           const data = await res.json();

@@ -468,7 +468,7 @@ const title = lang === "en" ? "Keyboard shortcuts" : "Raccourcis clavier";
       window.setTimeout(() => document.body.classList.remove("sudo-glitch"), 500);
       // Root was a joke; the shell is not. Where the console exists, the code
       // opens it (it starts by itself with ?go; Alt-Enter there goes full screen).
-      if (linuxConsole && !location.pathname.startsWith("/terminal/linux")) {
+      if (linuxConsole && !location.pathname.startsWith("/terminal/linux") && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
         window.setTimeout(() => (location.href = linuxConsole), 1600);
       }
     }

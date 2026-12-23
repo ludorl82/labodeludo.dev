@@ -214,28 +214,28 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
 
     const HELP = en
       ? [
-          ["help", "this list (or type / alone)"],
-          ["bench [model]", "every model, fastest first; bench qwen3 for every run of one"],
-          ["test [id]", "Bob's tests, as recordings"],
+          ["/help", "this list (or type / alone)"],
+          ["/bench [model]", "every model, fastest first; bench qwen3 for every run of one"],
+          ["/test [id]", "Bob's tests, as recordings"],
           ["<anything else>", "a question for Bob (the lab's own model answers)"],
-          ["archi [host]", "the lab's machines, from the public snapshot"],
-          ["articles <word>", "search the articles"],
-          ["ls", "the windows of this site"],
-          ["cd <window>", "go to a window"],
+          ["/archi [host]", "the lab's machines, from the public snapshot"],
+          ["/articles <word>", "search the articles"],
+          ["/ls", "the windows of this site"],
+          ["/cd <window>", "go to a window"],
           ["sudo su -", "try it"],
-          ["clear", "clear the screen"],
+          ["/clear", "clear the screen"],
         ]
       : [
-          ["aide", "cette liste (ou tape / seul)"],
-          ["banc [modèle]", "tous les modèles, du plus rapide au plus lent ; banc qwen3 pour tous les essais d'un seul"],
-          ["essai [id]", "les essais de Bob, en enregistrements"],
+          ["/aide", "cette liste (ou tape / seul)"],
+          ["/banc [modèle]", "tous les modèles, du plus rapide au plus lent ; banc qwen3 pour tous les essais d'un seul"],
+          ["/essai [id]", "les essais de Bob, en enregistrements"],
           ["<tout le reste>", "une question pour Bob (le modèle du labo répond)"],
-          ["archi [hôte]", "les machines du labo, d'après l'instantané public"],
-          ["articles <mot>", "chercher dans les articles"],
-          ["ls", "les fenêtres du site"],
-          ["cd <fenêtre>", "aller à une fenêtre"],
+          ["/archi [hôte]", "les machines du labo, d'après l'instantané public"],
+          ["/articles <mot>", "chercher dans les articles"],
+          ["/ls", "les fenêtres du site"],
+          ["/cd <fenêtre>", "aller à une fenêtre"],
           ["sudo su -", "essaie"],
-          ["clear", "vider l'écran"],
+          ["/clear", "vider l'écran"],
         ];
 
     const commands: Record<string, (arg: string) => Promise<void> | void> = {
@@ -286,7 +286,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
         const scores = (r: Row) => SCORES.map(([k]) => r.qualite?.[k] ?? "");
         // Every column after the first is a number.
         const NUMS = Array.from({ length: 1 + MEASURES.length + SCORES.length }, (_, i) => i + 1);
-        const verb = en ? "bench" : "banc";
+        const verb = en ? "/bench" : "/banc";
         if (arg) {
           const q = arg.toLowerCase();
           const names = [...new Set(rows.map((r) => r.modele))].sort();
@@ -347,8 +347,8 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
         const eg = top[0]?.modele ?? "qwen3-8b";
         say(
           en
-            ? `${top.length} models, fastest first (${rows.length} runs that fit). For every run of one model, touch its name or type bench and the name, e.g. bench ${eg} (part of the name is enough).`
-            : `${top.length} modèles, du plus rapide au plus lent (${rows.length} essais qui entrent). Pour tous les essais d'un modèle, touche son nom ou tape banc et le nom, p. ex. banc ${eg} (un bout du nom suffit).`,
+            ? `${top.length} models, fastest first (${rows.length} runs that fit). For every run of one model, touch its name or type /bench and the name, e.g. /bench ${eg} (part of the name is enough).`
+            : `${top.length} modèles, du plus rapide au plus lent (${rows.length} essais qui entrent). Pour tous les essais d'un modèle, touche son nom ou tape /banc et le nom, p. ex. /banc ${eg} (un bout du nom suffit).`,
           "dim",
         );
       },
@@ -442,18 +442,27 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
       echo.append(who, line);
       const [first, ...rest] = line.trim().split(/\s+/);
       if (!first) return;
-      // `/banc` and `banc` are the same command; the slash is what brings the
-      // list up, and what says "this is not a question".
+      // A command takes a slash, as in opencode and Claude Code; a line
+      // without one is a question for Bob, the concierge of this window.
+      // (`sudo` is the one exception: a joke nobody types with a slash.)
       const slash = first.startsWith("/");
       const head = slash ? first.slice(1) : first;
       const name = alias[head.toLowerCase()] ?? head.toLowerCase();
-      const fn = commands[name];
+      const fn = slash || name === "sudo" ? commands[name] : undefined;
       if (slash && !fn) {
         return void say(en ? `/${head}: no such command. Type / to see them.` : `/${head} : commande inconnue. Tape / pour les voir.`, "err");
       }
-      // Bob is the concierge of this window: what is not one of his
-      // commands is a question for him.
-      const call = fn ? () => fn(rest.join(" ")) : () => commands.bob(line.trim());
+      // A command typed bare, out of habit (`clear`, `banc qwen3`): not worth
+      // one of the visitor's questions. Say the rule and hand the line back,
+      // slash added. Longer lines, or ones ending with a question mark, are
+      // sentences that happen to start with such a word.
+      const text = line.trim();
+      if (!fn && commands[name] && name !== "bob" && rest.length <= 1 && !(text.length > 1 && text.endsWith("?"))) {
+        say(en ? `Commands take a slash: /${text}` : `Les commandes prennent une barre oblique : /${text}`, "dim");
+        input.value = `/${text}`;
+        return;
+      }
+      const call = fn ? () => fn(rest.join(" ")) : () => commands.bob(text);
       busy = true;
       try {
         await call();
@@ -478,10 +487,10 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     });
     /* ------------------------------------------------ the slash list --- */
     const sugg = root.querySelector<HTMLUListElement>("#lt-sugg")!;
-    // From the help table: the rows that are commands (not "<anything else>"),
-    // by their first word; `arg` says whether something is typed after it.
-    const SLASH = HELP.filter((r) => /^[a-zé]/.test(r[0]) && !r[0].startsWith("sudo")).map((r) => {
-      const [name, ...arg] = r[0].split(" ");
+    // From the help table: the rows that are commands (they start with the
+    // slash), by their first word; `arg` says whether something is typed after it.
+    const SLASH = HELP.filter((r) => r[0].startsWith("/")).map((r) => {
+      const [name, ...arg] = r[0].slice(1).split(" ");
       return { name, arg: arg.join(" "), desc: r[1] };
     });
     let picked = 0;
@@ -613,7 +622,12 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
 
     // A link (or Bob) can hand over a command. It is shown, not run.
     const given = new URLSearchParams(location.search).get("c");
-    if (given) input.value = given.slice(0, 500);
+    if (given) {
+      // Links written before commands took a slash hand over `banc qwen3`.
+      const w = given.trim().split(/\s+/)[0].toLowerCase();
+      const bare = !w.startsWith("/") && (alias[w] ?? w) in commands && w !== "bob" && w !== "sudo";
+      input.value = ((bare ? "/" : "") + given).slice(0, 500);
+    }
     if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) input.focus({ preventScroll: true });
   }
 </script>

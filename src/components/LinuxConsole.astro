@@ -93,6 +93,14 @@
     let withNet = false;
     const mb = (n: number) => (n / 1048576).toFixed(1).replace(".", ",") + " Mo";
 
+    // A phone or a tablet has no Escape, no Ctrl and no arrows worth the
+    // name, and the image is 15 MB: the console is for a real keyboard.
+    const keyboard = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (!keyboard) {
+      start.disabled = true;
+      status.textContent = "La console demande un clavier : elle n'est pas offerte sur un téléphone ou une tablette. Reviens sur un ordinateur.";
+    }
+
     // The manifest says what was built and when; without it there is no image
     // next to this site, and the button would only fail later.
     fetch(BASE + "manifest.json", { cache: "no-cache" })
@@ -107,7 +115,7 @@
       // Arrived by the site's key sequence (?go): the visitor asked for the
       // console, so it starts without the button.
       .then(() => {
-        if (new URLSearchParams(location.search).has("go")) start.click();
+        if (keyboard && new URLSearchParams(location.search).has("go")) start.click();
       })
       .catch(() => {
         start.disabled = true;

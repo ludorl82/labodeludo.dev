@@ -217,7 +217,10 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     }
 
     // The Linux console in the browser: a trial, present only where its page is built.
-    const consoleHref = root.dataset.console;
+    // It needs a real keyboard (tmux prefixes, Escape, arrows) and 15 MB:
+    // not offered on a phone or a tablet.
+    const keyboard = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const consoleHref = keyboard ? root.dataset.console : undefined;
     const HELP = en
       ? [
           ["/help", "this list (or type / alone)"],
@@ -256,7 +259,14 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
         clearConversation();
       },
       console: () => {
-        if (!consoleHref) return void say(en ? "console: not available here" : "console : pas disponible ici", "err");
+        if (!consoleHref) {
+          return void say(
+            root.dataset.console
+              ? en ? "console: it needs a keyboard. Come back on a computer." : "console : il lui faut un clavier. Reviens sur un ordinateur."
+              : en ? "console: not available here" : "console : pas disponible ici",
+            "dim",
+          );
+        }
         location.href = consoleHref;
       },
       ls: () => table(windows.map((w, i) => [`${i + 1}:${w.label}`, w.href])),

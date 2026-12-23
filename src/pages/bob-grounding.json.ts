@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { benchModels } from "../lib/banc";
 import { getCollection } from "astro:content";
 import fleet from "../data/fleet.json";
 import { BOB_LOCAL_INTROS } from "../lib/bob-humor";
@@ -212,6 +213,19 @@ export const GET: APIRoute = async () => {
   // offered. The only literals are the index routes, which are fixed files in
   // src/pages and change about once a year.
   const pagesCollection = await getCollection("pages");
+  const benchPages = (await benchModels()).map(
+    (m) => [`/banc/${m.id}/`, `${m.id} au banc — tous ses essais et ses chiffres`] as [string, string],
+  );
+  // The latest items only: the list is prompt Bob pays for at every question,
+  // and the feed's index carries the older ones.
+  const NEWS_MAX = 8;
+  const newsPages = (await getCollection("nouvelles"))
+    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+    .slice(0, NEWS_MAX)
+    .map(
+      (n) =>
+        [`/nouvelles/${n.id}/`, `Fil du ${n.data.pubDate.toISOString().slice(0, 10)} — ${oneLine(n.data.title).replace(/^Le fil de Bob, /, "").slice(0, 140)}`] as [string, string],
+    );
   const siteMap: [string, string][] = [
     // No "/" entry on purpose. The home page adds nothing Bob can say that the
     // article index does not, and as a link target it is a hazard: the widget
@@ -231,6 +245,14 @@ export const GET: APIRoute = async () => {
     ["/architecture/", "Le schéma de l'architecture — redessiné chaque semaine à partir des dépôts"],
     ["/inventaire/", "L'inventaire : ce que chaque rôle du labo fait, et les articles écrits dessus"],
     ["/casts/", "Les enregistrements de terminal"],
+    // The bench and Bob's weekly feed. Both were missing, so a figure he
+    // quoted from the bench or a news item he had written himself had no page
+    // he was allowed to point to. One line per model the bench has published
+    // and per recent item: derived, like the roles below.
+    ["/banc/", "Le banc d'essai — ce que chaque modèle donne sur les cartes du labo, mesuré ici"],
+    ...benchPages,
+    ["/nouvelles/", "Le fil de Bob — chaque semaine, ce que les nouvelles versions changent au labo"],
+    ...newsPages,
     ["/auteurs/", "Qui écrit ici"],
     ["/en/", "English home — the translated half of the site"],
     ["/en/casts/", "Terminal recordings — English index"],

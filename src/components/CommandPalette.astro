@@ -674,7 +674,9 @@ const canAsk = true;
           method: "POST",
           headers: { "content-type": "application/json" },
           // Stripped of the per-turn links a replayed conversation carries.
-          body: JSON.stringify({ messages: toMessages(sent) }),
+          // The page the palette was opened on rides along, so "this page"
+          // has a subject (the Worker shapes and bounds it).
+          body: JSON.stringify({ messages: toMessages(sent), page: { path: location.pathname, title: document.title } }),
         });
         const data = await res.json();
         if (data.localNote) {

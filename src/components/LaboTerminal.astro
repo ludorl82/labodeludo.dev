@@ -237,7 +237,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
         ]
       : [
           ["/aide", "cette liste (ou tape / seul)"],
-          ["/banc [modèle]", "tous les modèles, du plus rapide au plus lent ; banc qwen3 pour tous les essais d'un seul"],
+          ["/banc [modèle]", "tous les modèles, du plus rapide au plus lent ; /banc qwen3 pour tous les essais d'un seul"],
           ["/essai [id]", "les essais de Bob, en enregistrements"],
           ["<tout le reste>", "une question pour Bob (le modèle du labo répond)"],
           ...(consoleHref ? [["/console", "un vrai Linux dans cet onglet, avec le tmux de Ludo"]] : []),
@@ -836,7 +836,6 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
   .out :global(.echo) {
     margin-top: 0.6rem;
     padding: 0.1rem 0.4rem;
-    margin-inline: -0.4rem;
     border-radius: 3px;
     background: color-mix(in srgb, var(--text) 7%, transparent);
     color: var(--text);

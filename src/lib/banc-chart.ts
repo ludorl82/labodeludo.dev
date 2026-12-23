@@ -1,0 +1,163 @@
+/**
+ * What the bench's charts share (BancGraphique.astro, BancComparer.astro):
+ * the metrics, which run stands for a model, and the bars. Runs in the
+ * browser: it must not import a VALUE from ./banc, which carries the whole
+ * committed results file.
+ *
+ * Two models are compared under the same conditions only: the same cards and
+ * the same engine, the reader's choice of each. A model's name comes from
+ * Hugging Face: everything here is written with textContent.
+ */
+import type { Measurement } from "./banc";
+
+export type Lang = "fr" | "en";
+export type Engine = Measurement["moteur"];
+export const CARD_SETS = ["1x3060", "3x3060", "3x3060-1x3050"] as const;
+export const ENGINE_NAMES: Record<Engine, string> = { llamacpp: "llama.cpp", ollama: "Ollama" };
+
+type Metric = {
+  key: string;
+  fr: string;
+  en: string;
+  unit: { fr: string; en: string };
+  digits: number;
+  /** Smaller is better (a delay, memory used). */
+  low?: boolean;
+  /** A test suite: « 7/8 », on its own scale. */
+  suite?: boolean;
+  value: (m: Measurement) => number | undefined;
+};
+const part = (s: string | undefined) => {
+  const [a, b] = (s ?? "").split("/").map(Number);
+  return Number.isFinite(a) && b > 0 ? a / b : undefined;
+};
+const suite = (key: string, fr: string, en: string): Metric => ({
+  key, fr, en, unit: { fr: "", en: "" }, digits: 0, suite: true, value: (m) => part(m.qualite?.[key]),
+});
+export const METRICS: Metric[] = [
+  { key: "ecriture", fr: "Écriture", en: "Output", unit: { fr: "j/s", en: "tok/s" }, digits: 1, value: (m) => m.decode_jps },
+  { key: "lecture", fr: "Lecture", en: "Input", unit: { fr: "j/s", en: "tok/s" }, digits: 0, value: (m) => m.prefill_jps },
+  { key: "jeton", fr: "Premier jeton", en: "First token", unit: { fr: "s", en: "s" }, digits: 2, low: true, value: (m) => m.ttft_court_s },
+  { key: "memoire", fr: "Mémoire vidéo", en: "Video memory", unit: { fr: "Gio", en: "GiB" }, digits: 1, low: true,
+    value: (m) => (m.vram_pic_total_mio ? m.vram_pic_total_mio / 1024 : undefined) },
+  suite("quebecois", "Québécois", "Québécois"),
+  suite("base", "Base", "Basics"),
+  suite("outils-ha", "Outils HA", "HA tools"),
+  suite("outils-mcp", "Outils MCP", "MCP tools"),
+  suite("nuit-verdicts", "Verdicts de nuit", "Night verdicts"),
+];
+
+export const TEXT = {
+  fr: {
+    locale: "fr-CA", base: "/banc/", compare: "/banc/comparer/",
+    cards: { "1x3060": "1 carte", "3x3060": "3 cartes", "3x3060-1x3050": "4 cartes" } as Record<string, string>,
+    status: { ne_rentre_pas: "n'entre pas", trop_gros: "trop gros", echec: "essai raté", introuvable: "introuvable" } as Record<string, string>,
+    none: "pas mesuré", spills: "déborde sur le processeur",
+    low: "Plus court, c'est mieux.", high: "Plus long, c'est mieux.",
+  },
+  en: {
+    locale: "en-CA", base: "/en/banc/", compare: "/en/banc/comparer/",
+    cards: { "1x3060": "1 card", "3x3060": "3 cards", "3x3060-1x3050": "4 cards" } as Record<string, string>,
+    status: { ne_rentre_pas: "does not fit", trop_gros: "too big", echec: "test failed", introuvable: "not found" } as Record<string, string>,
+    none: "not measured", spills: "spills onto the processor",
+    low: "Shorter is better.", high: "Longer is better.",
+  },
+} as const;
+
+export const num = (v: number, digits: number, lang: Lang) =>
+  v.toLocaleString(TEXT[lang].locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+/** Part of the model ran on the processor (same rule as `spilled` in ./banc). */
+export const spills = (m: Measurement) => typeof m.part_gpu === "number" && m.part_gpu < 0.995;
+
+export type Cell =
+  | { kind: "ok"; run: Measurement; value: number; text: string }
+  | { kind: "none"; text: string };
+
+/** The bench, looked up by model, cards and engine. */
+export class Runs {
+  private by = new Map<string, Measurement[]>();
+  readonly models: string[];
+
+  constructor(rows: Measurement[]) {
+    // Oldest first, so the last of a list is the latest.
+    for (const m of [...rows].sort((a, b) => a.date.localeCompare(b.date))) {
+      const k = `${m.modele}|${m.config}|${m.moteur}`;
+      this.by.set(k, [...(this.by.get(k) ?? []), m]);
+    }
+    this.models = [...new Set(rows.map((m) => m.modele))].sort((a, b) => a.localeCompare(b));
+  }
+
+  all(model: string, config: string, engine: Engine): Measurement[] {
+    return this.by.get(`${model}|${config}|${engine}`) ?? [];
+  }
+
+  /** The latest run that worked. */
+  ok(model: string, config: string, engine: Engine): Measurement | undefined {
+    return this.all(model, config, engine).findLast((m) => m.statut === "ok");
+  }
+
+  has(config: string, engine: Engine): boolean {
+    return this.models.some((m) => this.ok(m, config, engine));
+  }
+
+  /** One model on one metric. The latest run that HAS the figure: the suites
+   *  were added over time, and a run cut short publishes no score. */
+  cell(model: string, config: string, engine: Engine, metric: Metric, lang: Lang): Cell {
+    const all = this.all(model, config, engine);
+    const run = all.findLast((m) => m.statut === "ok" && metric.value(m) !== undefined);
+    if (run) {
+      const value = metric.value(run)!;
+      return { kind: "ok", run, value, text: metric.suite ? run.qualite![metric.key] : `${num(value, metric.digits, lang)} ${metric.unit[lang]}` };
+    }
+    const last = all[all.length - 1];
+    const failed = last && !this.ok(model, config, engine);
+    return { kind: "none", text: failed ? TEXT[lang].status[last.statut] ?? last.statut : TEXT[lang].none };
+  }
+}
+
+/** The figures as of the build, then the live ones: the page is never empty,
+ *  and a night's bench shows without a deployment. */
+export function onBench(root: HTMLElement, draw: (runs: Runs) => void) {
+  draw(new Runs(JSON.parse(root.querySelector("[data-rows]")!.textContent || "[]")));
+  fetch("/banc/resultats.json", { cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() : Promise.reject()))
+    .then((res) => {
+      if (Array.isArray(res.mesures) && res.mesures.length) draw(new Runs(res.mesures));
+    })
+    .catch(() => {});
+}
+
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = ""): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+/** A bar, `share` of the full width. Decorative: its figure is next to it. */
+export function track(share: number, main = true): HTMLElement {
+  const t = el("span", "track");
+  t.setAttribute("aria-hidden", "true");
+  const fill = el("span", main ? "fill" : "fill other");
+  fill.style.width = `${Math.max(0, Math.min(1, share)) * 100}%`;
+  t.append(fill);
+  return t;
+}
+
+/** A row of buttons, one pressed at a time. */
+export function choices(host: HTMLElement, items: { key: string; label: string }[], current: string, pick: (key: string) => void) {
+  // Redrawn in place: the pressed button must keep the keyboard's focus.
+  const focused = host.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.key : undefined;
+  host.replaceChildren(
+    ...items.map(({ key, label }) => {
+      const b = el("button", "", label);
+      b.type = "button";
+      b.dataset.key = key;
+      b.setAttribute("aria-pressed", String(key === current));
+      b.addEventListener("click", () => pick(key));
+      return b;
+    }),
+  );
+  if (focused) host.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus();
+}

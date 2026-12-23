@@ -8,8 +8,9 @@
  * Everything is read at build time from what the repo already holds, so the
  * page works without JavaScript and costs no inference:
  *
- *  - the test: the newest cast of type `mesure` and the measurements file its
- *    generator read (scripts/essais/<id>.json, rows copied from the bench);
+ *  - the test: one of the casts of type `mesure`, a different one each day,
+ *    and the measurements file its generator read (scripts/essais/<id>.json,
+ *    rows copied from the bench);
  *  - the posts and the digest: the content collections;
  *  - the questions: src/data/openers.json, real questions visitors asked.
  *
@@ -31,18 +32,17 @@ const locale = en ? "en-CA" : "fr-CA";
 const day = (d: Date) => d.toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" });
 const num = (x: number) => x.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-/* --- Bob's latest test ---------------------------------------------------- */
+/* --- one of Bob's tests ---------------------------------------------------- */
 const casts = (await getCollection(en ? "castsEn" : "casts"))
   .filter((c) => c.data.type === "mesure")
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
-const cast = casts[0];
-let test:
-  | { model: string; hw: string; date: string; tps: number; ref: string; refTps: number; quality: string[]; href: string }
-  | undefined;
-if (cast) {
+type Test = { model: string; hw: string; date: string; tps: number; ref: string; refTps: number; quality: string[]; href: string };
+// Every test that still has its measurements file, newest first.
+const tests: Test[] = [];
+for (const cast of casts) {
   try {
     const d = JSON.parse(fs.readFileSync(`scripts/essais/${cast.id.replace(/^essai-/, "")}.json`, "utf8"));
-    test = {
+    tests.push({
       model: d.modele,
       hw: en ? d.materiel_en : d.materiel,
       date: d.banc.date,
@@ -51,11 +51,18 @@ if (cast) {
       refTps: d.reference.decode_jps,
       quality: Object.values(d.banc.qualite ?? {}) as string[],
       href: `${en ? "/en" : ""}/casts/${cast.id}/`,
-    };
+    });
   } catch {
-    /* a cast without its measurements file: the pane shows the posts only */
+    /* a cast without its measurements file is left out of the rotation */
   }
 }
+// One test a day, in turn. The site is rebuilt every morning
+// (architecture.yml), so the pane changes daily without a script; a test
+// published in the last three days keeps the pane, so a new one is seen.
+const DAY = 86_400_000;
+const today = Math.floor(Date.now() / DAY);
+const fresh = casts[0] && Date.now() - casts[0].data.pubDate.valueOf() < 3 * DAY;
+const test: Test | undefined = tests.length ? tests[fresh ? 0 : today % tests.length] : undefined;
 const scale = test ? Math.max(test.tps, test.refTps) : 1;
 
 /* --- newest posts, the week's digest -------------------------------------- */

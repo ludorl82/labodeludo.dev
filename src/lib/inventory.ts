@@ -250,6 +250,8 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       "app:bge-m3",
       // The small model that answers the chat when qwen4 on bob does not.
       "app:qwen-relief",
+      // What sends Home Assistant to another model when qwen4 is away.
+      "app:litellm",
     ],
   },
   "hote-conteneurs": {

@@ -1,9 +1,9 @@
 ---
 /**
  * Every model of the bench as a bar, on the metric the reader picks: the
- * home page's pane, for all the models at once. Same cards and same engine
- * for every bar (src/lib/banc-chart.ts), best first; a bar opens its model's
- * page. The ranking below reads the tests, this reads one figure at a time.
+ * home page's pane, for all the models at once, best first; a model opens its
+ * page. Cards and engines can be picked together: each pair then has its own
+ * labelled bar under the model's name, in the engine's color. The ranking below reads the tests, this reads one figure at a time.
  */
 import "../styles/banc-chart.css";
 import { benchModels, loadBench } from "../lib/banc";
@@ -18,12 +18,14 @@ const pages = (await benchModels()).map((m) => m.id);
 const t = lang === "en"
   ? {
       title: "The models compared", metric: "Metric", cards: "Cards", engine: "Engine",
-      how: "The latest run of each model, all on the same cards and the same engine. Touch a model to see all its figures.",
+      how: "The latest run of each model. Pick several sets of cards or both engines to see them together. Touch a model to see all its figures.",
+      empty: "No measurement for this choice.",
       compare: "Compare models side by side →",
     }
   : {
       title: "Les modèles comparés", metric: "Mesure", cards: "Cartes", engine: "Moteur",
-      how: "Le dernier essai de chaque modèle, tous sur les mêmes cartes et avec le même moteur. Touche un modèle pour voir tous ses chiffres.",
+      how: "Le dernier essai de chaque modèle. Choisis plusieurs jeux de cartes ou les deux moteurs pour les voir ensemble. Touche un modèle pour voir tous ses chiffres.",
+      empty: "Aucune mesure pour ce choix.",
       compare: "Comparer des modèles côte à côte →",
     };
 const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
@@ -39,6 +41,7 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
   </div>
   <p class="faint" data-reading aria-live="polite"></p>
   <ol data-list></ol>
+  <p data-empty hidden>{t.empty}</p>
   <p class="faint" data-absent></p>
   <p><a class="compare" href={TEXT[lang].compare} data-compare>{t.compare}</a></p>
   <script type="application/json" data-rows is:inline set:html={json} />
@@ -54,58 +57,107 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
     const $ = <E extends HTMLElement>(name: string) => root.querySelector<E>(`[data-${name}]`)!;
     let runs: Runs;
     let metric = METRICS[0];
-    let config: string = CARD_SETS[0];
-    let engine: Engine = "llamacpp";
+    let configs: string[] = [CARD_SETS[0]];
+    let engines: Engine[] = ["llamacpp"];
+    const allEngines = Object.keys(ENGINE_NAMES) as Engine[];
+
+    /** Adds or removes `k`, in the list's own order; the last one stays. */
+    const toggle = <K extends string>(all: readonly K[], on: K[], k: string): K[] => {
+      const next = all.filter((x) => (x === k) !== on.includes(x));
+      return next.length ? next : on;
+    };
 
     const draw = () => {
       choices($("metric"), METRICS.map((m) => ({ key: m.key, label: m[lang] })), metric.key, (k) => {
         metric = METRICS.find((m) => m.key === k)!;
         draw();
       });
-      const sets = CARD_SETS.filter((c) => runs.has(c, engine) || c === config);
-      choices($("cards"), sets.map((c) => ({ key: c, label: T.cards[c] })), config, (k) => {
-        config = k;
+      const sets = CARD_SETS.filter((c) => allEngines.some((e) => runs.has(c, e)));
+      choices($("cards"), sets.map((c) => ({ key: c, label: T.cards[c] })), configs, (k) => {
+        configs = toggle<string>(CARD_SETS, configs, k);
         draw();
       });
-      const engines = (Object.keys(ENGINE_NAMES) as Engine[]).filter((e) => runs.has(config, e) || e === engine);
-      choices($("engine"), engines.map((e) => ({ key: e, label: ENGINE_NAMES[e] })), engine, (k) => {
-        engine = k as Engine;
+      choices($("engine"), allEngines.map((e) => ({ key: e, label: ENGINE_NAMES[e] })), engines, (k) => {
+        engines = toggle(allEngines, engines, k);
         draw();
       });
 
-      const cells = runs.models.map((model) => ({ model, cell: runs.cell(model, config, engine, metric, lang) }));
-      const speed = (model: string) => runs.ok(model, config, engine)?.decode_jps ?? 0;
-      const bars = cells
-        .flatMap(({ model, cell }) => (cell.kind === "ok" ? [{ model, ...cell }] : []))
-        // Ties are common on the suites: the faster one first.
-        .sort((a, b) => (metric.low ? a.value - b.value : b.value - a.value) || speed(b.model) - speed(a.model));
-      const max = metric.suite ? 1 : Math.max(...bars.map((b) => b.value), 0) || 1;
+      const pairs = configs.flatMap((config) => engines.map((engine) => ({ config, engine })));
+      const several = pairs.length > 1;
+      const label = ({ config, engine }: (typeof pairs)[number]) =>
+        [configs.length > 1 && T.cards[config], engines.length > 1 && ENGINE_NAMES[engine]].filter((x) => x !== false);
+
+      const models = runs.models.map((model) => {
+        const cells = pairs.map((pair) => ({ pair, cell: runs.cell(model, pair.config, pair.engine, metric, lang) }));
+        const values = cells.flatMap(({ cell }) => (cell.kind === "ok" ? [cell.value] : []));
+        const speed = Math.max(0, ...pairs.map((p) => runs.ok(model, p.config, p.engine)?.decode_jps ?? 0));
+        return { model, cells, values, speed, best: metric.low ? Math.min(...values) : Math.max(...values) };
+      });
+      // Ranked on each model's best bar. Ties are common on the suites: the
+      // faster one first.
+      const shown = models
+        .filter((m) => m.values.length)
+        .sort((a, b) => (metric.low ? a.best - b.best : b.best - a.best) || b.speed - a.speed);
+      const max = metric.suite ? 1 : Math.max(0, ...shown.flatMap((m) => m.values)) || 1;
 
       $("reading").textContent = metric.low ? T.low : T.high;
+      $("empty").hidden = shown.length > 0;
       $("list").replaceChildren(
-        ...bars.map((b) => {
+        ...shown.map(({ model, cells }) => {
           const li = el("li");
-          const row = pages.has(b.model) ? el("a", "row") : el("span", "row");
-          if (row instanceof HTMLAnchorElement) row.href = `${T.base}${encodeURIComponent(b.model)}/`;
-          const name = el("span", "name", b.model);
-          const note = [b.run.quant, spills(b.run) ? T.spills : ""].filter(Boolean).join(" · ");
-          if (note) name.append(" ", el("span", "faint", note));
-          row.append(name, track(b.value / max), el("span", "val", b.text));
-          row.title = `${b.run.date} · ${ENGINE_NAMES[b.run.moteur]} ${b.run.version}`;
+          const cls = several ? "row several" : "row";
+          const row = pages.has(model) ? el("a", cls) : el("span", cls);
+          if (row instanceof HTMLAnchorElement) row.href = `${T.base}${encodeURIComponent(model)}/`;
+          const name = el("span", "name", model);
+          row.append(name);
+          // The quantization goes with the name when every bar shares it, and
+          // with each bar when two are known to differ. Ollama's runs often
+          // record none: that is not a difference, the bar's title has it.
+          const quants = new Set(cells.flatMap(({ cell }) => (cell.kind === "ok" ? [cell.run.quant ?? ""] : [])));
+          const shared = quants.size === 1 ? [...quants][0] : "";
+          if (shared) name.append(" ", el("span", "faint", shared));
+          const differ = [...quants].filter(Boolean).length > 1;
+          for (const { pair, cell } of cells) {
+            // Never tried: no line. Tried and refused: it is said.
+            if (cell.kind === "none" && cell.text === T.none) continue;
+            if (several) {
+              const [first, second] = label(pair);
+              const tag = el("span", "faint", first);
+              // On a phone the engine goes under the cards, without the dot.
+              if (second) tag.append(el("span", "dot", " ·"), ` ${second}`);
+              row.append(tag);
+            }
+            if (cell.kind === "none") {
+              row.append(el("span", "missing refused", cell.text));
+              continue;
+            }
+            const bar = track(cell.value / max, pair.engine === "llamacpp");
+            bar.title = [cell.run.date, `${ENGINE_NAMES[cell.run.moteur]} ${cell.run.version}`, cell.run.quant].filter(Boolean).join(" · ");
+            row.append(bar, el("span", "val", cell.text));
+            const note = [differ && cell.run.quant, spills(cell.run) && T.spills].filter(Boolean).join(" · ");
+            if (note) row.append(el("span", "faint note", note));
+          }
           li.append(row);
           return li;
         }),
       );
-      // Tried on these cards and refused: part of the answer, so it is said.
-      const refused = cells.filter(({ model, cell }) => cell.kind === "none" && cell.text !== T.none && !runs.ok(model, config, engine));
+      // Refused by every choice made: part of the answer, so it is said.
       const why = new Map<string, string[]>();
-      for (const { model, cell } of refused) why.set(cell.text, [...(why.get(cell.text) ?? []), model]);
+      for (const { model, cells, values } of models) {
+        if (values.length || pairs.some((p) => runs.ok(model, p.config, p.engine))) continue;
+        const refused = cells.find(({ cell }) => cell.text !== T.none);
+        if (refused) why.set(refused.cell.text, [...(why.get(refused.cell.text) ?? []), model]);
+      }
       $("absent").replaceChildren(
         ...[...why].map(([text, names]) => el("span", "", `${text[0].toUpperCase()}${text.slice(1)}${lang === "en" ? ":" : "\u00a0:"} ${names.join(", ")}.`)),
       );
 
-      $<HTMLAnchorElement>("compare").href =
-        `${T.compare}?${new URLSearchParams({ m: bars.slice(0, 2).map((b) => b.model).join(","), cartes: config, moteur: engine })}`;
+      // That page takes one set of cards and one engine: with several here,
+      // it picks the cards itself.
+      const query = new URLSearchParams({ m: shown.slice(0, 2).map((x) => x.model).join(",") });
+      if (configs.length === 1) query.set("cartes", configs[0]);
+      query.set("moteur", engines[0]);
+      $<HTMLAnchorElement>("compare").href = `${T.compare}?${query}`;
     };
     onBench(root, (r) => {
       runs = r;
@@ -141,6 +193,24 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
     display: block;
   }
 
+  .graphique .note {
+    grid-column: 2 / -1;
+  }
+
+  .graphique .refused {
+    grid-column: 2 / -1;
+  }
+
+  /* Several bars a model: its name on top, then one labelled line a bar. */
+  .graphique .row.several {
+    grid-template-columns: minmax(6rem, 12rem) 1fr 6.5rem;
+    padding: 0.6rem 0;
+  }
+
+  .graphique .several .name {
+    grid-column: 1 / -1;
+  }
+
   .graphique a.row:hover .name {
     text-decoration: underline;
   }
@@ -162,7 +232,19 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
       grid-template-columns: 1fr 6rem;
     }
 
+    .graphique .row.several {
+      grid-template-columns: 5.5rem 1fr 5.5rem;
+    }
+
+    .graphique .dot {
+      display: none;
+    }
+
     .graphique .name {
+      grid-column: 1 / -1;
+    }
+
+    .graphique .row:not(.several) .note {
       grid-column: 1 / -1;
     }
   }

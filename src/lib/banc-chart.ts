@@ -81,7 +81,9 @@ export class Runs {
 
   constructor(rows: Measurement[]) {
     // Oldest first, so the last of a list is the latest.
-    for (const m of [...rows].sort((a, b) => a.date.localeCompare(b.date))) {
+    for (const row of [...rows].sort((a, b) => a.date.localeCompare(b.date))) {
+      // The same quantization, « Q4_0 » from Ollama and « q4_0 » from a file name.
+      const m = row.quant ? { ...row, quant: row.quant.toUpperCase() } : row;
       const k = `${m.modele}|${m.config}|${m.moteur}`;
       this.by.set(k, [...(this.by.get(k) ?? []), m]);
     }
@@ -95,6 +97,16 @@ export class Runs {
   /** The latest run that worked. */
   ok(model: string, config: string, engine: Engine): Measurement | undefined {
     return this.all(model, config, engine).findLast((m) => m.statut === "ok");
+  }
+
+  /** The model's quantization: its latest recorded one, « Q4_K_M » (empty if
+   *  no run recorded any). The chosen engine's first: the two may differ. */
+  quant(model: string, engine: Engine): string {
+    const of = (e: Engine) =>
+      CARD_SETS.flatMap((c) => this.all(model, c, e))
+        .filter((m) => m.quant)
+        .reduce<Measurement | undefined>((a, b) => (a && a.date > b.date ? a : b), undefined)?.quant;
+    return of(engine) ?? of(engine === "ollama" ? "llamacpp" : "ollama") ?? "";
   }
 
   has(config: string, engine: Engine): boolean {

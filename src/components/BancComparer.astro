@@ -2,8 +2,9 @@
 /**
  * Two to four models side by side (/banc/comparer/), as the CPU sites do.
  * The first one is the reference: it wears the green, and the others' gaps
- * are given against it. The address holds the whole choice, so a comparison
- * can be shared: ?m=<model>,<model>&cartes=<cards>&moteur=<engine>.
+ * are given against it. Several sets of cards and both engines can be chosen
+ * at once: one bar each. The address holds the whole choice, so a comparison
+ * can be shared: ?m=<model>,<model>&cartes=<cards>,<cards>&moteur=<engine>.
  */
 import "../styles/banc-chart.css";
 import { benchModels, loadBench } from "../lib/banc";
@@ -18,13 +19,13 @@ const t = lang === "en"
   ? {
       cards: "Cards", engine: "Engine", models: "Models", reference: "Reference", model: "Model", none: "none",
       fits: "Does it run?", figures: "The figures",
-      gap: "Gaps are measured against the reference, the green bar. Each figure is the latest the bench has for these cards and this engine.",
+      gap: "Pick several sets of cards or both engines to see them together. Gaps are measured against the green bar: the reference, on the first of your choices where it has a figure. Each figure is the latest the bench has.",
       share: "The address of this page holds your choice: copy it to share the comparison.",
     }
   : {
       cards: "Cartes", engine: "Moteur", models: "Modèles", reference: "Référence", model: "Modèle", none: "aucun",
       fits: "Est-ce qu'il roule?", figures: "Les chiffres",
-      gap: "Les écarts sont calculés par rapport à la référence, la barre verte. Chaque chiffre est le dernier que le banc a pour ces cartes et ce moteur.",
+      gap: "Choisis plusieurs jeux de cartes ou les deux moteurs pour les voir ensemble. Les écarts sont calculés par rapport à la barre verte : la référence, sur le premier de tes choix où elle a un chiffre. Chaque chiffre est le dernier que le banc a.",
       share: "L'adresse de la page contient ton choix : copie-la pour partager la comparaison.",
     };
 const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
@@ -55,7 +56,7 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
 </section>
 
 <script>
-  import { CARD_SETS, ENGINE_NAMES, METRICS, Runs, TEXT, choices, el, num, onBench, spills, track, type Engine, type Lang } from "../lib/banc-chart";
+  import { CARD_SETS, ENGINE_NAMES, METRICS, Runs, TEXT, choices, el, num, onBench, spills, toggle, track, type Engine, type Lang } from "../lib/banc-chart";
 
   const root = document.querySelector<HTMLElement>("[data-bench-compare]");
   if (root) {
@@ -70,23 +71,26 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
     let models = [...linked];
     let touched = false;
     // Cards nobody chose follow the models: see `settle`.
-    let config = CARD_SETS.find((c) => c === asked.get("cartes")) as string | undefined;
-    let chosen = !!config;
-    let engine: Engine = asked.get("moteur") === "ollama" ? "ollama" : "llamacpp";
+    const allEngines = Object.keys(ENGINE_NAMES) as Engine[];
+    const among = <K extends string>(all: readonly K[], key: string) => all.filter((x) => (asked.get(key) ?? "").split(",").includes(x));
+    let configs = among<string>(CARD_SETS, "cartes");
+    let chosen = configs.length > 0;
+    let engines = among(allEngines, "moteur");
+    if (!engines.length) engines = ["llamacpp"];
     let runs: Runs;
 
     /** Names the bench knows, at least two of them, on cards they share. */
     const settle = () => {
       models = models.filter((m) => runs.models.includes(m));
-      const fit = (c: string, among: string[]) => among.filter((m) => runs.ok(m, c, engine)).length;
-      if (!chosen || !config) {
+      const fit = (c: string, among: string[]) => among.filter((m) => engines.some((e) => runs.ok(m, c, e))).length;
+      if (!chosen) {
         const best = (among: string[]) => [...CARD_SETS].sort((a, b) => fit(b, among) - fit(a, among))[0];
-        config = models.length ? best(models) : CARD_SETS[0];
+        configs = [models.length ? best(models) : CARD_SETS[0]];
       }
       if (models.length < 2) {
         const score = (m: string) => {
-          const c = runs.cell(m, config!, engine, METRICS.find((x) => x.key === "quebecois")!, lang);
-          return (c.kind === "ok" ? c.value : 0) * 1000 + (runs.ok(m, config!, engine)?.decode_jps ?? -1);
+          const c = runs.cell(m, configs[0], engines[0], METRICS.find((x) => x.key === "quebecois")!, lang);
+          return (c.kind === "ok" ? c.value : 0) * 1000 + (runs.ok(m, configs[0], engines[0])?.decode_jps ?? -1);
         };
         const rest = runs.models.filter((m) => !models.includes(m)).sort((a, b) => score(b) - score(a));
         models = [...models, ...rest].slice(0, 2);
@@ -102,7 +106,7 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
 
     const draw = () => {
       settle();
-      const query = `?m=${models.map(encodeURIComponent).join(",")}${chosen ? `&cartes=${config}` : ""}${engine === "ollama" ? "&moteur=ollama" : ""}`;
+      const query = `?m=${models.map(encodeURIComponent).join(",")}${chosen ? `&cartes=${configs.join(",")}` : ""}${engines.join() === "llamacpp" ? "" : `&moteur=${engines.join(",")}`}`;
       history.replaceState(null, "", query);
       // The other language keeps the choice.
       document.querySelectorAll<HTMLAnchorElement>('a[href*="/banc/comparer/"]').forEach((a) => {
@@ -112,22 +116,22 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
       picks.forEach((select, i) => {
         const options = runs.models
           .filter((m) => m === models[i] || !models.includes(m))
-          .map((m) => new Option([m, runs.quant(m, engine)].filter(Boolean).join(" · "), m, false, m === models[i]));
+          .map((m) => new Option([m, runs.quant(m, engines[0])].filter(Boolean).join(" · "), m, false, m === models[i]));
         if (select.dataset.none) options.unshift(new Option(`(${select.dataset.none})`, "", false, !models[i]));
         select.replaceChildren(...options);
         // A third model before a fourth.
         select.disabled = i > models.length;
       });
 
-      const sets = CARD_SETS.filter((c) => models.some((m) => runs.all(m, c, engine).length) || c === config);
-      choices($("cards"), sets.map((c) => ({ key: c, label: T.cards[c] })), config!, (k) => {
-        config = k;
+      const sets = CARD_SETS.filter((c) => models.some((m) => engines.some((e) => runs.all(m, c, e).length)) || configs.includes(c));
+      choices($("cards"), sets.map((c) => ({ key: c, label: T.cards[c] })), configs, (k) => {
+        configs = toggle<string>(CARD_SETS, configs, k);
         chosen = true;
         draw();
       });
-      const engines = (Object.keys(ENGINE_NAMES) as Engine[]).filter((e) => e === engine || models.some((m) => CARD_SETS.some((c) => runs.ok(m, c, e))));
-      choices($("engine"), engines.map((e) => ({ key: e, label: ENGINE_NAMES[e] })), engine, (k) => {
-        engine = k as Engine;
+      const offered = allEngines.filter((e) => engines.includes(e) || models.some((m) => CARD_SETS.some((c) => runs.ok(m, c, e))));
+      choices($("engine"), offered.map((e) => ({ key: e, label: ENGINE_NAMES[e] })), engines, (k) => {
+        engines = toggle(allEngines, engines, k);
         draw();
       });
 
@@ -136,11 +140,12 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
       head.append(el("td"), ...sets.map((c) => Object.assign(el("th", "num", T.cards[c]), { scope: "col" })));
       $("fits-head").replaceChildren(head);
       $("fits").replaceChildren(
-        ...models.map((m) => {
+        ...models.flatMap((m) => engines.map((engine) => {
           const tr = el("tr");
           const th = el("th");
           th.scope = "row";
           th.append(nameOf(m), el("span", "faint note quant", runs.quant(m, engine)));
+          if (engines.length > 1) th.append(el("span", "faint note quant", ENGINE_NAMES[engine]));
           tr.append(
             th,
             ...sets.map((c) => {
@@ -151,33 +156,46 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
             }),
           );
           return tr;
-        }),
+        })),
       );
 
+      const pairs = configs.flatMap((config) => engines.map((engine) => ({
+        config, engine,
+        label: [configs.length > 1 && T.cards[config], engines.length > 1 && ENGINE_NAMES[engine]].filter(Boolean).join(" · "),
+      })));
       $("metrics").replaceChildren(
         ...METRICS.map((metric) => {
-          const cells = models.map((m) => runs.cell(m, config!, engine, metric, lang));
-          const values = cells.map((c) => (c.kind === "ok" ? c.value : undefined));
-          const max = metric.suite ? 1 : Math.max(...values.map((v) => v ?? 0)) || 1;
+          const bars = models.flatMap((model, i) => {
+            const cells = pairs.map((p) => ({ model, i, label: p.label, cell: runs.cell(model, p.config, p.engine, metric, lang) }));
+            // A choice without a figure is no line: the table above says why.
+            // A model without any says so, once.
+            const ok = cells.filter(({ cell }) => cell.kind === "ok");
+            const said = cells.find(({ cell }) => cell.text !== T.none) ?? cells[0];
+            return ok.length ? ok : [{ ...said, label: "" }];
+          });
+          const reference = bars.find((b) => b.i === 0 && b.cell.kind === "ok");
+          const ref = reference?.cell.kind === "ok" ? reference.cell.value : 0;
+          const max = metric.suite ? 1 : Math.max(...bars.map(({ cell }) => (cell.kind === "ok" ? cell.value : 0))) || 1;
           const box = el("section");
           const title = el("h3", "", metric[lang]);
           if (metric.low) title.append(" ", el("span", "faint", T.low));
           const list = el("ul");
-          cells.forEach((cell, i) => {
+          bars.forEach((bar) => {
+            const { cell, model, label } = bar;
             const li = el("li");
             const val = el("span", cell.kind === "ok" ? "val" : "val missing", cell.text);
-            const ref = values[0];
             // No percentage on a suite: one answer in eight is not « 14 % ».
-            if (i && ref && values[i] !== undefined && !metric.suite) {
-              const gap = Math.round((values[i]! / ref - 1) * 100);
+            if (bar !== reference && ref && cell.kind === "ok" && !metric.suite) {
+              const gap = Math.round((cell.value / ref - 1) * 100);
               val.append(" ", el("span", "gap", gap ? `${gap > 0 ? "+" : "−"}${num(Math.abs(gap), 0, lang)}${lang === "fr" ? "\u00a0" : ""}%` : "="));
             }
-            const name = el("span", "name", models[i]);
+            const name = el("span", "name", model);
             const quant = cell.kind === "ok" ? cell.run.quant : "";
             if (quant) name.append(" ", el("span", "faint", quant));
+            if (label) name.append(el("span", "faint note", label));
             li.append(name, val);
             // No empty bar for a figure that does not exist: it reads as zero.
-            if (cell.kind === "ok") li.append(track(cell.value / max, i === 0));
+            if (cell.kind === "ok") li.append(track(cell.value / max, bar === reference));
             if (cell.kind === "ok") li.title = [cell.run.date, `${ENGINE_NAMES[cell.run.moteur]} ${cell.run.version}`, cell.run.quant].filter(Boolean).join(" · ");
             list.append(li);
           });
@@ -273,6 +291,18 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
   .comparer tbody th {
     min-width: 8rem;
     overflow-wrap: anywhere;
+  }
+
+  /* Three sets of cards fit a phone without scrolling. */
+  @media (max-width: 36rem) {
+    .comparer th,
+    .comparer td {
+      padding: 0.5rem 0.3rem;
+    }
+
+    .comparer tbody th {
+      min-width: 6rem;
+    }
   }
 
   .comparer tbody th a {

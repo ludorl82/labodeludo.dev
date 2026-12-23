@@ -48,7 +48,7 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
 </section>
 
 <script>
-  import { CARD_SETS, ENGINE_NAMES, METRICS, Runs, TEXT, choices, el, onBench, spills, track, type Engine, type Lang } from "../lib/banc-chart";
+  import { CARD_SETS, ENGINE_NAMES, METRICS, Runs, TEXT, choices, el, onBench, spills, toggle, track, type Engine, type Lang } from "../lib/banc-chart";
 
   for (const root of document.querySelectorAll<HTMLElement>("[data-bench-chart]")) {
     const lang = root.dataset.lang as Lang;
@@ -60,12 +60,6 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
     let configs: string[] = [CARD_SETS[0]];
     let engines: Engine[] = ["llamacpp"];
     const allEngines = Object.keys(ENGINE_NAMES) as Engine[];
-
-    /** Adds or removes `k`, in the list's own order; the last one stays. */
-    const toggle = <K extends string>(all: readonly K[], on: K[], k: string): K[] => {
-      const next = all.filter((x) => (x === k) !== on.includes(x));
-      return next.length ? next : on;
-    };
 
     const draw = () => {
       choices($("metric"), METRICS.map((m) => ({ key: m.key, label: m[lang] })), metric.key, (k) => {
@@ -152,12 +146,8 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
         ...[...why].map(([text, names]) => el("span", "", `${text[0].toUpperCase()}${text.slice(1)}${lang === "en" ? ":" : "\u00a0:"} ${names.join(", ")}.`)),
       );
 
-      // That page takes one set of cards and one engine: with several here,
-      // it picks the cards itself.
-      const query = new URLSearchParams({ m: shown.slice(0, 2).map((x) => x.model).join(",") });
-      if (configs.length === 1) query.set("cartes", configs[0]);
-      query.set("moteur", engines[0]);
-      $<HTMLAnchorElement>("compare").href = `${T.compare}?${query}`;
+      const two = shown.slice(0, 2).map((x) => encodeURIComponent(x.model)).join(",");
+      $<HTMLAnchorElement>("compare").href = `${T.compare}?m=${two}&cartes=${configs.join(",")}&moteur=${engines.join(",")}`;
     };
     onBench(root, (r) => {
       runs = r;

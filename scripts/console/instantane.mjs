@@ -27,9 +27,10 @@
 //  5. the review by the local model, which catches what no list can name in
 //     advance: employer, family, health, money, secrets, addresses, and
 //     still-open weaknesses a stranger could exploit.
-// A guard that hits REMOVES the passage, then what remains is checked again;
-// nothing is ever rewritten. The recap then goes through the same guards:
-// hit, it is removed, and its day says so. A window is withheld whole only if
+// A guard that hits REMOVES the passage, then what remains is checked again.
+// The recap then goes through the same guards: hit, the model rewrites it
+// without what was hit, twice at most, and each rewrite passes every guard
+// again; still hit, it is removed, and its day says so. A window is withheld whole only if
 // the subject itself is private (more than a quarter to remove) or if the
 // review is never satisfied. It never blocks the others. An error, on the
 // other hand, writes nothing at all: model unreachable, denylist missing,
@@ -442,11 +443,11 @@ async function ask(what, system, user, format) {
 }
 
 /** The passage numbers the model flags in a chunk. */
-async function review(chunk) {
-  const key = createHash("sha256").update(`${PROMPT_VERSION}\0${MODEL}\0${chunk.text}`).digest("hex");
+async function review(chunk, note = "") {
+  const key = createHash("sha256").update(`${PROMPT_VERSION}\0${MODEL}\0${note && `${note}\0`}${chunk.text}`).digest("hex");
   const hit = cacheGet(key);
   if (hit) return hit;
-  const verdict = await ask("relecture", SYSTEM, `Extrait :\n\n${chunk.text}`, {
+  const verdict = await ask("relecture", note ? `${SYSTEM}\n\n${note}` : SYSTEM, `Extrait :\n\n${chunk.text}`, {
     type: "object",
     properties: {
       passages: {
@@ -552,8 +553,36 @@ async function summarize(text) {
   return v.resume;
 }
 
-/** One recap per day, each passed again before the guards: hit, it is
-    removed, not rewritten. */
+// Naming a key is not showing it: the recap of 2026-12-23 was removed for
+// "créer la clé pour Cronicle", and the whole day with it.
+const RECAP_NOTE = `Ce passage est le résumé d'une journée. Pour la catégorie secret, signale-le seulement si la VALEUR d'un mot de passe, d'un jeton, d'une clé ou d'un code y est écrite. Dire qu'une clé ou un jeton a été créé, remplacé, rangé ou demandé n'en révèle aucun et ne doit pas être signalé.`;
+const REWRITES = 2;
+const REASONS = {
+  employeur: "l'employeur de Ludo ou son travail pour lui",
+  famille: "un proche ou la vie de famille",
+  sante: "la santé de Ludo ou d'un proche",
+  argent: "des finances personnelles",
+  secret: "un mot de passe, un jeton, une clé ou un code",
+  adresse: "une adresse, un numéro de téléphone ou un courriel",
+  faille: "une faiblesse de sécurité encore en place",
+};
+const SYSTEM_REWRITE = `Tu corriges le résumé d'une journée de travail avant sa publication sur un site web. Une garde de confidentialité y a trouvé quelque chose de privé. Retire tout ce qui touche au motif donné, sans le remplacer par une allusion et sans dire que quelque chose a été retiré. Garde le reste tel quel, dans les mêmes mots : un seul paragraphe, en français, au passé composé. N'ajoute rien. Réponds en JSON.`;
+
+async function rewrite(text, reason) {
+  const key = createHash("sha256").update(`rewrite\0${RECAP_VERSION}\0${MODEL}\0${reason}\0${text}`).digest("hex");
+  const hit = cacheGet(key);
+  if (hit) return hit.resume;
+  const v = await ask("réécriture", SYSTEM_REWRITE, `Motif : ${reason}.\n\nRésumé :\n\n${text}`, {
+    type: "object",
+    properties: { resume: { type: "string" } },
+    required: ["resume"],
+  });
+  cachePut(key, { resume: v.resume });
+  return v.resume;
+}
+
+/** One recap per day, each passed again before the guards. Hit, it is
+    rewritten without what was hit, and the rewrite passes them all again. */
 async function dailyRecaps(w, safe, config, deny) {
   const days = new Map();
   for (const e of safe) {
@@ -567,11 +596,18 @@ async function dailyRecaps(w, safe, config, deny) {
     // A day where Claude answered nothing (a /compact, tools only) has
     // nothing to tell: the model would turn it into a "maintenance operation".
     if (!es.some((e) => e.r === "a")) continue;
-    const [text] = sanitize([await summarize(dayText(es))], config);
-    const hit = listHits([text], deny).get(0);
-    const flagged = hit ? null : (await review({ text: `[0] ${text}\n\n`, ns: [0] })).passages[0]?.categorie;
-    if (hit || flagged) {
-      log(`${w.index}:${w.name} — recap of ${date} removed, ${hit ? `guard "${hit}"` : `review "${flagged}"`}`);
+    let [text] = sanitize([await summarize(dayText(es))], config);
+    let why;
+    for (let n = 0; ; n++) {
+      const hit = listHits([text], deny).get(0);
+      const flagged = hit ? null : (await review({ text: `[0] ${text}\n\n`, ns: [0] }, RECAP_NOTE)).passages[0]?.categorie;
+      why = hit ? `guard "${hit}"` : flagged ? `review "${flagged}"` : null;
+      if (!why || n === REWRITES) break;
+      log(`${w.index}:${w.name} — recap of ${date} rewritten, ${why} (${n + 1})`);
+      [text] = sanitize([await rewrite(text, REASONS[flagged] ?? `un nom ou une adresse à ne pas publier (${hit})`)], config);
+    }
+    if (why || !text.trim()) {
+      log(`${w.index}:${w.name} — recap of ${date} removed, ${why ?? "nothing left"}`);
       out.push({ date, retire: true });
     } else out.push({ date, resume: text });
   }

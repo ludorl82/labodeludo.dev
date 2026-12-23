@@ -18,13 +18,13 @@ const pages = (await benchModels()).map((m) => m.id);
 const t = lang === "en"
   ? {
       cards: "Cards", engine: "Engine", models: "Models", reference: "Reference", model: "Model", none: "none",
-      fits: "Does it run?", figures: "The figures",
+      fits: "Does it run?", all: "Output speed, on every set of cards and engine the bench tried.", figures: "The figures",
       gap: "Pick several sets of cards or both engines to see them together. Gaps are measured against the green bar: the reference, on the first of your choices where it has a figure. Each figure is the latest the bench has.",
       share: "The address of this page holds your choice: copy it to share the comparison.",
     }
   : {
       cards: "Cartes", engine: "Moteur", models: "Modèles", reference: "Référence", model: "Modèle", none: "aucun",
-      fits: "Est-ce qu'il roule?", figures: "Les chiffres",
+      fits: "Est-ce qu'il roule?", all: "La vitesse d'écriture, sur tous les jeux de cartes et les moteurs que le banc a essayés.", figures: "Les chiffres",
       gap: "Choisis plusieurs jeux de cartes ou les deux moteurs pour les voir ensemble. Les écarts sont calculés par rapport à la barre verte : la référence, sur le premier de tes choix où elle a un chiffre. Chaque chiffre est le dernier que le banc a.",
       share: "L'adresse de la page contient ton choix : copie-la pour partager la comparaison.",
     };
@@ -40,16 +40,16 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
       </label>
     ))}
   </div>
-  <div class="controls">
-    <div class="control" role="group" aria-label={t.cards}><span class="label">{t.cards}</span><div class="choices" data-cards></div></div>
-    <div class="control" role="group" aria-label={t.engine}><span class="label">{t.engine}</span><div class="choices" data-engine></div></div>
-  </div>
-
   <h2>{t.fits}</h2>
+  <p class="how">{t.all}</p>
   <div class="wrap" tabindex="0"><table><thead data-fits-head></thead><tbody data-fits></tbody></table></div>
 
   <h2>{t.figures}</h2>
   <p class="how">{t.gap}</p>
+  <div class="controls">
+    <div class="control" role="group" aria-label={t.cards}><span class="label">{t.cards}</span><div class="choices" data-cards></div></div>
+    <div class="control" role="group" aria-label={t.engine}><span class="label">{t.engine}</span><div class="choices" data-engine></div></div>
+  </div>
   <div class="metrics" data-metrics></div>
   <p class="how">{t.share}</p>
   <script type="application/json" data-rows is:inline set:html={json} />
@@ -136,19 +136,27 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
       });
 
       const output = METRICS[0];
+      // The table holds everything tried, whatever the buttons below say: they
+      // are for the bars. An engine a model never ran on is no row.
+      const tried = models.flatMap((m) => {
+        const on = allEngines.filter((e) => CARD_SETS.some((c) => runs.all(m, c, e).length));
+        return on.map((engine) => ({ m, engine }));
+      });
+      const every = CARD_SETS.filter((c) => tried.some(({ m, engine }) => runs.all(m, c, engine).length));
+      const named = tried.some(({ engine }) => engine !== tried[0].engine);
       const head = el("tr");
-      head.append(el("td"), ...sets.map((c) => Object.assign(el("th", "num", T.cards[c]), { scope: "col" })));
+      head.append(el("td"), ...every.map((c) => Object.assign(el("th", "num", T.cards[c]), { scope: "col" })));
       $("fits-head").replaceChildren(head);
       $("fits").replaceChildren(
-        ...models.flatMap((m) => engines.map((engine) => {
+        ...tried.map(({ m, engine }) => {
           const tr = el("tr");
           const th = el("th");
           th.scope = "row";
-          th.append(nameOf(m), el("span", "faint note quant", runs.quant(m, engine)));
-          if (engines.length > 1) th.append(el("span", "faint note quant", ENGINE_NAMES[engine]));
+          th.append(nameOf(m), el("span", "faint note quant", CARD_SETS.flatMap((c) => runs.all(m, c, engine)).findLast((x) => x.quant)?.quant ?? ""));
+          if (named) th.append(el("span", "faint note quant", ENGINE_NAMES[engine]));
           tr.append(
             th,
-            ...sets.map((c) => {
+            ...every.map((c) => {
               const cell = runs.cell(m, c, engine, output, lang);
               const td = el("td", cell.kind === "ok" ? "num" : "num missing", cell.text);
               if (cell.kind === "ok" && spills(cell.run)) td.append(el("span", "faint note", T.spills));
@@ -156,7 +164,7 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
             }),
           );
           return tr;
-        })),
+        }),
       );
 
       const pairs = configs.flatMap((config) => engines.map((engine) => ({
@@ -170,8 +178,11 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
             // A choice without a figure is no line: the table above says why.
             // A model without any says so, once.
             const ok = cells.filter(({ cell }) => cell.kind === "ok");
-            const said = cells.find(({ cell }) => cell.text !== T.none) ?? cells[0];
-            return ok.length ? ok : [{ ...said, label: "" }];
+            if (ok.length) return ok;
+            // It ran, without this figure: « does not fit » elsewhere is not why.
+            const ran = pairs.some((p) => runs.ok(model, p.config, p.engine));
+            const said = cells.find(({ cell }) => (cell.text === T.none) === ran) ?? cells[0];
+            return [{ ...said, label: "" }];
           });
           const reference = bars.find((b) => b.i === 0 && b.cell.kind === "ok");
           const ref = reference?.cell.kind === "ok" ? reference.cell.value : 0;
@@ -320,6 +331,10 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
 
   .comparer .quant {
     font-weight: 400;
+  }
+
+  .comparer .controls {
+    margin-bottom: 1.75rem;
   }
 
   .comparer .metrics {

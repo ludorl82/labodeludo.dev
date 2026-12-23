@@ -291,6 +291,17 @@ article:has(> .prose) {
   font-size: 0.9375rem;
 }
 
+/* On a phone a table wider than the screen scrolls inside itself, as code
+   blocks do, instead of widening the whole page. */
+@media (max-width: 640px) {
+  .prose table {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
 .prose th,
 .prose td {
   border: 1px solid var(--panel-border);

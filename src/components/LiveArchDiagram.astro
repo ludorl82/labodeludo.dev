@@ -281,8 +281,9 @@ const SITE_BOTTOM = Math.max(980, lastNoteY + 14);
 // BMCs, the printer, the personal machines, the domotique. A device is
 // drawn ONCE: anything architecture.json already names has a box above —
 // hosts and the hors-IaC nodes the IaC references by name — plus the
-// onduleurs, but ONLY while the topology still carries them. It no longer
-// does, so they land here instead of vanishing between the two bands. An
+// onduleurs, but ONLY while the topology carries them. It does again: the
+// three `external:ups-*` nodes are back in the join, so they draw up there
+// and the fleet band drops them on its own. An
 // empty devices array simply means the seed has not run: nothing is drawn
 // and nothing is said.
 type FDevice = {
@@ -352,8 +353,11 @@ const oneOrphan = orphans.length === 1;
 // win11, définie sous guests/ et donc hors des nixosConfigurations que
 // l'émetteur parcourt. On tient alors « le nœud manque, la trace est là », et
 // c'est cité. Absent : ni nœud ni trace. Revérifié ce soir, nom par nom, dans
-// les quatre instantanés : les orphelins du jour sont deux — nova, robin — et
-// ils tombent du même côté, absent. win11 n'en est plus : la graine du parc a
+// les quatre instantanés : les orphelins du jour sont zéro — nova, robin et
+// les workers portent un nœud dans l'instantané (hosts/nova/, hosts/robin/,
+// hosts/worker*/ sont bien dans les nixosConfigurations du flake), et la
+// graine du parc les dresse déclarés depuis ; rien qui compte encore seul.
+// win11 n'en est plus : la graine du parc a
 // rendu son drapeau à faux, elle le dit donc non déclaré elle-même, et il n'y
 // a plus de désaccord à nuancer entre les deux graines. Sa trace dans le dépôt,
 // elle, est toujours là et revérifiée : guests/win11/libvirt-domain.xml, plus
@@ -361,13 +365,7 @@ const oneOrphan = orphans.length === 1;
 // garde donc, inactive — le jour où le drapeau repassera à vrai, le dessin ne
 // devra pas jurer « rien, ni nœud ni trace » sur un fichier que le dépôt
 // contient, et j'ai déjà accusé le réseau une fois dans ma vie, je ne
-// vais pas accuser un guests/. De l'autre côté : `aria` et `robin` n'y
-// apparaissent pas une seule fois — seul un « round-robin » de commentaire,
-// dans scripts/gen-dns-imports.sh, a failli faire compter robin — et `nova` non
-// plus, depuis qu'il a remplacé aria comme haut-parleur (c'est la graine du
-// parc qui le dit, pas moi). La graine est donc seule à compter ces deux-là ;
-// aria, lui, n'est même plus orphelin : le seed le dit déclaré faux, et il
-// reste dessiné comme appareil du parc. La table garde la place, comme RETIRED
+// vais pas accuser un guests/. La table garde la place, comme RETIRED
 // et SNAPSHOT_GUEST_HOST : un nom relevé dans un dépôt y entre avec son
 // endroit, la nuance revient toute seule, et personne n'a à corriger la phrase
 // au crayon la semaine prochaine.

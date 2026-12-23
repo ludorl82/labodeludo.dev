@@ -3,7 +3,9 @@
  * The home page's "window of the day" (tmux redesign, step 3; labo,
  * refonte-site-qwen4-plan.md, section 14). Three panes above the list of
  * posts: on the left one of Bob's tests and, in a box of their own, the
- * newest posts; on the right Bob himself and the week's digest.
+ * newest posts; on the right Bob himself and, in its own box, the week's
+ * digest. One box wears the accent, as tmux marks its active pane: the
+ * test's at first, then the one the visitor clicks or tabs into.
  *
  * Everything is read at build time from what the repo already holds, so the
  * page works without JavaScript and costs no inference:
@@ -86,13 +88,13 @@ const t = en
       today: "today", tested: "Bob tested it", unit: "tok/s", tests: "tests", watch: "watch the test",
       bench: "every run of this model", latest: "Latest posts", posts: "posts", bob: "bob",
       intro: "Bob answers with the lab's own model, on the cards in the basement.", ask: "Ask him:",
-      digest: "Bob's feed",
+      digest: "Bob's feed", feed: "feed",
     }
   : {
       today: "aujourd'hui", tested: "Bob l'a essayé", unit: "j/s", tests: "tests", watch: "voir l'essai",
       bench: "tous les essais de ce modèle", latest: "Derniers articles", posts: "articles", bob: "bob",
       intro: "Bob répond avec le modèle du labo, sur les cartes du sous-sol.", ask: "Demande-lui :",
-      digest: "Le fil de Bob",
+      digest: "Le fil de Bob", feed: "fil",
     };
 ---
 
@@ -100,7 +102,7 @@ const t = en
   <div class="col">
   {
     test && (
-      <section class="pane main" aria-label={t.today}>
+      <section class="pane main active" aria-label={t.today}>
         <p class="pane-name">0 · {t.today}</p>
         <div class="test">
           <h2># {t.tested} · {test.date}</h2>
@@ -145,6 +147,7 @@ const t = en
   </section>
   </div>
 
+  <div class="col narrow">
   <section class="pane side" aria-label={t.bob}>
     <p class="pane-name">2 · {t.bob}</p>
     <p class="intro">{t.intro}</p>
@@ -158,18 +161,32 @@ const t = en
         </>
       )
     }
-    {
-      digest && (
-        <>
-          <h2># {t.digest} · {day(digest.data.pubDate)}</h2>
-          <a class="digest" href={`${digestBase}/${digest.id}/`}>{digest.data.title}</a>
-        </>
-      )
-    }
   </section>
+  {
+    digest && (
+      <section class="pane side" aria-label={t.digest}>
+        <p class="pane-name">3 · {t.feed}</p>
+        <h2># {t.digest} · {day(digest.data.pubDate)}</h2>
+        <a class="digest" href={`${digestBase}/${digest.id}/`}>{digest.data.title}</a>
+      </section>
+    )
+  }
+  </div>
 </div>
 
 <script is:inline>
+  // The active pane follows the pointer and the keyboard: click a box, or tab
+  // into it, and it takes the accent from the one that had it.
+  (function () {
+    var panes = document.querySelectorAll(".today .pane");
+    function activate(pane) {
+      panes.forEach(function (p) { p.classList.toggle("active", p === pane); });
+    }
+    panes.forEach(function (p) {
+      p.addEventListener("pointerdown", function () { activate(p); });
+      p.addEventListener("focusin", function () { activate(p); });
+    });
+  })();
   document.querySelectorAll("[data-ask]").forEach(function (b) {
     b.addEventListener("click", function () {
       document.dispatchEvent(new CustomEvent("palette:open", { detail: { prefix: b.dataset.ask } }));
@@ -202,12 +219,19 @@ const t = en
     gap: 0.75rem;
   }
 
-  .main {
+  /* The active pane wears the accent, as in tmux. The test's box at first;
+     the box you click or tab into afterwards (the script below). */
+  .pane.active {
     border-color: var(--accent-live);
   }
 
-  .side {
+  /* The right column: Bob's questions in one box, the week's feed in its
+     own. One subject a box here too. */
+  .narrow {
     flex: 1 1 15rem;
+  }
+
+  .side {
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
@@ -368,11 +392,10 @@ const t = en
     color: var(--text-faint);
   }
 
-  .side h2 {
-    margin-top: 1.25rem;
-  }
-
+  /* In its own box the feed's link is a column item: the 18rem it shares
+     with the posts' links as a WIDTH would be read as a height here. */
   .digest {
+    flex: none;
     font-size: 0.9375rem;
   }
 </style>

@@ -221,6 +221,11 @@
       "to": "external:nas"
     },
     {
+      "from": "app:qwen-relief",
+      "kind": "part-of",
+      "to": "cluster:k3s"
+    },
+    {
       "from": "app:radar",
       "kind": "part-of",
       "to": "cluster:k3s"
@@ -891,6 +896,11 @@
       "to": "app:numeriseur"
     },
     {
+      "from": "workload:qwen-relief/qwen-relief",
+      "kind": "part-of",
+      "to": "app:qwen-relief"
+    },
+    {
       "from": "workload:unifi/unifi",
       "kind": "part-of",
       "to": "app:unifi"
@@ -906,7 +916,7 @@
       "to": "app:visites-pitonnes"
     }
   ],
-  "generated": "2026-12-22T10:11:30+00:00",
+  "generated": "2026-12-23T14:54:30+00:00",
   "nodes": [
     {
       "id": "access:cronicle",
@@ -1304,6 +1314,18 @@
       },
       "repo": "k3s-iac-public",
       "source": "argocd/apps/plex.yaml"
+    },
+    {
+      "id": "app:qwen-relief",
+      "kind": "app",
+      "label": "qwen-relief",
+      "layer": "cluster",
+      "meta": {
+        "namespace": "qwen-relief",
+        "path": "qwen-relief"
+      },
+      "repo": "k3s-iac-public",
+      "source": "argocd/apps/qwen-relief.yaml"
     },
     {
       "id": "app:radar",
@@ -2783,6 +2805,17 @@
       "source": "numeriseur/deployment.yaml"
     },
     {
+      "id": "workload:qwen-relief/qwen-relief",
+      "kind": "workload",
+      "label": "qwen-relief",
+      "layer": "cluster",
+      "meta": {
+        "kind": "Deployment"
+      },
+      "repo": "k3s-iac-public",
+      "source": "qwen-relief/deployment.yaml"
+    },
+    {
       "id": "workload:unifi/unifi",
       "kind": "workload",
       "label": "unifi",
@@ -2824,16 +2857,16 @@
       "date": "2026-12-21T11:08:45-05:00"
     },
     "cloudflare-iac-public": {
-      "commit": "d76e06e",
-      "date": "2026-12-21T13:59:03-05:00"
+      "commit": "5ae0ac2",
+      "date": "2026-12-22T22:51:36-05:00"
     },
     "k3s-iac-public": {
-      "commit": "f51c4e6",
-      "date": "2026-12-21T15:05:51-05:00"
+      "commit": "46e076c",
+      "date": "2026-12-23T09:46:44-05:00"
     },
     "nixos-iac-public": {
-      "commit": "cd66551",
-      "date": "2026-12-21T22:26:26-05:00"
+      "commit": "8ee0de5",
+      "date": "2026-12-23T06:42:39-05:00"
     }
   },
   "topologyVersion": 1

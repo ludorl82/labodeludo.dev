@@ -115,14 +115,32 @@ const typesLabel = lang === "en" ? "What each type is" : "Ce que chaque type veu
     });
   }
 
+  /* On a phone the row is wider than the screen: bring the selected type to
+     its middle. The ROW is scrolled, not scrollIntoView: that moves the page
+     too (as in TmuxBar). */
+  function showActive(nav: HTMLElement) {
+    const row = nav.querySelector<HTMLElement>(".wins");
+    const active = nav.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!row || !active) return;
+    const r = row.getBoundingClientRect();
+    const a = active.getBoundingClientRect();
+    row.scrollLeft += a.left + a.width / 2 - (r.left + r.width / 2);
+  }
+
   for (const nav of document.querySelectorAll<HTMLElement>("[data-cast-filter]")) {
     applyFilter(nav, new URLSearchParams(location.search).get("type") ?? "");
+    showActive(nav);
+    // Again once the font is in, and when the casts window opens: a hidden
+    // row has no width to scroll.
+    document.fonts?.ready.then(() => showActive(nav));
+    window.addEventListener("hashchange", () => showActive(nav));
     nav.addEventListener("click", (e) => {
       const a = (e.target as HTMLElement).closest<HTMLAnchorElement>("[data-filter]");
       if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
       history.replaceState(null, "", a.href);
       applyFilter(nav, a.dataset.filter ?? "");
+      showActive(nav);
       // The list just changed under the reader: back to its top.
       window.scrollTo(0, 0);
     });

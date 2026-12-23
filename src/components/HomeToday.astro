@@ -10,7 +10,8 @@
  * Everything is read at build time from what the repo already holds, so the
  * page works without JavaScript and costs no inference:
  *
- *  - the test: one of the casts of type `mesure`, a different one each day,
+ *  - the tests: the casts of type `mesure`, the newest one in full and a few
+ *    others as one speed bar each, different ones each day,
  *    and the measurements file its generator read (scripts/essais/<id>.json,
  *    rows copied from the bench);
  *  - the posts and the digest: the content collections;
@@ -38,7 +39,7 @@ const num = (x: number) => x.toLocaleString(locale, { minimumFractionDigits: 1, 
 const casts = (await getCollection(en ? "castsEn" : "casts"))
   .filter((c) => c.data.type === "mesure")
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
-type Test = { model: string; hw: string; date: string; tps: number; ref: string; refTps: number; quality: string[]; href: string };
+type Test = { model: string; cards: number; hw: string; date: string; tps: number; ref: string; refTps: number; quality: string[]; href: string };
 // Every test that still has its measurements file, newest first.
 const tests: Test[] = [];
 for (const cast of casts) {
@@ -46,6 +47,8 @@ for (const cast of casts) {
     const d = JSON.parse(fs.readFileSync(`scripts/essais/${cast.id.replace(/^essai-/, "")}.json`, "utf8"));
     tests.push({
       model: d.modele,
+      // "3x3060-1x3050" is four cards.
+      cards: (d.banc.config as string).split("-").reduce((n, group) => n + parseInt(group, 10), 0),
       hw: en ? d.materiel_en : d.materiel,
       date: d.banc.date,
       tps: d.banc.decode_jps,
@@ -58,14 +61,21 @@ for (const cast of casts) {
     /* a cast without its measurements file is left out of the rotation */
   }
 }
-// One test a day, in turn. The site is rebuilt every morning
-// (architecture.yml), so the pane changes daily without a script; a test
-// published in the last three days keeps the pane, so a new one is seen.
-const DAY = 86_400_000;
-const today = Math.floor(Date.now() / DAY);
-const fresh = casts[0] && Date.now() - casts[0].data.pubDate.valueOf() < 3 * DAY;
-const test: Test | undefined = tests.length ? tests[fresh ? 0 : today % tests.length] : undefined;
-const scale = test ? Math.max(test.tps, test.refTps) : 1;
+// The newest test has the pane; the others take turns under it, OTHERS at a
+// time. The site is rebuilt every morning (architecture.yml), so they change
+// daily without a script. The chain can publish a test a night: without
+// these rows, the newest would hide all the older ones.
+const OTHERS = 4;
+const [test, ...rest] = tests;
+// The reference model has its bar in the race already.
+const older = rest.filter((x) => x.model !== test.ref.toLowerCase());
+const start = older.length ? (Math.floor(Date.now() / 86_400_000) * OTHERS) % older.length : 0;
+const others = [...older.slice(start), ...older.slice(0, start)]
+  .slice(0, OTHERS)
+  .sort((a, b) => b.tps - a.tps);
+// One scale for every bar in the pane, so any two of them compare.
+const scale = test ? Math.max(test.refTps, ...[test, ...others].map((x) => x.tps)) : 1;
+const allTests = `${en ? "/en" : ""}/casts/?type=mesure#casts`;
 
 /* --- newest posts, the week's digest -------------------------------------- */
 const posts = (await getCollection(en ? "blogEn" : "blog")).sort(byNewest).slice(0, 3);
@@ -86,13 +96,13 @@ const questions = [...(openers.openers ?? []), ...(openers.curated ?? [])]
 const t = en
   ? {
       today: "today", tested: "Bob tested it", unit: "tok/s", tests: "tests", watch: "watch the test",
-      bench: "every run of this model", latest: "Latest posts", posts: "posts", bob: "bob",
+      bench: "every run of this model", others: "Other tests", all: "all the tests", cards: (n: number) => (n === 1 ? "1 card" : `${n} cards`), latest: "Latest posts", posts: "posts", bob: "bob",
       intro: "Bob answers with the lab's own model, on the cards in the basement.", ask: "Ask him:",
       digest: "Bob's feed", feed: "feed",
     }
   : {
       today: "aujourd'hui", tested: "Bob l'a essayé", unit: "j/s", tests: "tests", watch: "voir l'essai",
-      bench: "tous les essais de ce modèle", latest: "Derniers articles", posts: "articles", bob: "bob",
+      bench: "toutes les mesures de ce modèle", others: "D'autres essais", all: "tous les essais", cards: (n: number) => (n === 1 ? "1 carte" : `${n} cartes`), latest: "Derniers articles", posts: "articles", bob: "bob",
       intro: "Bob répond avec le modèle du labo, sur les cartes du sous-sol.", ask: "Demande-lui :",
       digest: "Le fil de Bob", feed: "fil",
     };
@@ -128,6 +138,23 @@ const t = en
             <a class="btn primary" href={test.href}>▶ {t.watch}</a>
             <a class="btn" href={`${en ? "/en" : ""}/terminal/?c=${encodeURIComponent(`${en ? "bench" : "banc"} ${test.model}`)}`}>{t.bench}</a>
           </p>
+          {others.length > 0 && (
+            <div class="others">
+              <h2># {t.others}</h2>
+              <ul>
+                {others.map((o) => (
+                  <li>
+                    <a href={o.href}>
+                      <span class="name">{o.model} <span class="cards">· {t.cards(o.cards)}</span></span>
+                      <span class="track" aria-hidden="true"><span class="fill" style={`width: ${(100 * o.tps) / scale}%`} /></span>
+                      <span class="val">{num(o.tps)} {t.unit}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <a class="all" href={allTests}>{t.all} ({tests.length}) →</a>
+            </div>
+          )}
         </div>
       </section>
     )
@@ -319,6 +346,57 @@ const t = en
     display: flex;
     flex-wrap: wrap;
     gap: 0.6rem;
+  }
+
+  .others {
+    margin-top: 1.25rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid #262626;
+  }
+
+  .others ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* The name on its own line, the bar and its figure under it, as in the
+     race above. The whole row is the link: a finger can hit it. */
+  .others li a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 0.75rem;
+    padding: 0.4rem 0;
+    color: var(--text);
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+
+  .others .name {
+    flex: 1 0 100%;
+  }
+
+  .others .cards {
+    color: var(--text-faint);
+  }
+
+  .others .track {
+    height: 0.5rem;
+  }
+
+  .others li a:hover .name,
+  .all:hover {
+    text-decoration: underline;
+  }
+
+  .all {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    text-decoration: none;
   }
 
   .btn {

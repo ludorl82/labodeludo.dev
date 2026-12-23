@@ -141,6 +141,36 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     // The same conversation as the palette's (bob-memory): what was said to
     // Bob anywhere on the site continues here, links included.
     let turns: Turn[] = [];
+    // What the commands printed, one entry per command, sent along with a
+    // question so Bob can read what is on screen ("which one is the fastest?"
+    // right under the bench). Command output only: public lab data this page
+    // fetched itself. It lives as long as the page; /clear empties it.
+    // The Worker bounds it to the same number (cloudflare-iac, bob-chat,
+    // MAX_TERMINAL_CHARS): they move together or the smaller one wins.
+    const MAX_SHELL = 3000;
+    let shell: string[] = [];
+    const printed = (el: Element) =>
+      (el.textContent ?? "")
+        .split("\n")
+        // A table is padded text in a <pre>: keep the columns apart, not the padding.
+        .map((l) => l.replace(/ {3,}/g, "  ").trimEnd())
+        .join("\n")
+        .trim();
+    // The latest commands that fit, whole. One command longer than the room
+    // keeps its start: the header and the first rows.
+    const shellText = () => {
+      const kept: string[] = [];
+      let size = 0;
+      for (let i = shell.length - 1; i >= 0; i--) {
+        if (size + shell[i].length + 2 > MAX_SHELL) {
+          if (!kept.length) kept.unshift(shell[i].slice(0, MAX_SHELL));
+          break;
+        }
+        kept.unshift(shell[i]);
+        size += shell[i].length + 2;
+      }
+      return kept.join("\n\n");
+    };
     const lang: "fr" | "en" = en ? "en" : "fr";
     const openers = root.querySelector<HTMLElement>("#lt-openers");
     /** One of Bob's answers: its links are the ones the Worker validated,
@@ -257,6 +287,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
       clear: () => {
         out.replaceChildren();
         turns = [];
+        shell = [];
         clearConversation();
       },
       console: () => {
@@ -429,7 +460,7 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
             headers: { "content-type": "application/json" },
             // toMessages strips the per-turn links: they are for replaying
             // the page, not for the model.
-            body: JSON.stringify({ messages: toMessages(sent) }),
+            body: JSON.stringify({ messages: toMessages(sent), terminal: shellText() || undefined }),
             signal: asking.signal,
           });
           const data = await res.json();
@@ -502,6 +533,14 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
       } catch {
         say(en ? `${head}: could not read the data` : `${head} : données illisibles`, "err");
       } finally {
+        // What a command printed is kept for Bob (see `shell`); his own
+        // answers are already the conversation, and the joke is not data.
+        if (fn && !["bob", "sudo", "clear"].includes(name) && echo.isConnected) {
+          const lines: string[] = [];
+          for (let el = echo.nextElementSibling; el; el = el.nextElementSibling) lines.push(printed(el));
+          shell.push(`> ${text}\n${lines.filter(Boolean).join("\n")}`.trim());
+          shell = shell.slice(-12);
+        }
         busy = false;
         input.scrollIntoView({ block: "nearest" });
       }

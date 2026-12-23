@@ -126,7 +126,11 @@ ne pas mélanger les deux.
    with its worded twin `ul.legend-m`, and `stackStyle` on the figure. All
    of it is derived from the data, like the rest; a new row or chip gets the
    same marks.
-8. Do not commit; the driver gates and commits.
+8. The caption is one sentence, then the reading guide folded in
+   `<details><summary>Comment lire ce dessin</summary>…</details>`, then the
+   signature. Keep that shape: on a phone the unfolded guide ran to three
+   screens. New explanations go inside the `<details>`.
+9. Do not commit; the driver gates and commits.
 
 Report at the end, in one short paragraph: what changed in the fleet, what
 you redrew, and anything in the data that looked wrong rather than merely

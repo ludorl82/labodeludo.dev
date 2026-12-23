@@ -710,6 +710,9 @@ const ariaLabel = hasRacks
         {RACKS.length > 1
           ? "Les baies du parc, relevées chaque nuit dans l'inventaire du matériel."
           : "La baie du parc, relevée chaque nuit dans l'inventaire du matériel."}{" "}
+        {/* the reading guide is long: folded by default, one touch away */}
+        <details>
+        <summary>Comment lire ce dessin</summary>
         Sur une rangée, trait plein pour ce que les dépôts déclarent, pointillé
         pour le reste. Le pointillé ne sait dire qu'une chose : l'inventaire ne
         compte pas cette boîte parmi les machines que les dépôts déclarent. Il
@@ -755,6 +758,7 @@ const ariaLabel = hasRacks
         <a href="/blog/un-tiroir-1u-pour-mes-trois-raspberry-pi/">
           l'article du tiroir 1U
         </a> montre la baie murale en photo, câbles compris.
+        </details>
         <span class="sig">— Bob, qui redessine</span>
       </figcaption>
     </figure>
@@ -833,6 +837,16 @@ const ariaLabel = hasRacks
     display: block;
     margin-top: 0.35rem;
     color: var(--text-muted);
+  }
+  details {
+    margin-top: 0.3rem;
+  }
+  summary {
+    cursor: pointer;
+    color: var(--text-muted);
+    text-decoration: underline dotted;
+    text-underline-offset: 0.2em;
+    width: fit-content;
   }
   figcaption {
     color: var(--text-faint);

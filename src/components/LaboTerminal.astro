@@ -699,8 +699,21 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     // Full screen: the same terminal, the same nodes, over the whole window
     // (and over the site's bars). Escape, or the button, brings it back.
     const full = root.querySelector<HTMLButtonElement>("#lt-full")!;
+    // A phone's keyboard covers the bottom of the window without resizing it:
+    // a box pinned to the window keeps its prompt under the keys. Full screen
+    // is sized on the VISIBLE part instead (visualViewport), and follows it.
+    const vv = window.visualViewport;
+    const fit = () => {
+      if (!vv || !root.classList.contains("full")) return;
+      root.style.setProperty("--lt-top", `${vv.offsetTop}px`);
+      root.style.setProperty("--lt-height", `${vv.height}px`);
+      out.lastElementChild?.scrollIntoView({ block: "nearest" });
+    };
+    vv?.addEventListener("resize", fit);
+    vv?.addEventListener("scroll", fit);
     const setFull = (on: boolean) => {
       root.classList.toggle("full", on);
+      fit();
       document.documentElement.classList.toggle("lt-full-on", on);
       full.textContent = (on ? full.dataset.collapse : full.dataset.expand) ?? "";
       full.setAttribute("aria-pressed", String(on));
@@ -899,7 +912,10 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
      and scrolls; the prompt stays at the bottom. */
   .labo-term.full {
     position: fixed;
-    inset: 0;
+    top: var(--lt-top, 0px);
+    left: 0;
+    right: 0;
+    height: var(--lt-height, 100dvh);
     z-index: 95;
     display: flex;
     flex-direction: column;
@@ -908,10 +924,6 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     padding-bottom: calc(1rem + env(safe-area-inset-bottom));
     border: 0;
     background: var(--bg);
-  }
-
-  .labo-term.full {
-    height: auto;
   }
 
   :global(html.lt-full-on) {

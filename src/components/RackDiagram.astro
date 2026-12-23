@@ -430,6 +430,36 @@ const height =
   TOP + Math.max(...RACKS.map((r) => frameHeight(r.key)), 120) + LEGEND_H + FOOT_H;
 const legendY = height - FOOT_H - 10;
 
+// On a narrow screen the bays stand one under the other instead of side by
+// side. The drawing stays ONE svg (one viewBox, one spoken label): each bay is a
+// <g class="rack"> that a media query moves under the previous one, and the
+// figure carries the two numbers the stylesheet needs to size the window.
+const STACK_W = RACK_W + TOP * 2;
+const STACK_GAP = 16;
+let stackY = 0;
+const stackShift = RACKS.map((r, i) => {
+  const at = { dx: -i * (RACK_W + RACK_GAP), dy: stackY };
+  stackY += frameHeight(r.key) + STACK_GAP + (orphanHosted(r.key, rowsFor(r.key)).length ? 14 : 0);
+  return at;
+});
+const stackStyle = `--stack-scale:${width / STACK_W};--stack-ratio:${STACK_W}/${TOP + stackY}`;
+
+// What the page shows when a row or a chip is picked (RackExplorer.astro
+// reads data-sheet): the same words the spoken label says, as label/value pairs.
+const sheetOf = (d: Device, hosted: Device[] = []) =>
+  JSON.stringify(
+    [
+      ["matériel", hardware(d)],
+      ["réseau", networkWord(d)],
+      ["cartes", gpuSpoken(d)],
+      ["rôle", detailOf(d)],
+      ["alimentation", d.power ?? ""],
+      ["dans", d.hostedBy ?? ""],
+      ["contient", hosted.map(hostedWord).join(", ")],
+      ["déplaçable", d.movable === true ? "oui, sans s'éteindre" : ""],
+    ].filter(([, v]) => v),
+  );
+
 const ariaLabel = hasRacks
   ? RACKS.map((r) => {
       const rows = rowsFor(r.key);
@@ -484,10 +514,10 @@ const ariaLabel = hasRacks
 
 {
   hasRacks && (
-    <figure class="racks">
+    <figure class="racks" style={stackStyle}>
       <div class="diagram-wrap">
         <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel}>
-          {RACKS.map(({ key, x, title }) => {
+          {RACKS.map(({ key, x, title }, ri) => {
             const laid = layoutRows(key);
             const rows = laid.map((l) => l.d);
             const meta = racks[key] ?? {};
@@ -496,7 +526,7 @@ const ariaLabel = hasRacks
             const fh = frameHeight(key);
             const inBay = rackCards(key);
             return (
-              <Fragment>
+              <g class="rack" style={`--dx:${stackShift[ri].dx}px;--dy:${stackShift[ri].dy}px`}>
                 {/* the enclosure: frame + two mounting rails. The rails are
                     plain strips on purpose — notches would read as U marks,
                     and the data does not know U positions. */}
@@ -536,7 +566,7 @@ const ariaLabel = hasRacks
                   const y2 = Math.max(...ys);
                   const srcY = laid.find((l) => l.d.name === f.name)?.top;
                   return (
-                    <Fragment>
+                    <g class="rail" data-ups={f.name}>
                       <line x1={railX} y1={y1} x2={railX} y2={y2}
                             stroke="var(--text-faint)" stroke-width="1" />
                       {tied.map((l) => (
@@ -552,7 +582,7 @@ const ariaLabel = hasRacks
                             font-family="var(--font-mono)" font-size="7.5" fill="var(--text-faint)">
                         {f.name}
                       </text>
-                    </Fragment>
+                    </g>
                   );
                 })}
 
@@ -561,7 +591,8 @@ const ariaLabel = hasRacks
                   const lines = detailLines(d);
                   const chipTop = top + 20 + lines.length * 10 + 4;
                   return (
-                    <Fragment>
+                    <g class="row" tabindex="0" data-name={d.name} data-power={d.power}
+                       data-title={label(d)} data-sheet={sheetOf(d, hosted)}>
                       <rect x={x + BOX_X} y={top} width={BOX_W} height={h} rx="3"
                             fill="var(--panel)" stroke="var(--panel-border)"
                             stroke-dasharray={d.iacDeclared ? undefined : "4 3"} />
@@ -585,7 +616,8 @@ const ariaLabel = hasRacks
                         const cx = x + TEXT_X + (hi % CHIPS_PER_LINE) * CHIP_STEP;
                         const cy = chipTop + Math.floor(hi / CHIPS_PER_LINE) * (CHIP_H + 3);
                         return (
-                          <Fragment>
+                          <g class="chip" tabindex="0" data-name={hd.name} data-host={d.name}
+                             data-title={hd.name} data-sheet={sheetOf(hd)}>
                             <rect x={cx} y={cy} width={CHIP_W} height={CHIP_H} rx="2"
                                   fill="none" stroke="var(--panel-border)" stroke-dasharray="2 2" />
                             <rect x={cx} y={cy} width="2" height={CHIP_H} fill={tone(hd)} />
@@ -610,10 +642,10 @@ const ariaLabel = hasRacks
                               <rect x={cx + CHIP_W - 6} y={cy + 2} width="4" height="4"
                                     fill="var(--text-faint)" />
                             )}
-                          </Fragment>
+                          </g>
                         );
                       })}
-                    </Fragment>
+                    </g>
                   );
                 })}
 
@@ -622,11 +654,12 @@ const ariaLabel = hasRacks
                     + {orphans.length} hébergé{orphans.length > 1 ? "s" : ""} dans cette baie sans rangée hôte : {orphans.map(hostedWord).join(", ")}
                   </text>
                 )}
-              </Fragment>
+              </g>
             );
           })}
 
           {/* legend, built from what is actually drawn */}
+          <g class="legend">
           {legendItems.map((item) => (
             <Fragment>
               {item.gpu ? (
@@ -665,8 +698,14 @@ const ariaLabel = hasRacks
               {unplaced.length} machine{unplaced.length > 1 ? "s" : ""} hébergée{unplaced.length > 1 ? "s" : ""} dont l'hôte n'est dans aucune baie : {unplaced.map(hostedWord).join(", ")}
             </text>
           )}
+          </g>
         </svg>
       </div>
+      {/* the same legend in words, for the stacked layout: the drawn one is
+          a single line as wide as both bays */}
+      <ul class="legend-m">
+        {legend.map((item) => <li><span style={`background:${item.tone}`}></span>{item.text}</li>)}
+      </ul>
       <figcaption>
         {RACKS.length > 1
           ? "Les baies du parc, relevées chaque nuit dans l'inventaire du matériel."
@@ -737,6 +776,59 @@ const ariaLabel = hasRacks
     height: auto;
     margin-inline: auto;
   }
+  /* A row or a chip can be picked (RackExplorer.astro). */
+  .row,
+  .chip {
+    cursor: pointer;
+    outline: none;
+  }
+  .row:focus-visible > rect:first-child,
+  .chip:focus-visible > rect:first-child {
+    stroke: var(--accent-live);
+  }
+  .legend-m {
+    display: none;
+  }
+
+  /* Narrow screens: one bay under the other, each as wide as the screen. */
+  @media (max-width: 700px) {
+    .diagram-wrap {
+      overflow: hidden;
+      aspect-ratio: var(--stack-ratio);
+    }
+    .diagram-wrap svg {
+      min-width: 0;
+      max-width: none;
+      width: calc(100% * var(--stack-scale));
+      margin: 0;
+      overflow: visible;
+    }
+    .rack {
+      transform: translate(var(--dx), var(--dy));
+    }
+    .legend {
+      display: none;
+    }
+    .legend-m {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem 1rem;
+      margin: 0.6rem 0 0;
+      padding: 0;
+      list-style: none;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-faint);
+    }
+    .legend-m span {
+      display: inline-block;
+      width: 3px;
+      height: 0.8em;
+      margin-right: 0.4em;
+      vertical-align: -1px;
+    }
+  }
+
   .sig {
     display: block;
     margin-top: 0.35rem;

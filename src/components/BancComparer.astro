@@ -1,0 +1,327 @@
+---
+/**
+ * Two to four models side by side (/banc/comparer/), as the CPU sites do.
+ * The first one is the reference: it wears the green, and the others' gaps
+ * are given against it. The address holds the whole choice, so a comparison
+ * can be shared: ?m=<model>,<model>&cartes=<cards>&moteur=<engine>.
+ */
+import "../styles/banc-chart.css";
+import { benchModels, loadBench } from "../lib/banc";
+
+interface Props {
+  lang?: "fr" | "en";
+}
+const { lang = "fr" } = Astro.props;
+const { mesures } = await loadBench();
+const pages = (await benchModels()).map((m) => m.id);
+const t = lang === "en"
+  ? {
+      cards: "Cards", engine: "Engine", models: "Models", reference: "Reference", model: "Model", none: "none",
+      fits: "Does it run?", figures: "The figures",
+      gap: "Gaps are measured against the reference, the green bar. Each figure is the latest the bench has for these cards and this engine.",
+      share: "The address of this page holds your choice: copy it to share the comparison.",
+    }
+  : {
+      cards: "Cartes", engine: "Moteur", models: "Modèles", reference: "Référence", model: "Modèle", none: "aucun",
+      fits: "Est-ce qu'il roule?", figures: "Les chiffres",
+      gap: "Les écarts sont calculés par rapport à la référence, la barre verte. Chaque chiffre est le dernier que le banc a pour ces cartes et ce moteur.",
+      share: "L'adresse de la page contient ton choix : copie-la pour partager la comparaison.",
+    };
+const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
+---
+
+<section class="bench-chart comparer" data-bench-compare data-lang={lang} data-pages={JSON.stringify(pages)}>
+  <div class="picks" role="group" aria-label={t.models}>
+    {[0, 1, 2, 3].map((i) => (
+      <label>
+        <span class="faint">{i ? `${t.model} ${i + 1}` : t.reference}</span>
+        <select data-pick data-none={i > 1 ? t.none : undefined}></select>
+      </label>
+    ))}
+  </div>
+  <div class="controls">
+    <div class="control" role="group" aria-label={t.cards}><span class="label">{t.cards}</span><div class="choices" data-cards></div></div>
+    <div class="control" role="group" aria-label={t.engine}><span class="label">{t.engine}</span><div class="choices" data-engine></div></div>
+  </div>
+
+  <h2>{t.fits}</h2>
+  <div class="wrap" tabindex="0"><table><thead data-fits-head></thead><tbody data-fits></tbody></table></div>
+
+  <h2>{t.figures}</h2>
+  <p class="how">{t.gap}</p>
+  <div class="metrics" data-metrics></div>
+  <p class="how">{t.share}</p>
+  <script type="application/json" data-rows is:inline set:html={json} />
+</section>
+
+<script>
+  import { CARD_SETS, ENGINE_NAMES, METRICS, Runs, TEXT, choices, el, num, onBench, spills, track, type Engine, type Lang } from "../lib/banc-chart";
+
+  const root = document.querySelector<HTMLElement>("[data-bench-compare]");
+  if (root) {
+    const lang = root.dataset.lang as Lang;
+    const T = TEXT[lang];
+    const pages = new Set<string>(JSON.parse(root.dataset.pages || "[]"));
+    const $ = (name: string) => root.querySelector<HTMLElement>(`[data-${name}]`)!;
+    const picks = [...root.querySelectorAll<HTMLSelectElement>("[data-pick]")];
+
+    const asked = new URLSearchParams(location.search);
+    let models = [...new Set((asked.get("m") ?? "").split(",").filter(Boolean))].slice(0, picks.length);
+    // Cards nobody chose follow the models: see `settle`.
+    let config = CARD_SETS.find((c) => c === asked.get("cartes")) as string | undefined;
+    let chosen = !!config;
+    let engine: Engine = asked.get("moteur") === "ollama" ? "ollama" : "llamacpp";
+    let runs: Runs;
+
+    /** Names the bench knows, at least two of them, on cards they share. */
+    const settle = () => {
+      models = models.filter((m) => runs.models.includes(m));
+      const fit = (c: string, among: string[]) => among.filter((m) => runs.ok(m, c, engine)).length;
+      if (!chosen || !config) {
+        const best = (among: string[]) => [...CARD_SETS].sort((a, b) => fit(b, among) - fit(a, among))[0];
+        config = models.length ? best(models) : CARD_SETS[0];
+      }
+      if (models.length < 2) {
+        const score = (m: string) => {
+          const c = runs.cell(m, config!, engine, METRICS.find((x) => x.key === "quebecois")!, lang);
+          return (c.kind === "ok" ? c.value : 0) * 1000 + (runs.ok(m, config!, engine)?.decode_jps ?? -1);
+        };
+        const rest = runs.models.filter((m) => !models.includes(m)).sort((a, b) => score(b) - score(a));
+        models = [...models, ...rest].slice(0, 2);
+      }
+    };
+
+    const nameOf = (model: string) => {
+      if (!pages.has(model)) return el("span", "", model);
+      const a = el("a", "", model);
+      a.href = `${T.base}${encodeURIComponent(model)}/`;
+      return a;
+    };
+
+    const draw = () => {
+      settle();
+      const query = `?m=${models.map(encodeURIComponent).join(",")}${chosen ? `&cartes=${config}` : ""}${engine === "ollama" ? "&moteur=ollama" : ""}`;
+      history.replaceState(null, "", query);
+      // The other language keeps the choice.
+      document.querySelectorAll<HTMLAnchorElement>('a[href*="/banc/comparer/"]').forEach((a) => {
+        a.href = a.pathname + query;
+      });
+
+      picks.forEach((select, i) => {
+        const options = runs.models
+          .filter((m) => m === models[i] || !models.includes(m))
+          .map((m) => new Option(m, m, false, m === models[i]));
+        if (select.dataset.none) options.unshift(new Option(`(${select.dataset.none})`, "", false, !models[i]));
+        select.replaceChildren(...options);
+        // A third model before a fourth.
+        select.disabled = i > models.length;
+      });
+
+      const sets = CARD_SETS.filter((c) => models.some((m) => runs.all(m, c, engine).length) || c === config);
+      choices($("cards"), sets.map((c) => ({ key: c, label: T.cards[c] })), config!, (k) => {
+        config = k;
+        chosen = true;
+        draw();
+      });
+      const engines = (Object.keys(ENGINE_NAMES) as Engine[]).filter((e) => e === engine || models.some((m) => CARD_SETS.some((c) => runs.ok(m, c, e))));
+      choices($("engine"), engines.map((e) => ({ key: e, label: ENGINE_NAMES[e] })), engine, (k) => {
+        engine = k as Engine;
+        draw();
+      });
+
+      const output = METRICS[0];
+      const head = el("tr");
+      head.append(el("td"), ...sets.map((c) => Object.assign(el("th", "num", T.cards[c]), { scope: "col" })));
+      $("fits-head").replaceChildren(head);
+      $("fits").replaceChildren(
+        ...models.map((m) => {
+          const tr = el("tr");
+          const th = el("th");
+          th.scope = "row";
+          th.append(nameOf(m));
+          tr.append(
+            th,
+            ...sets.map((c) => {
+              const cell = runs.cell(m, c, engine, output, lang);
+              const td = el("td", cell.kind === "ok" ? "num" : "num missing", cell.text);
+              if (cell.kind === "ok" && spills(cell.run)) td.append(el("span", "faint note", T.spills));
+              return td;
+            }),
+          );
+          return tr;
+        }),
+      );
+
+      $("metrics").replaceChildren(
+        ...METRICS.map((metric) => {
+          const cells = models.map((m) => runs.cell(m, config!, engine, metric, lang));
+          const values = cells.map((c) => (c.kind === "ok" ? c.value : undefined));
+          const max = metric.suite ? 1 : Math.max(...values.map((v) => v ?? 0)) || 1;
+          const box = el("section");
+          const title = el("h3", "", metric[lang]);
+          if (metric.low) title.append(" ", el("span", "faint", T.low));
+          const list = el("ul");
+          cells.forEach((cell, i) => {
+            const li = el("li");
+            const val = el("span", cell.kind === "ok" ? "val" : "val missing", cell.text);
+            const ref = values[0];
+            // No percentage on a suite: one answer in eight is not « 14 % ».
+            if (i && ref && values[i] !== undefined && !metric.suite) {
+              const gap = Math.round((values[i]! / ref - 1) * 100);
+              val.append(" ", el("span", "gap", gap ? `${gap > 0 ? "+" : "−"}${num(Math.abs(gap), 0, lang)}${lang === "fr" ? "\u00a0" : ""}%` : "="));
+            }
+            li.append(el("span", "name", models[i]), val);
+            // No empty bar for a figure that does not exist: it reads as zero.
+            if (cell.kind === "ok") li.append(track(cell.value / max, i === 0));
+            if (cell.kind === "ok") li.title = [cell.run.date, `${ENGINE_NAMES[cell.run.moteur]} ${cell.run.version}`, cell.run.quant].filter(Boolean).join(" · ");
+            list.append(li);
+          });
+          box.append(title, list);
+          return box;
+        }),
+      );
+    };
+
+    picks.forEach((select, i) =>
+      select.addEventListener("change", () => {
+        if (select.value) models[i] = select.value;
+        else models.splice(i, 1);
+        draw();
+      }),
+    );
+    onBench(root, (r) => {
+      runs = r;
+      draw();
+    });
+  }
+</script>
+
+<style is:global>
+  .comparer .picks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .comparer .picks label {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .comparer select {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.875rem;
+  }
+
+  .comparer .picks label:first-child select {
+    border-color: var(--accent-live);
+  }
+
+  .comparer select:disabled {
+    opacity: 0.45;
+  }
+
+  .comparer h2 {
+    margin-top: 2rem;
+  }
+
+  .comparer .wrap {
+    overflow-x: auto;
+    border: 1px solid var(--panel-border);
+  }
+
+  .comparer table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+
+  .comparer th,
+  .comparer td {
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .comparer thead th {
+    font-weight: 400;
+    color: var(--text-faint);
+  }
+
+  .comparer tbody tr {
+    border-top: 1px solid #262626;
+  }
+
+  .comparer tbody th {
+    min-width: 8rem;
+    overflow-wrap: anywhere;
+  }
+
+  .comparer tbody th a {
+    color: inherit;
+  }
+
+  .comparer .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .comparer .note {
+    display: block;
+  }
+
+  .comparer .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: 1.75rem 2.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .comparer h3 {
+    margin: 0 0 0.6rem;
+    font-size: 0.9375rem;
+  }
+
+  .comparer h3 .faint {
+    font-weight: 400;
+  }
+
+  .comparer .metrics ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .comparer .metrics li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.2rem 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .comparer .metrics .name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .comparer .metrics .track {
+    grid-column: 1 / -1;
+  }
+
+  .comparer .gap {
+    display: inline-block;
+    min-width: 4.5rem;
+    color: var(--text-muted);
+  }
+</style>

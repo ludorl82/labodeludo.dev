@@ -96,13 +96,13 @@ const questions = [...(openers.openers ?? []), ...(openers.curated ?? [])]
 const t = en
   ? {
       today: "today", tested: "Bob tested it", unit: "tok/s", tests: "tests", watch: "watch the test",
-      bench: "every run of this model", others: "Other tests", all: "all the tests", cards: (n: number) => (n === 1 ? "1 card" : `${n} cards`), latest: "Latest posts", posts: "posts", bob: "bob",
+      bench: "every run of this model", compare: "compare", others: "Other tests", all: "all the tests", cards: (n: number) => (n === 1 ? "1 card" : `${n} cards`), latest: "Latest posts", posts: "posts", bob: "bob",
       intro: "Bob answers with the lab's own model, on the cards in the basement.", ask: "Ask him:",
       digest: "Bob's feed", feed: "feed",
     }
   : {
       today: "aujourd'hui", tested: "Bob l'a essayé", unit: "j/s", tests: "tests", watch: "voir l'essai",
-      bench: "toutes les mesures de ce modèle", others: "D'autres essais", all: "tous les essais", cards: (n: number) => (n === 1 ? "1 carte" : `${n} cartes`), latest: "Derniers articles", posts: "articles", bob: "bob",
+      bench: "toutes les mesures de ce modèle", compare: "comparer", others: "D'autres essais", all: "tous les essais", cards: (n: number) => (n === 1 ? "1 carte" : `${n} cartes`), latest: "Derniers articles", posts: "articles", bob: "bob",
       intro: "Bob répond avec le modèle du labo, sur les cartes du sous-sol.", ask: "Demande-lui :",
       digest: "Le fil de Bob", feed: "fil",
     };
@@ -137,6 +137,7 @@ const t = en
           <p class="actions">
             <a class="btn primary" href={test.href}>▶ {t.watch}</a>
             <a class="btn" href={`${en ? "/en" : ""}/terminal/?c=${encodeURIComponent(`${en ? "bench" : "banc"} ${test.model}`)}`}>{t.bench}</a>
+            <a class="btn" href={`${en ? "/en" : ""}/banc/comparer/?m=${encodeURIComponent(test.model)},${encodeURIComponent(test.ref.toLowerCase())}`}>{t.compare}</a>
           </p>
           {others.length > 0 && (
             <div class="others">

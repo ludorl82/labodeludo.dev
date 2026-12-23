@@ -1,0 +1,169 @@
+---
+/**
+ * Every model of the bench as a bar, on the metric the reader picks: the
+ * home page's pane, for all the models at once. Same cards and same engine
+ * for every bar (src/lib/banc-chart.ts), best first; a bar opens its model's
+ * page. The ranking below reads the tests, this reads one figure at a time.
+ */
+import "../styles/banc-chart.css";
+import { benchModels, loadBench } from "../lib/banc";
+import { TEXT } from "../lib/banc-chart";
+
+interface Props {
+  lang?: "fr" | "en";
+}
+const { lang = "fr" } = Astro.props;
+const { mesures } = await loadBench();
+const pages = (await benchModels()).map((m) => m.id);
+const t = lang === "en"
+  ? {
+      title: "The models compared", metric: "Metric", cards: "Cards", engine: "Engine",
+      how: "The latest run of each model, all on the same cards and the same engine. Touch a model to see all its figures.",
+      compare: "Compare models side by side →",
+    }
+  : {
+      title: "Les modèles comparés", metric: "Mesure", cards: "Cartes", engine: "Moteur",
+      how: "Le dernier essai de chaque modèle, tous sur les mêmes cartes et avec le même moteur. Touche un modèle pour voir tous ses chiffres.",
+      compare: "Comparer des modèles côte à côte →",
+    };
+const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
+---
+
+<section class="bench-chart graphique" data-bench-chart data-lang={lang} data-pages={JSON.stringify(pages)}>
+  <h2>{t.title}</h2>
+  <p class="how">{t.how}</p>
+  <div class="controls">
+    <div class="control" role="group" aria-label={t.metric}><span class="label">{t.metric}</span><div class="choices" data-metric></div></div>
+    <div class="control" role="group" aria-label={t.cards}><span class="label">{t.cards}</span><div class="choices" data-cards></div></div>
+    <div class="control" role="group" aria-label={t.engine}><span class="label">{t.engine}</span><div class="choices" data-engine></div></div>
+  </div>
+  <p class="faint" data-reading aria-live="polite"></p>
+  <ol data-list></ol>
+  <p class="faint" data-absent></p>
+  <p><a class="compare" href={TEXT[lang].compare} data-compare>{t.compare}</a></p>
+  <script type="application/json" data-rows is:inline set:html={json} />
+</section>
+
+<script>
+  import { CARD_SETS, ENGINE_NAMES, METRICS, Runs, TEXT, choices, el, onBench, spills, track, type Engine, type Lang } from "../lib/banc-chart";
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-bench-chart]")) {
+    const lang = root.dataset.lang as Lang;
+    const T = TEXT[lang];
+    const pages = new Set<string>(JSON.parse(root.dataset.pages || "[]"));
+    const $ = <E extends HTMLElement>(name: string) => root.querySelector<E>(`[data-${name}]`)!;
+    let runs: Runs;
+    let metric = METRICS[0];
+    let config: string = CARD_SETS[0];
+    let engine: Engine = "llamacpp";
+
+    const draw = () => {
+      choices($("metric"), METRICS.map((m) => ({ key: m.key, label: m[lang] })), metric.key, (k) => {
+        metric = METRICS.find((m) => m.key === k)!;
+        draw();
+      });
+      const sets = CARD_SETS.filter((c) => runs.has(c, engine) || c === config);
+      choices($("cards"), sets.map((c) => ({ key: c, label: T.cards[c] })), config, (k) => {
+        config = k;
+        draw();
+      });
+      const engines = (Object.keys(ENGINE_NAMES) as Engine[]).filter((e) => runs.has(config, e) || e === engine);
+      choices($("engine"), engines.map((e) => ({ key: e, label: ENGINE_NAMES[e] })), engine, (k) => {
+        engine = k as Engine;
+        draw();
+      });
+
+      const cells = runs.models.map((model) => ({ model, cell: runs.cell(model, config, engine, metric, lang) }));
+      const speed = (model: string) => runs.ok(model, config, engine)?.decode_jps ?? 0;
+      const bars = cells
+        .flatMap(({ model, cell }) => (cell.kind === "ok" ? [{ model, ...cell }] : []))
+        // Ties are common on the suites: the faster one first.
+        .sort((a, b) => (metric.low ? a.value - b.value : b.value - a.value) || speed(b.model) - speed(a.model));
+      const max = metric.suite ? 1 : Math.max(...bars.map((b) => b.value), 0) || 1;
+
+      $("reading").textContent = metric.low ? T.low : T.high;
+      $("list").replaceChildren(
+        ...bars.map((b) => {
+          const li = el("li");
+          const row = pages.has(b.model) ? el("a", "row") : el("span", "row");
+          if (row instanceof HTMLAnchorElement) row.href = `${T.base}${encodeURIComponent(b.model)}/`;
+          const name = el("span", "name", b.model);
+          const note = [b.run.quant, spills(b.run) ? T.spills : ""].filter(Boolean).join(" · ");
+          if (note) name.append(" ", el("span", "faint", note));
+          row.append(name, track(b.value / max), el("span", "val", b.text));
+          row.title = `${b.run.date} · ${ENGINE_NAMES[b.run.moteur]} ${b.run.version}`;
+          li.append(row);
+          return li;
+        }),
+      );
+      // Tried on these cards and refused: part of the answer, so it is said.
+      const refused = cells.filter(({ model, cell }) => cell.kind === "none" && cell.text !== T.none && !runs.ok(model, config, engine));
+      const why = new Map<string, string[]>();
+      for (const { model, cell } of refused) why.set(cell.text, [...(why.get(cell.text) ?? []), model]);
+      $("absent").replaceChildren(
+        ...[...why].map(([text, names]) => el("span", "", `${text[0].toUpperCase()}${text.slice(1)}${lang === "en" ? ":" : "\u00a0:"} ${names.join(", ")}.`)),
+      );
+
+      $<HTMLAnchorElement>("compare").href =
+        `${T.compare}?${new URLSearchParams({ m: bars.slice(0, 2).map((b) => b.model).join(","), cartes: config, moteur: engine })}`;
+    };
+    onBench(root, (r) => {
+      runs = r;
+      draw();
+    });
+  }
+</script>
+
+<style is:global>
+  .graphique ol {
+    margin: 0.5rem 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* One line a model where there is room; on a phone the name goes above. */
+  .graphique .row {
+    display: grid;
+    grid-template-columns: minmax(12rem, 22rem) 1fr 7rem;
+    align-items: center;
+    gap: 0.2rem 0.75rem;
+    padding: 0.4rem 0;
+    color: var(--text);
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+
+  .graphique .name {
+    overflow-wrap: anywhere;
+  }
+
+  .graphique [data-absent] span {
+    display: block;
+  }
+
+  .graphique a.row:hover .name {
+    text-decoration: underline;
+  }
+
+  .graphique .compare {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--accent-live);
+    border-radius: 4px;
+    color: var(--accent-live);
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+
+  @media (max-width: 48rem) {
+    .graphique .row {
+      grid-template-columns: 1fr 6rem;
+    }
+
+    .graphique .name {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

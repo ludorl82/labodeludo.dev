@@ -48,6 +48,7 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
 
 <script>
   import { CARD_SETS, METRICS, Runs, TEXT, choices, el, engineOf, onBench, spills, toggle, track, type Lang } from "../lib/banc-chart";
+  import { family } from "../lib/banc-famille";
 
   for (const root of document.querySelectorAll<HTMLElement>("[data-bench-chart]")) {
     const lang = root.dataset.lang as Lang;
@@ -92,7 +93,7 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
           const cls = several ? "row several" : "row";
           const row = pages.has(model) ? el("a", cls) : el("span", cls);
           if (row instanceof HTMLAnchorElement) row.href = `${T.base}${encodeURIComponent(model)}/`;
-          const name = el("span", "name", model);
+          const name = el("span", "name", family(model));
           row.append(name);
           // The quantization goes with the name when every bar shares it, and
           // with each bar when two are known to differ. A run that recorded

@@ -2,8 +2,8 @@
 /**
  * Every model of the bench as a bar, on the metric the reader picks: the
  * home page's pane, for all the models at once, best first; a model opens its
- * page. Cards and engines can be picked together: each pair then has its own
- * labelled bar under the model's name, in the engine's color. The ranking below reads the tests, this reads one figure at a time.
+ * page. Several sets of cards can be picked together: each then has its own
+ * labelled bar under the model's name. The ranking below reads the tests, this reads one figure at a time.
  */
 import "../styles/banc-chart.css";
 import { benchModels, loadBench } from "../lib/banc";
@@ -17,14 +17,14 @@ const { mesures } = await loadBench();
 const pages = (await benchModels()).map((m) => m.id);
 const t = lang === "en"
   ? {
-      title: "The models compared", metric: "Metric", cards: "Cards", engine: "Engine",
-      how: "The latest run of each model. Pick several sets of cards or both engines to see them together. Touch a model to see all its figures.",
+      title: "The models compared", metric: "Metric", cards: "Cards",
+      how: "The latest run of each model, under llama.cpp. Pick several sets of cards to see them together. Touch a model to see all its figures.",
       empty: "No measurement for this choice.",
       compare: "Compare models side by side →",
     }
   : {
-      title: "Les modèles comparés", metric: "Mesure", cards: "Cartes", engine: "Moteur",
-      how: "Le dernier essai de chaque modèle. Choisis plusieurs jeux de cartes ou les deux moteurs pour les voir ensemble. Touche un modèle pour voir tous ses chiffres.",
+      title: "Les modèles comparés", metric: "Mesure", cards: "Cartes",
+      how: "Le dernier essai de chaque modèle, sous llama.cpp. Choisis plusieurs jeux de cartes pour les voir ensemble. Touche un modèle pour voir tous ses chiffres.",
       empty: "Aucune mesure pour ce choix.",
       compare: "Comparer des modèles côte à côte →",
     };
@@ -37,7 +37,6 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
   <div class="controls">
     <div class="control" role="group" aria-label={t.metric}><span class="label">{t.metric}</span><div class="choices" data-metric></div></div>
     <div class="control" role="group" aria-label={t.cards}><span class="label">{t.cards}</span><div class="choices" data-cards></div></div>
-    <div class="control" role="group" aria-label={t.engine}><span class="label">{t.engine}</span><div class="choices" data-engine></div></div>
   </div>
   <p class="faint" data-reading aria-live="polite"></p>
   <ol data-list></ol>
@@ -48,7 +47,7 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
 </section>
 
 <script>
-  import { CARD_SETS, ENGINE_NAMES, METRICS, Runs, TEXT, choices, el, onBench, spills, toggle, track, type Engine, type Lang } from "../lib/banc-chart";
+  import { CARD_SETS, METRICS, Runs, TEXT, choices, el, engineOf, onBench, spills, toggle, track, type Lang } from "../lib/banc-chart";
 
   for (const root of document.querySelectorAll<HTMLElement>("[data-bench-chart]")) {
     const lang = root.dataset.lang as Lang;
@@ -58,33 +57,24 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
     let runs: Runs;
     let metric = METRICS[0];
     let configs: string[] = [CARD_SETS[0]];
-    let engines: Engine[] = ["llamacpp"];
-    const allEngines = Object.keys(ENGINE_NAMES) as Engine[];
 
     const draw = () => {
       choices($("metric"), METRICS.map((m) => ({ key: m.key, label: m[lang] })), metric.key, (k) => {
         metric = METRICS.find((m) => m.key === k)!;
         draw();
       });
-      const sets = CARD_SETS.filter((c) => allEngines.some((e) => runs.has(c, e)));
+      const sets = CARD_SETS.filter((c) => runs.has(c));
       choices($("cards"), sets.map((c) => ({ key: c, label: T.cards[c] })), configs, (k) => {
         configs = toggle<string>(CARD_SETS, configs, k);
         draw();
       });
-      choices($("engine"), allEngines.map((e) => ({ key: e, label: ENGINE_NAMES[e] })), engines, (k) => {
-        engines = toggle(allEngines, engines, k);
-        draw();
-      });
 
-      const pairs = configs.flatMap((config) => engines.map((engine) => ({ config, engine })));
-      const several = pairs.length > 1;
-      const label = ({ config, engine }: (typeof pairs)[number]) =>
-        [configs.length > 1 && T.cards[config], engines.length > 1 && ENGINE_NAMES[engine]].filter((x) => x !== false);
+      const several = configs.length > 1;
 
       const models = runs.models.map((model) => {
-        const cells = pairs.map((pair) => ({ pair, cell: runs.cell(model, pair.config, pair.engine, metric, lang) }));
+        const cells = configs.map((config) => ({ config, cell: runs.cell(model, config, metric, lang) }));
         const values = cells.flatMap(({ cell }) => (cell.kind === "ok" ? [cell.value] : []));
-        const speed = Math.max(0, ...pairs.map((p) => runs.ok(model, p.config, p.engine)?.decode_jps ?? 0));
+        const speed = Math.max(0, ...configs.map((c) => runs.ok(model, c)?.decode_jps ?? 0));
         return { model, cells, values, speed, best: metric.low ? Math.min(...values) : Math.max(...values) };
       });
       // Ranked on each model's best bar. Ties are common on the suites: the
@@ -105,28 +95,22 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
           const name = el("span", "name", model);
           row.append(name);
           // The quantization goes with the name when every bar shares it, and
-          // with each bar when two are known to differ. Ollama's runs often
-          // record none: that is not a difference, the bar's title has it.
+          // with each bar when two are known to differ. A run that recorded
+          // none is not a difference, the bar's title has it.
           const quants = new Set(cells.flatMap(({ cell }) => (cell.kind === "ok" ? [cell.run.quant ?? ""] : [])));
           const shared = quants.size === 1 ? [...quants][0] : "";
           if (shared) name.append(" ", el("span", "faint", shared));
           const differ = [...quants].filter(Boolean).length > 1;
-          for (const { pair, cell } of cells) {
+          for (const { config, cell } of cells) {
             // Never tried: no line. Tried and refused: it is said.
             if (cell.kind === "none" && cell.text === T.none) continue;
-            if (several) {
-              const [first, second] = label(pair);
-              const tag = el("span", "faint", first);
-              // On a phone the engine goes under the cards, without the dot.
-              if (second) tag.append(el("span", "dot", " ·"), ` ${second}`);
-              row.append(tag);
-            }
+            if (several) row.append(el("span", "faint", T.cards[config]));
             if (cell.kind === "none") {
               row.append(el("span", "missing refused", cell.text));
               continue;
             }
-            const bar = track(cell.value / max, pair.engine === "llamacpp");
-            bar.title = [cell.run.date, `${ENGINE_NAMES[cell.run.moteur]} ${cell.run.version}`, cell.run.quant].filter(Boolean).join(" · ");
+            const bar = track(cell.value / max);
+            bar.title = [cell.run.date, engineOf(cell.run), cell.run.quant].filter(Boolean).join(" · ");
             row.append(bar, el("span", "val", cell.text));
             const note = [differ && cell.run.quant, spills(cell.run) && T.spills].filter(Boolean).join(" · ");
             if (note) row.append(el("span", "faint note", note));
@@ -138,7 +122,7 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
       // Refused by every choice made: part of the answer, so it is said.
       const why = new Map<string, string[]>();
       for (const { model, cells, values } of models) {
-        if (values.length || pairs.some((p) => runs.ok(model, p.config, p.engine))) continue;
+        if (values.length || configs.some((c) => runs.ok(model, c))) continue;
         const refused = cells.find(({ cell }) => cell.text !== T.none);
         if (refused) why.set(refused.cell.text, [...(why.get(refused.cell.text) ?? []), model]);
       }
@@ -147,7 +131,7 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
       );
 
       const two = shown.slice(0, 2).map((x) => encodeURIComponent(x.model)).join(",");
-      $<HTMLAnchorElement>("compare").href = `${T.compare}?m=${two}&cartes=${configs.join(",")}&moteur=${engines.join(",")}`;
+      $<HTMLAnchorElement>("compare").href = `${T.compare}?m=${two}&cartes=${configs.join(",")}`;
     };
     onBench(root, (r) => {
       runs = r;
@@ -224,10 +208,6 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
 
     .graphique .row.several {
       grid-template-columns: 5.5rem 1fr 5.5rem;
-    }
-
-    .graphique .dot {
-      display: none;
     }
 
     .graphique .name {

@@ -242,7 +242,8 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
     async function loadBench() {
       if (!bench) {
         const r = await fetch("/banc/resultats.json", { cache: "no-cache" });
-        bench = ((await r.json()).mesures ?? []) as Row[];
+        // llama.cpp only: see src/lib/banc.ts.
+        bench = (((await r.json()).mesures ?? []) as Row[]).filter((m) => m.moteur === "llamacpp");
       }
       return bench;
     }
@@ -371,8 +372,8 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
           // so it shows on a phone before the table scrolls sideways.
           table(
             [
-              ["date", unit, ...MEASURES, ...SCORES.map((x) => x[1]), en ? "engine" : "moteur"],
-              ...mine.slice(0, 15).map((r) => [r.date, num(r.decode_jps!), ...measures(r), ...scores(r), `${r.moteur} ${r.version}`]),
+              ["date", unit, ...MEASURES, ...SCORES.map((x) => x[1]), "llama.cpp"],
+              ...mine.slice(0, 15).map((r) => [r.date, num(r.decode_jps!), ...measures(r), ...scores(r), r.version]),
             ],
             undefined,
             NUMS,

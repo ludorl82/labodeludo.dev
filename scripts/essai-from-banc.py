@@ -6,6 +6,7 @@ file, the four casts and the two pages.
         the models that could get a test tonight, one per line
     python3 scripts/essai-from-banc.py <model-id>
         -> scripts/essais/<id>.json
+           src/data/banc-modeles.json   (the official names, from the bench)
            public/casts/essai-<id>[-en][-narrow].cast   (by mkcast-essai.py)
            src/content/casts/essai-<id>.md, src/content/casts-en/essai-<id>.md
 
@@ -42,7 +43,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
 # The model every test is paced against: the one behind the site's chat.
-REFERENCE = {"id": "qwen4-35b-a3b", "nom": "Qwen4-35B-A3B", "config": "3x3060"}
+REFERENCE = {"id": "qwen4-35b-a3b", "config": "3x3060"}
 # A gamer's cards, and the lab's own four-card set. A test always answers for
 # the first two; the third is shown when the bench ran the model on it.
 GAMER_CONFIGS = ("1x3060", "3x3060")
@@ -69,6 +70,54 @@ QUANT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,19}$")
 SCORE = re.compile(r"^\d{1,3}/\d{1,3}$")
 NUMBERS = ("taille_go", "part_gpu", "decode_jps", "prefill_jps", "ttft_court_s",
            "chargement_s", "vram_pic_total_mio")
+
+# The official names (src/data/banc-modeles.json): what a model's author calls
+# it and where. The pages name a model by the bench's id and give this once.
+REGISTRY = os.path.join(ROOT, "src", "data", "banc-modeles.json")
+OFFICIAL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,80}$")
+REPO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
+
+
+def read_registry():
+    with open(REGISTRY, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def sync_registry(src):
+    """Copies the names the bench looked up (modeles.json in its bucket) into
+    the site's registry, through the same whitelist as the bench's public
+    file. A bucket without the file, or an entry that does not look like a
+    name, changes nothing: the registry keeps what it had."""
+    try:
+        bench = src.read("modeles.json")
+    except (OSError, RuntimeError, ValueError):
+        return
+    registry = read_registry()
+    before = json.dumps(registry, sort_keys=True)
+    for model, v in (bench if isinstance(bench, dict) else {}).items():
+        model = str(model).removeprefix("hf-")
+        if not NAME.match(model) or not isinstance(v, dict) or not OFFICIAL.match(str(v.get("nom", ""))):
+            continue
+        registry[model] = {"nom": v["nom"], **({"depot": v["depot"]} if REPO.match(str(v.get("depot", ""))) else {})}
+    if json.dumps(registry, sort_keys=True) == before:
+        return
+    doc = registry.pop("_doc", None)
+    rows = ([("_doc", doc)] if doc else []) + sorted(registry.items())
+    with open(REGISTRY, "w", encoding="utf-8") as f:
+        f.write("{\n" + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in rows) + "\n}\n")
+    print(os.path.relpath(REGISTRY, ROOT))
+
+
+def official_row(model, lang):
+    """The « official name » row of a page's table, or nothing when the
+    registry does not know the model: a name is never made up."""
+    v = read_registry().get(model)
+    if not isinstance(v, dict) or not OFFICIAL.match(str(v.get("nom", ""))):
+        return ""
+    # The name alone: the link to its author's repo is on the model's bench
+    # page (BancModele.astro). A cast page with a foreign host on it would
+    # have to be acknowledged one by one in check-public-leaks.
+    return f"\n| {'Nom officiel' if lang == 'fr' else 'Official name'} | {v['nom']} |"
 
 
 class Source:
@@ -317,7 +366,8 @@ def build(src, index, model, quant):
         "flux": flux,
         "banc": banc,
         "reference": ref,
-        "reference_nom": REFERENCE["nom"],
+        # Shown as the bench names it, like the model under test: one spelling on the site.
+        "reference_nom": REFERENCE["id"],
     }
 
 
@@ -375,7 +425,7 @@ cette page n'est écrite par un modèle.
 
 | | |
 |---|---|
-| Modèle | {d['modele']}{', ' + d['quant'] if d['quant'] else ''} |
+| Modèle | {d['modele']}{', ' + d['quant'] if d['quant'] else ''} |{official_row(d['modele'], 'fr')}
 | Moteur | {d['moteur']} {d['version']}, contexte de {d['contexte']} (le réglage du banc) |
 | Matériel | {hw} |
 | Mémoire vidéo au pic | {' + '.join(n(u) for u, _ in d['vram_mio'])}{' = ' + n(total) if len(d['vram_mio']) > 1 else ''} Mio |
@@ -425,7 +475,7 @@ this recording. No sentence on this page is written by a model.
 
 | | |
 |---|---|
-| Model | {d['modele']}{', ' + d['quant'] if d['quant'] else ''} |
+| Model | {d['modele']}{', ' + d['quant'] if d['quant'] else ''} |{official_row(d['modele'], 'en')}
 | Engine | {d['moteur']} {d['version']}, {d['contexte']} context (the bench's setting) |
 | Hardware | {hw} |
 | Peak video memory | {' + '.join(n(u) for u, _ in d['vram_mio'])}{' = ' + n(total) if len(d['vram_mio']) > 1 else ''} MiB |
@@ -517,6 +567,7 @@ def main():
         return
     if not a.model:
         ap.error("a model id, or --list")
+    sync_registry(src)
     d = build(src, index, a.model, a.quant)
     path = os.path.join(HERE, "essais", f"{d['id']}.json")
     with open(path, "w", encoding="utf-8") as f:

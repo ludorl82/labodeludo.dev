@@ -15,6 +15,7 @@
  * Hugging Face, and here it becomes a URL.
  */
 import snapshot from "../data/banc-resultats.json";
+import registry from "../data/banc-modeles.json";
 import { byBits, family, quantBits } from "./banc-famille";
 
 export type Measurement = {
@@ -45,7 +46,14 @@ export type ContextRun = Measurement & {
 /** One RTX 3060, the three of them, and the three plus the lab's 8 GB RTX 3050. */
 export const CONFIGS = ["1x3060", "3x3060", "3x3060-1x3050"] as const;
 export type Config = (typeof CONFIGS)[number];
-export type Bench = { genere: string; mesures: Measurement[]; contextes: ContextRun[]; source: "live" | "snapshot" };
+/** A model's official name, as its author publishes it, and the author's
+ *  Hugging Face repo. The site shows the bench's id everywhere a figure is
+ *  compared; the official name says once, on the model's page, what it is. */
+export type Official = { nom: string; depot?: string };
+export type Bench = {
+  genere: string; mesures: Measurement[]; contextes: ContextRun[]; modeles: Record<string, Official>;
+  source: "live" | "snapshot";
+};
 
 const URL_LIVE = process.env.BANC_RESULTS_URL ?? "https://labodeludo.dev/banc/resultats.json";
 
@@ -55,6 +63,8 @@ const QUANT = /^[A-Za-z0-9][A-Za-z0-9_-]{0,19}$/;
 const SCORE = /^\d{1,3}\/\d{1,3}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const STATUS = /^[a-z_]{1,30}$/;
+const OFFICIAL = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,80}$/;
+const REPO = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}\/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/;
 const NUMBERS = ["taille_go", "part_gpu", "decode_jps", "prefill_jps", "ttft_court_s", "chargement_s", "vram_pic_total_mio"] as const;
 export const SUITES = ["base", "outils-ha", "quebecois", "nuit-verdicts", "outils-mcp"] as const;
 
@@ -101,13 +111,29 @@ function cleanContext(raw: unknown): ContextRun | null {
   return c;
 }
 
+/** `modeles` of the public file, or the committed registry: same whitelist
+ *  as the rows, a name that does not look like one is dropped. */
+function cleanNames(raw: unknown): Record<string, Official> {
+  const out: Record<string, Official> = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [id, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!NAME.test(id) || !v || typeof v !== "object") continue;
+    const { nom, depot } = v as Record<string, unknown>;
+    if (typeof nom !== "string" || !OFFICIAL.test(nom)) continue;
+    out[id] = typeof depot === "string" && REPO.test(depot) ? { nom, depot } : { nom };
+  }
+  return out;
+}
+
 function parse(raw: unknown, source: Bench["source"]): Bench | null {
   if (!raw || typeof raw !== "object") return null;
-  const r = raw as { genere?: unknown; mesures?: unknown; contextes?: unknown };
+  const r = raw as { genere?: unknown; mesures?: unknown; contextes?: unknown; modeles?: unknown };
   if (typeof r.genere !== "string" || Number.isNaN(Date.parse(r.genere)) || !Array.isArray(r.mesures)) return null;
   const mesures = r.mesures.map(clean).filter((m): m is Measurement => m !== null);
   const contextes = (Array.isArray(r.contextes) ? r.contextes : []).map(cleanContext).filter((m): m is ContextRun => m !== null);
-  return mesures.length ? { genere: r.genere, mesures, contextes, source } : null;
+  // The bench's own names win; the committed registry covers a file without them.
+  const modeles = { ...cleanNames(registry), ...cleanNames(r.modeles) };
+  return mesures.length ? { genere: r.genere, mesures, contextes, modeles, source } : null;
 }
 
 let cached: Promise<Bench> | undefined;
@@ -134,12 +160,12 @@ export function loadBench(): Promise<Bench> {
 }
 
 /** The models that have a page, each with its measurements, oldest first. */
-export async function benchModels(): Promise<{ id: string; mesures: Measurement[] }[]> {
-  const { mesures } = await loadBench();
+export async function benchModels(): Promise<{ id: string; mesures: Measurement[]; officiel?: Official }[]> {
+  const { mesures, modeles } = await loadBench();
   const by = new Map<string, Measurement[]>();
   for (const m of mesures) by.set(m.modele, [...(by.get(m.modele) ?? []), m]);
   return [...by.entries()]
-    .map(([id, rows]) => ({ id, mesures: rows.sort((a, b) => a.date.localeCompare(b.date)) }))
+    .map(([id, rows]) => ({ id, mesures: rows.sort((a, b) => a.date.localeCompare(b.date)), officiel: modeles[id] }))
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 

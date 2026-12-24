@@ -10,7 +10,7 @@
  * by a model: each one is a template filled with the bench's figures, as on
  * the tests' pages (scripts/essai-from-banc.py).
  */
-import { CONFIGS, ENGINES, SUITES, verdict, type Measurement, type Variant, type Verdict } from "../lib/banc";
+import { CONFIGS, ENGINES, SUITES, verdict, type Measurement, type Official, type Variant, type Verdict } from "../lib/banc";
 
 interface Props {
   lang?: "fr" | "en";
@@ -20,10 +20,12 @@ interface Props {
   variants: Variant[];
   mesures: Measurement[];
   genere: string;
+  /** Its official name and its author's repo, when the bench knows them. */
+  officiel?: Official;
   /** The model's « Bob l'a essayé » cast page, when it has one. */
   test?: string;
 }
-const { lang = "fr", id, name, variants, mesures, genere, test } = Astro.props;
+const { lang = "fr", id, name, variants, mesures, genere, officiel, test } = Astro.props;
 const en = lang === "en";
 const locale = en ? "en-CA" : "fr-CA";
 const home = en ? "/en/banc/" : "/banc/";
@@ -40,6 +42,8 @@ const score = (m: Measurement, k: string) => m.qualite?.[k] ?? "";
 const T = en
   ? {
       back: "← the bench",
+      official: "Official name: ",
+      officialEnd: ". This page calls it by the bench's id.",
       quant: "Quantization",
       quantNote: "The same model, more or less compressed: fewer bits per weight make it smaller and faster, more bits keep it closer to the original.",
       lede: (n: number, a: string, b: string) =>
@@ -78,6 +82,8 @@ const T = en
     }
   : {
       back: "← le banc",
+      official: "Nom officiel : ",
+      officialEnd: ". Cette page le nomme par son identifiant du banc.",
       quant: "Quantification",
       quantNote: "Le même modèle, plus ou moins compressé : moins de bits par poids le rendent plus petit et plus rapide, plus de bits le gardent plus près de l'original.",
       lede: (n: number, a: string, b: string) =>
@@ -208,6 +214,13 @@ const showChart = charts.some((c) => c.series.some((s) => s.pts.length >= 2));
       {T.lede(mesures.length, day(first.date), day(last.date))}
       {size ? ` ${T.size(num(size, 1))}` : ""}
     </p>
+    {officiel && (
+      <p class="lede official">
+        {T.official}{officiel.depot
+          ? <a href={`https://huggingface.co/${officiel.depot}`} rel="noopener">{officiel.nom}</a>
+          : officiel.nom}{T.officialEnd}
+      </p>
+    )}
   </header>
 
   <section>
@@ -389,6 +402,12 @@ const showChart = charts.some((c) => c.series.some((s) => s.pts.length >= 2));
 
   .lede {
     margin: 0;
+  }
+
+  .official {
+    margin-top: 0.4rem;
+    font-size: 0.9rem;
+    color: var(--text-muted);
   }
 
   .note,

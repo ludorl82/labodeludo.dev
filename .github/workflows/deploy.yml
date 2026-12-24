@@ -130,6 +130,10 @@ jobs:
           # SHOW_V86: /terminal/linux/, the console as a real Linux in the
           # browser. On in production too since 2026-12-23.
           SHOW_V86: "1"
+          # SHOW_BANCS: /banc/voix/ and /banc/decisions/ (BancAutres.astro).
+          # Staging only: not set in the prod job below, nor in
+          # architecture.yml.
+          SHOW_BANCS: "1"
       - uses: ./.github/actions/unpack-console-image
       # /banc/ reads /banc/resultats.json, which the bench drops only next to
       # the prod site: staging takes a copy at build time so the page shows

@@ -1,0 +1,101 @@
+{
+ "_": "Snapshot of the speech-to-text bench (k3s-iac banc-modeles, voix-index.json), taken by hand on 2026-12-24. Allowlist of fields: no error text, no node name.",
+ "genere": "2026-12-24",
+ "jeu": "cv-qc-v1",
+ "mesures": [
+  {
+   "modele": "whisper-large-v3-turbo",
+   "depot": "openai/whisper-large-v3-turbo",
+   "date": "2026-12-23",
+   "carte": "RTX 3050",
+   "statut": "ok",
+   "clips": 400,
+   "wer": 0.1005,
+   "cer": 0.0374,
+   "exactes": 207,
+   "delai_median_s": 0.375,
+   "delai_p90_s": 0.422,
+   "temps_reel": 15.8,
+   "chargement_s": 11.4,
+   "vram_pic_mio": 1754
+  },
+  {
+   "modele": "whisper-turbo-quebecois",
+   "depot": "ele-sage/whisper-large-v3-turbo-fr-quebecois",
+   "date": "2026-12-23",
+   "carte": "RTX 3050",
+   "statut": "ok",
+   "clips": 400,
+   "wer": 0.072,
+   "cer": 0.0245,
+   "exactes": 250,
+   "delai_median_s": 0.367,
+   "delai_p90_s": 0.403,
+   "temps_reel": 16.2,
+   "chargement_s": 13.4,
+   "vram_pic_mio": 1752
+  },
+  {
+   "modele": "cohere-transcribe-2-nano",
+   "depot": "CohereLabs/cohere-transcribe-2.0-nano",
+   "date": "2026-12-23",
+   "carte": "RTX 3050",
+   "statut": "ok",
+   "clips": 400,
+   "wer": 0.0784,
+   "cer": 0.0279,
+   "exactes": 243,
+   "delai_median_s": 0.194,
+   "delai_p90_s": 0.263,
+   "temps_reel": 29.8,
+   "chargement_s": 9.1,
+   "vram_pic_mio": 1000
+  },
+  {
+   "modele": "parakeet-tdt-0.6b-v3",
+   "depot": "nvidia/parakeet-tdt-0.6b-v3",
+   "date": "2026-12-23",
+   "carte": "RTX 3050",
+   "statut": "ok",
+   "clips": 400,
+   "wer": 0.0696,
+   "cer": 0.025,
+   "exactes": 249,
+   "delai_median_s": 0.075,
+   "delai_p90_s": 0.092,
+   "temps_reel": 77.0,
+   "chargement_s": 12.8,
+   "vram_pic_mio": 1286
+  },
+  {
+   "modele": "cohere-transcribe-2",
+   "depot": "CohereLabs/cohere-transcribe-2.0",
+   "date": "2026-12-24",
+   "carte": "RTX 3050",
+   "statut": "ne_rentre_pas"
+  },
+  {
+   "modele": "hf-gigaam-multilingual-v2",
+   "depot": "ai-sage/GigaAM-Multilingual-v2",
+   "date": "2026-12-24",
+   "carte": "RTX 3050",
+   "statut": "non_supporte"
+  },
+  {
+   "modele": "cohere-transcribe-2",
+   "depot": "CohereLabs/cohere-transcribe-2.0",
+   "date": "2026-12-24",
+   "carte": "RTX 3060 Laptop",
+   "statut": "ok",
+   "clips": 400,
+   "wer": 0.0498,
+   "cer": 0.0164,
+   "exactes": 284,
+   "delai_median_s": 0.36,
+   "delai_p90_s": 0.476,
+   "temps_reel": 16.5,
+   "chargement_s": 31.4,
+   "vram_pic_mio": 4452
+  }
+ ]
+}

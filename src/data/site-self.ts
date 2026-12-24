@@ -52,7 +52,9 @@ export const SITE_SELF = [
   // right answers with the old sentence, 3/3 with this one. The articles
   // telling the move to Alibaba were already online and changed nothing:
   // the excerpts' preamble says these sections win over an excerpt.
-  "Le modèle qui répond dans ce chat tourne sur Ollama, sur une carte graphique du parc : aucun fournisseur d'IA infonuagique ne voit cette conversation.",
+  // Since 2026-12-23 a cloud model relieves it. The Worker says, at the end of
+  // this section, which of the two is answering.
+  "Le modèle qui répond normalement dans ce chat tourne sur les cartes graphiques du parc, et aucun fournisseur d'IA infonuagique ne voit alors la conversation. Quand il ne répond pas, un modèle infonuagique prend la relève, et la page le dit au-dessus de sa réponse.",
   "La tâche nocturne qui réécrit le diagramme et l'inventaire, elle, s'appuie sur un modèle infonuagique chez Alibaba Cloud.",
   "Le diagramme d'architecture et l'inventaire viennent de fichiers JSON réécrits chaque nuit par une tâche qui relit les dépôts d'infrastructure.",
   "Le chat n'a aucun accès en écriture : Bob répond, il ne publie rien.",

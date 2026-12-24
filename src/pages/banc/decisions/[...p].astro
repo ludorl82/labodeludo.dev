@@ -1,0 +1,58 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import BancAutres from "../../../components/BancAutres.astro";
+
+// Staging only: the page exists only where SHOW_BANCS builds it (deploy.yml,
+// staging job). A rest route, because a plain page cannot be left out of a
+// build.
+export function getStaticPaths() {
+  return process.env.SHOW_BANCS === "1" ? [{ params: { p: undefined } }] : [];
+}
+---
+
+<BaseLayout
+  title="Banc d'essai des modèles de décision — Le labo de Ludo"
+  description="Des modèles qui n'écrivent pas de texte : ils répondent à une question fermée avec une probabilité. Mesurés sur un processeur, sans carte graphique."
+>
+  <a class="back" href="/banc/">&larr; le banc des modèles</a>
+
+  <header>
+    <h1>Banc d'essai des modèles de décision</h1>
+    <p class="lede">
+      Un modèle de décision n'écrit pas de texte. On lui décrit une situation, on lui pose une question fermée (oui ou non, ou un choix dans une liste) et il répond avec une probabilité. Je voulais savoir si un petit modèle de ce genre peut trancher à la place d'un gros modèle de langage, et s'il roule sans carte graphique. Ces essais sont donc faits sur un processeur, un Xeon W-2135 de 2017, avec six fils.
+    </p>
+    <p class="note">
+      Les 53 cas viennent de quatre usages du labo. Aiguillage : dire quoi faire d'une phrase entendue par l'assistant vocal (domotique, média, minuterie, question ou rien). Alertes : dire si une alerte du labo demande qu'on s'en occupe aujourd'hui. Sensible : repérer un message qui touche la santé, les finances, la vie intime ou le travail. Verdicts : dire si le code confirme une phrase de ma documentation. Temps : le temps médian d'une décision. Sûr de lui : la probabilité moyenne que le modèle donne à ses bonnes réponses, puis à ses mauvaises. Plus l'écart est grand, plus on peut se fier à son doute.
+    </p>
+    <p class="note">
+      En toute transparence, c'est un premier essai. Les bonnes réponses sont mon jugement, de 8 à 21 cas par usage c'est peu, et je n'ai pas encore posé les mêmes cas à un modèle de langage pour comparer. Les mesures ont aussi été faites pendant que la machine faisait autre chose ; le banc de nuit la vide avant de mesurer.
+    </p>
+  </header>
+
+  <BancAutres banc="decisions" lang="fr" />
+</BaseLayout>
+
+<style>
+  .back {
+    display: inline-block;
+    margin-bottom: 2rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  h1 {
+    margin: 0 0 0.6rem;
+  }
+
+  .lede,
+  .note {
+    margin: 0 0 0.8rem;
+    max-width: var(--measure);
+  }
+
+  .note {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+</style>

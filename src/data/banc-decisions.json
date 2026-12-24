@@ -1,0 +1,321 @@
+{
+ "_": "Snapshot of the decision models' bench (k3s-iac banc-modeles, decision-index.json), taken by hand on 2026-12-24: the proof of concept, on luna's CPU. Totals only: the cases themselves describe the lab and stay out.",
+ "genere": "2026-12-24",
+ "mesures": [
+  {
+   "modele": "d1-omni-600m",
+   "quant": "Q8_0",
+   "date": "2026-12-24",
+   "statut": "ok",
+   "taille_go": 0.41,
+   "fils": 6,
+   "usages": {
+    "aiguillage": {
+     "cas": 21,
+     "justes": 13,
+     "ms_median": 312,
+     "confiance_juste": 0.774,
+     "confiance_faux": 0.566
+    },
+    "alerte": {
+     "cas": 12,
+     "justes": 7,
+     "ms_median": 147,
+     "confiance_juste": 0.784,
+     "confiance_faux": 0.827
+    },
+    "sensible": {
+     "cas": 12,
+     "justes": 6,
+     "ms_median": 144,
+     "confiance_juste": 0.912,
+     "confiance_faux": 0.906
+    },
+    "verdict": {
+     "cas": 8,
+     "justes": 7,
+     "ms_median": 147,
+     "confiance_juste": 0.806,
+     "confiance_faux": 0.764
+    },
+    "tout": {
+     "cas": 53,
+     "justes": 33,
+     "ms_median": 154,
+     "confiance_juste": 0.808,
+     "confiance_faux": 0.743
+    }
+   }
+  },
+  {
+   "modele": "laya",
+   "quant": "Q8_0",
+   "date": "2026-12-24",
+   "statut": "ok",
+   "taille_go": 0.45,
+   "fils": 6,
+   "usages": {
+    "aiguillage": {
+     "cas": 21,
+     "justes": 7,
+     "ms_median": 377,
+     "confiance_juste": 0.406,
+     "confiance_faux": 0.329
+    },
+    "alerte": {
+     "cas": 12,
+     "justes": 8,
+     "ms_median": 217,
+     "confiance_juste": 0.711,
+     "confiance_faux": 0.746
+    },
+    "sensible": {
+     "cas": 12,
+     "justes": 6,
+     "ms_median": 203,
+     "confiance_juste": 0.961,
+     "confiance_faux": 0.858
+    },
+    "verdict": {
+     "cas": 8,
+     "justes": 5,
+     "ms_median": 204,
+     "confiance_juste": 0.863,
+     "confiance_faux": 0.796
+    },
+    "tout": {
+     "cas": 53,
+     "justes": 26,
+     "ms_median": 224,
+     "confiance_juste": 0.716,
+     "confiance_faux": 0.56
+    }
+   }
+  },
+  {
+   "modele": "kev-0.8b",
+   "quant": "Q8_0",
+   "date": "2026-12-24",
+   "statut": "ok",
+   "taille_go": 0.81,
+   "fils": 6,
+   "usages": {
+    "aiguillage": {
+     "cas": 21,
+     "justes": 14,
+     "ms_median": 557,
+     "confiance_juste": 0.591,
+     "confiance_faux": 0.426
+    },
+    "alerte": {
+     "cas": 12,
+     "justes": 8,
+     "ms_median": 263,
+     "confiance_juste": 0.604,
+     "confiance_faux": 0.525
+    },
+    "sensible": {
+     "cas": 12,
+     "justes": 8,
+     "ms_median": 247,
+     "confiance_juste": 0.807,
+     "confiance_faux": 0.77
+    },
+    "verdict": {
+     "cas": 8,
+     "justes": 5,
+     "ms_median": 253,
+     "confiance_juste": 0.629,
+     "confiance_faux": 0.614
+    },
+    "tout": {
+     "cas": 53,
+     "justes": 35,
+     "ms_median": 267,
+     "confiance_juste": 0.649,
+     "confiance_faux": 0.556
+    }
+   }
+  },
+  {
+   "modele": "d1-2b",
+   "quant": "Q8_0",
+   "date": "2026-12-24",
+   "statut": "ok",
+   "taille_go": 1.85,
+   "fils": 6,
+   "usages": {
+    "aiguillage": {
+     "cas": 21,
+     "justes": 16,
+     "ms_median": 947,
+     "confiance_juste": 0.922,
+     "confiance_faux": 0.492
+    },
+    "alerte": {
+     "cas": 12,
+     "justes": 11,
+     "ms_median": 529,
+     "confiance_juste": 0.792,
+     "confiance_faux": 0.625
+    },
+    "sensible": {
+     "cas": 12,
+     "justes": 11,
+     "ms_median": 497,
+     "confiance_juste": 0.828,
+     "confiance_faux": 0.689
+    },
+    "verdict": {
+     "cas": 8,
+     "justes": 7,
+     "ms_median": 500,
+     "confiance_juste": 0.816,
+     "confiance_faux": 0.963
+    },
+    "tout": {
+     "cas": 53,
+     "justes": 45,
+     "ms_median": 536,
+     "confiance_juste": 0.851,
+     "confiance_faux": 0.592
+    }
+   }
+  },
+  {
+   "modele": "kev-4b",
+   "quant": "Q4_K_M",
+   "date": "2026-12-24",
+   "statut": "ok",
+   "taille_go": 3.03,
+   "fils": 6,
+   "usages": {
+    "aiguillage": {
+     "cas": 21,
+     "justes": 19,
+     "ms_median": 1811,
+     "confiance_juste": 0.666,
+     "confiance_faux": 0.464
+    },
+    "alerte": {
+     "cas": 12,
+     "justes": 10,
+     "ms_median": 826,
+     "confiance_juste": 0.674,
+     "confiance_faux": 0.527
+    },
+    "sensible": {
+     "cas": 12,
+     "justes": 11,
+     "ms_median": 844,
+     "confiance_juste": 0.792,
+     "confiance_faux": 0.733
+    },
+    "verdict": {
+     "cas": 8,
+     "justes": 7,
+     "ms_median": 842,
+     "confiance_juste": 0.805,
+     "confiance_faux": 0.54
+    },
+    "tout": {
+     "cas": 53,
+     "justes": 47,
+     "ms_median": 927,
+     "confiance_juste": 0.718,
+     "confiance_faux": 0.543
+    }
+   }
+  },
+  {
+   "modele": "clef-flash",
+   "quant": "Q4_K_M",
+   "date": "2026-12-24",
+   "statut": "ok",
+   "taille_go": 6.73,
+   "fils": 6,
+   "usages": {
+    "aiguillage": {
+     "cas": 21,
+     "justes": 17,
+     "ms_median": 6287,
+     "confiance_juste": 0.886,
+     "confiance_faux": 0.666
+    },
+    "alerte": {
+     "cas": 12,
+     "justes": 7,
+     "ms_median": 4356,
+     "confiance_juste": 0.875,
+     "confiance_faux": 0.606
+    },
+    "sensible": {
+     "cas": 12,
+     "justes": 12,
+     "ms_median": 4312,
+     "confiance_juste": 0.925,
+     "confiance_faux": null
+    },
+    "verdict": {
+     "cas": 8,
+     "justes": 7,
+     "ms_median": 4269,
+     "confiance_juste": 0.906,
+     "confiance_faux": 0.767
+    },
+    "tout": {
+     "cas": 53,
+     "justes": 43,
+     "ms_median": 4462,
+     "confiance_juste": 0.898,
+     "confiance_faux": 0.646
+    }
+   }
+  },
+  {
+   "modele": "kev-9b",
+   "quant": "Q4_K_M",
+   "date": "2026-12-24",
+   "statut": "ok",
+   "taille_go": 6.36,
+   "fils": 6,
+   "usages": {
+    "aiguillage": {
+     "cas": 21,
+     "justes": 16,
+     "ms_median": 3219,
+     "confiance_juste": 0.703,
+     "confiance_faux": 0.463
+    },
+    "alerte": {
+     "cas": 12,
+     "justes": 11,
+     "ms_median": 1525,
+     "confiance_juste": 0.698,
+     "confiance_faux": 0.57
+    },
+    "sensible": {
+     "cas": 12,
+     "justes": 11,
+     "ms_median": 1452,
+     "confiance_juste": 0.896,
+     "confiance_faux": 0.814
+    },
+    "verdict": {
+     "cas": 8,
+     "justes": 7,
+     "ms_median": 1650,
+     "confiance_juste": 0.883,
+     "confiance_faux": 0.674
+    },
+    "tout": {
+     "cas": 53,
+     "justes": 45,
+     "ms_median": 1669,
+     "confiance_juste": 0.777,
+     "confiance_faux": 0.547
+    }
+   }
+  }
+ ]
+}

@@ -20,7 +20,7 @@ const t = lang === "en"
   ? {
       cards: "Cards", context: "Context",
       full: "Context: the usual run has 8k, almost empty. « Full » means the model first reads enough text to fill it, as in a long conversation; the first token then waits for all of it to be read. Only a few models are measured that way.",
-      models: "Models", reference: "Reference", model: "Model", none: "none",
+      models: "Models", reference: "Reference", model: "Model", none: "none", quant: "Quantization",
       fits: "Does it run?", all: "Output speed under llama.cpp, on every set of cards the bench tried.", figures: "The figures",
       gap: "Pick several choices on a row to see them together. Gaps are measured against the green bar: the reference, on the first of your choices where it has a figure. Each figure is the latest the bench has.",
       share: "The address of this page holds your choice: copy it to share the comparison.",
@@ -28,7 +28,7 @@ const t = lang === "en"
   : {
       cards: "Cartes", context: "Contexte",
       full: "Contexte : l'essai habituel en a 8k, presque vide. « Plein » veut dire que le modèle lit d'abord assez de texte pour le remplir, comme dans une longue conversation ; le premier jeton attend alors que tout soit lu. Quelques modèles seulement sont mesurés comme ça.",
-      models: "Modèles", reference: "Référence", model: "Modèle", none: "aucun",
+      models: "Modèles", reference: "Référence", model: "Modèle", none: "aucun", quant: "Quantification",
       fits: "Est-ce qu'il roule?", all: "La vitesse d'écriture sous llama.cpp, sur tous les jeux de cartes que le banc a essayés.", figures: "Les chiffres",
       gap: "Allume plusieurs choix sur une rangée pour les voir ensemble. Les écarts sont calculés par rapport à la barre verte : la référence, sur le premier de tes choix où elle a un chiffre. Chaque chiffre est le dernier que le banc a.",
       share: "L'adresse de la page contient ton choix : copie-la pour partager la comparaison.",
@@ -40,10 +40,13 @@ const contexts = JSON.stringify(contextes).replace(/</g, "\\u003c");
 <section class="bench-chart comparer" data-bench-compare data-lang={lang} data-pages={JSON.stringify(pages)}>
   <div class="picks" role="group" aria-label={t.models}>
     {[0, 1, 2, 3].map((i) => (
-      <label>
-        <span class="faint">{i ? `${t.model} ${i + 1}` : t.reference}</span>
-        <select data-pick data-none={i > 1 ? t.none : undefined}></select>
-      </label>
+      <div class="pick">
+        <label>
+          <span class="faint">{i ? `${t.model} ${i + 1}` : t.reference}</span>
+          <select data-pick data-none={i > 1 ? t.none : undefined}></select>
+        </label>
+        <select data-quant aria-label={`${t.quant}, ${i ? `${t.model} ${i + 1}` : t.reference}`} hidden></select>
+      </div>
     ))}
   </div>
   <h2>{t.fits}</h2>
@@ -66,6 +69,7 @@ const contexts = JSON.stringify(contextes).replace(/</g, "\\u003c");
 <script>
   import { CARD_SETS, METRICS, Runs, TEXT, choices, el, engineOf, num, onBench, spills, toggle, track, type Lang } from "../lib/banc-chart";
   import type { ContextRun } from "../lib/banc";
+  import { byBits, family, quantBits } from "../lib/banc-famille";
 
   const root = document.querySelector<HTMLElement>("[data-bench-compare]");
   if (root) {
@@ -74,6 +78,10 @@ const contexts = JSON.stringify(contextes).replace(/</g, "\\u003c");
     const pages = new Set<string>(JSON.parse(root.dataset.pages || "[]"));
     const $ = (name: string) => root.querySelector<HTMLElement>(`[data-${name}]`)!;
     const picks = [...root.querySelectorAll<HTMLSelectElement>("[data-pick]")];
+    // One model, several quantizations: the first list names the model, the
+    // second its quantization. « models » still holds the bench's own ids
+    // (one per quantization), and so does the address.
+    const quantPicks = [...root.querySelectorAll<HTMLSelectElement>("[data-quant]")];
 
     const asked = new URLSearchParams(location.search);
     const linked = [...new Set((asked.get("m") ?? "").split(",").filter(Boolean))].slice(0, picks.length);
@@ -110,8 +118,8 @@ const contexts = JSON.stringify(contextes).replace(/</g, "\\u003c");
     };
 
     const nameOf = (model: string) => {
-      if (!pages.has(model)) return el("span", "", model);
-      const a = el("a", "", model);
+      if (!pages.has(model)) return el("span", "", family(model));
+      const a = el("a", "", family(model));
       a.href = `${T.base}${encodeURIComponent(model)}/`;
       return a;
     };
@@ -125,14 +133,24 @@ const contexts = JSON.stringify(contextes).replace(/</g, "\\u003c");
         a.href = a.pathname + query;
       });
 
+      const bitsOf = (m: string) => quantBits(runs.quant(m), m) || runs.quant(m) || m;
       picks.forEach((select, i) => {
-        const options = runs.models
-          .filter((m) => m === models[i] || !models.includes(m))
-          .map((m) => new Option([m, runs.quant(m)].filter(Boolean).join(" · "), m, false, m === models[i]));
+        // What this place may still take: its own choice, and what no other place holds.
+        const free = runs.models.filter((m) => m === models[i] || !models.includes(m));
+        const mine = models[i] ? family(models[i]) : "";
+        const options = [...new Set(free.map(family))].map((f) => new Option(f, f, false, f === mine));
         if (select.dataset.none) options.unshift(new Option(`(${select.dataset.none})`, "", false, !models[i]));
         select.replaceChildren(...options);
         // A third model before a fourth.
         select.disabled = i > models.length;
+        const variants = free.filter((m) => family(m) === mine).sort((a, b) => byBits(bitsOf(a), bitsOf(b)));
+        quantPicks[i].replaceChildren(
+          ...variants.map((m) => new Option([bitsOf(m), runs.quant(m)].filter((x, k, all) => x && all.indexOf(x) === k).join(" · "), m, false, m === models[i])),
+        );
+        // Always there once a model is chosen, greyed when the bench measured
+        // one quantization only: hidden, the model looked like it had none.
+        quantPicks[i].hidden = !variants.length;
+        quantPicks[i].disabled = variants.length < 2;
       });
 
       const sets = CARD_SETS.filter((c) => models.some((m) => runs.all(m, c).length) || configs.includes(c));
@@ -220,8 +238,8 @@ const contexts = JSON.stringify(contextes).replace(/</g, "\\u003c");
             }
             // The reference has no gap but keeps its place: the figures line up.
             if (bar === reference && gaps) val.append(" ", el("span", "gap"));
-            const name = el("span", "name", model);
-            const quant = cell.kind === "ok" ? cell.run.quant : "";
+            const name = el("span", "name", family(model));
+            const quant = cell.kind === "ok" ? cell.run.quant : runs.quant(model);
             if (quant) name.append(" ", el("span", "faint", quant));
             if (label) name.append(el("span", "faint note", label));
             if (size && cell.kind === "ok") {
@@ -245,8 +263,20 @@ const contexts = JSON.stringify(contextes).replace(/</g, "\\u003c");
     picks.forEach((select, i) =>
       select.addEventListener("change", () => {
         touched = true;
-        if (select.value) models[i] = select.value;
+        // A model is chosen by its name: its lightest quantization still free.
+        const bitsOf = (m: string) => quantBits(runs.quant(m), m);
+        const variant = runs.models
+          .filter((m) => family(m) === select.value && !models.includes(m))
+          .sort((a, b) => byBits(bitsOf(a), bitsOf(b)))[0];
+        if (variant) models[i] = variant;
         else models.splice(i, 1);
+        draw();
+      }),
+    );
+    quantPicks.forEach((select, i) =>
+      select.addEventListener("change", () => {
+        touched = true;
+        models[i] = select.value;
         draw();
       }),
     );
@@ -269,10 +299,15 @@ const contexts = JSON.stringify(contextes).replace(/</g, "\\u003c");
     margin-bottom: 1rem;
   }
 
+  .comparer .picks .pick,
   .comparer .picks label {
     display: grid;
     gap: 0.25rem;
     min-width: 0;
+  }
+
+  .comparer .picks [data-quant][hidden] {
+    display: none;
   }
 
   .comparer select {
@@ -287,7 +322,7 @@ const contexts = JSON.stringify(contextes).replace(/</g, "\\u003c");
     font-size: 0.875rem;
   }
 
-  .comparer .picks label:first-child select {
+  .comparer .picks .pick:first-child select {
     border-color: var(--accent-live);
   }
 

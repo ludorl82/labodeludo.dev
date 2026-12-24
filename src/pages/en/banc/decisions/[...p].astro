@@ -1,0 +1,59 @@
+---
+import BaseLayout from "../../../../layouts/BaseLayout.astro";
+import BancAutres from "../../../../components/BancAutres.astro";
+
+// Staging only: the page exists only where SHOW_BANCS builds it (deploy.yml,
+// staging job). A rest route, because a plain page cannot be left out of a
+// build.
+export function getStaticPaths() {
+  return process.env.SHOW_BANCS === "1" ? [{ params: { p: undefined } }] : [];
+}
+---
+
+<BaseLayout
+  lang="en"
+  title="Decision model test bench — Le labo de Ludo"
+  description="Models that write no text: they answer a closed question with a probability. Measured on a processor, without a graphics card."
+>
+  <a class="back" href="/en/banc/">&larr; the model bench</a>
+
+  <header>
+    <h1>Decision model test bench</h1>
+    <p class="lede">
+      A decision model writes no text. You describe a situation, ask it a closed question (yes or no, or a choice from a list) and it answers with a probability. I wanted to know whether a small model of this kind can decide in place of a large language model, and whether it runs without a graphics card. So these tests run on a processor, a Xeon W-2135 from 2017, with six threads.
+    </p>
+    <p class="note">
+      The 53 cases come from four uses in the lab. Routing: telling what to do with a sentence the voice assistant heard (home automation, media, timer, question or nothing). Alerts: telling whether a lab alert needs someone's attention today. Sensitive: spotting a message about health, money, private life or work. Verdicts: telling whether the code confirms a sentence of my documentation. Time: the median time of one decision. Confidence: the average probability the model gives to its right answers, then to its wrong ones. The wider the gap, the more its doubt can be trusted.
+    </p>
+    <p class="note">
+      In all transparency, this is a first try. The right answers are my own judgement, 8 to 21 cases per use is not much, and I have not put the same cases to a language model yet to compare. The measurements were also taken while the machine was doing something else; the night bench empties it before measuring.
+    </p>
+  </header>
+
+  <BancAutres banc="decisions" lang="en" />
+</BaseLayout>
+
+<style>
+  .back {
+    display: inline-block;
+    margin-bottom: 2rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  h1 {
+    margin: 0 0 0.6rem;
+  }
+
+  .lede,
+  .note {
+    margin: 0 0 0.8rem;
+    max-width: var(--measure);
+  }
+
+  .note {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+</style>

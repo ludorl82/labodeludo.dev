@@ -2,16 +2,21 @@
 import { getCollection } from "astro:content";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import BancModele from "../../../components/BancModele.astro";
-import { benchModels, loadBench, verdict, type Measurement, type Official } from "../../../lib/banc";
+import { benchFamilies, benchModels, loadBench, verdict, type Measurement, type Official, type Variant } from "../../../lib/banc";
 
 // The English twin of /banc/<model>/: same data, same rules.
 export async function getStaticPaths() {
   const { genere } = await loadBench();
-  return (await benchModels()).map((m) => ({ params: { modele: m.id }, props: { mesures: m.mesures, genere, officiel: m.officiel } }));
+  const families = await benchFamilies();
+  return (await benchModels()).map((m) => ({ params: { modele: m.id }, props: { mesures: m.mesures, genere, officiel: m.officiel, ...families.get(m.id)! } }));
 }
 
 const { modele } = Astro.params;
-const { mesures, genere, officiel } = Astro.props as { mesures: Measurement[]; genere: string; officiel?: Official };
+// One page per quantization, and one name: « qwen4-35b-a3b-q6 » is the Q6 of
+// qwen4-35b-a3b, and the page's buttons lead to the others.
+const { mesures, genere, officiel, name, variants } = Astro.props as { mesures: Measurement[]; genere: string; officiel?: Official; name: string; variants: Variant[] };
+const bits = variants.find((x) => x.id === modele)?.bits ?? "";
+const full = variants.length > 1 && bits ? `${name} ${bits}` : name;
 const test = (await getCollection("castsEn")).find((c) => c.data.type === "mesure" && c.id === `essai-${modele}`);
 
 // The page's one-line answer: on one card when the bench tried it there, else on three.
@@ -27,9 +32,9 @@ const answer =
 
 <BaseLayout
   lang="en"
-  title={`${modele} on 12 GB RTX 3060 cards — Le labo de Ludo's model bench`}
-  description={`Does ${modele} run on a gaming card? ${where}: ${answer}. Speed, video memory and five quality tests, measured overnight by the lab's bench, on one card and on three.`}
+  title={`${full} on 12 GB RTX 3060 cards — Le labo de Ludo's model bench`}
+  description={`Does ${full} run on a gaming card? ${where}: ${answer}. Speed, video memory and five quality tests, measured overnight by the lab's bench, on one card and on three.`}
   translations={{ fr: `/banc/${modele}/`, en: `/en/banc/${modele}/` }}
 >
-  <BancModele lang="en" id={modele!} mesures={mesures} genere={genere} officiel={officiel} test={test && `/en/casts/${test.id}/`} />
+  <BancModele lang="en" id={modele!} name={name} variants={variants} mesures={mesures} genere={genere} officiel={officiel} test={test && `/en/casts/${test.id}/`} />
 </BaseLayout>

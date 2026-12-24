@@ -47,6 +47,7 @@ const t = en
 </section>
 
 <script>
+  import { family } from "../lib/banc-famille";
   type Measurement = {
     date: string; modele: string; config: string; statut: string; quant?: string; moteur?: string;
     decode_jps?: number; prefill_jps?: number; qualite?: Record<string, string>;
@@ -94,7 +95,7 @@ const t = en
         }
         const models = new Map<string, { name: string; runs: Record<string, Measurement> }>();
         for (const m of latest.values()) {
-          const name = m.modele + (m.quant ? ` (${m.quant})` : "");
+          const name = family(m.modele) + (m.quant ? ` (${m.quant})` : "");
           if (!models.has(name)) models.set(name, { name, runs: {} });
           models.get(name)!.runs[m.config] = m;
         }
@@ -103,7 +104,7 @@ const t = en
         const scored = new Map<string, Measurement>();
         for (const m of measurements) {
           if (m.statut !== "ok" || !m.qualite?.quebecois) continue;
-          const name = m.modele + (m.quant ? ` (${m.quant})` : "");
+          const name = family(m.modele) + (m.quant ? ` (${m.quant})` : "");
           if (!scored.has(name) || scored.get(name)!.date < m.date) scored.set(name, m);
         }
         const rows = [...models.values()]

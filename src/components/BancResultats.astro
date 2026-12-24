@@ -24,6 +24,7 @@ const t = {
   fr: {
     loading: "Chargement des résultats…",
     filter: "Cartes",
+    quant: "Quantification",
     all: "Toutes",
     one: "Une carte",
     three: "Trois cartes",
@@ -32,6 +33,7 @@ const t = {
   en: {
     loading: "Loading the results…",
     filter: "Cards",
+    quant: "Quantization",
     all: "All",
     one: "One card",
     three: "Three cards",
@@ -44,11 +46,15 @@ const t = {
   <div class="bar">
     <span class="stamp" data-stamp></span>
     <div class="filtre" role="group" aria-label={t.filter}>
+      <span class="nom">{t.filter}</span>
       <button type="button" data-filtre="" aria-pressed="true">{t.all}</button>
       <button type="button" data-filtre="1x3060" aria-pressed="false">{t.one}</button>
       <button type="button" data-filtre="3x3060" aria-pressed="false">{t.three}</button>
       <button type="button" data-filtre="3x3060-1x3050" aria-pressed="false" hidden>{t.four}</button>
     </div>
+    <!-- One model, several quantizations (src/lib/banc-famille.ts): the
+         buttons are made by the script, from what the bench measured. -->
+    <div class="filtre" role="group" aria-label={t.quant} data-quants data-name={t.quant} data-all={t.all}></div>
   </div>
   <div class="wrap" tabindex="0">
     <table>
@@ -61,6 +67,8 @@ const t = {
 </section>
 
 <script>
+  import { byBits, family, quantBits } from "../lib/banc-famille";
+
   type Measurement = {
     date: string;
     moteur: string;
@@ -85,7 +93,7 @@ const t = {
   const pages = new Set<string>(JSON.parse(root.dataset.pages || "[]"));
   const S = EN
     ? {
-        cols: ["Model", "Date", "Engine", "Cards", "Result", "Output (tok/s)", "Input (tok/s)", "First token (s)", "Peak VRAM (GiB)", "Load (s)", "Basics /7", "HA tools /4", "Québécois /8", "Night verdicts /13", "MCP tools /17"],
+        cols: ["Model", "Quantization", "Date", "Engine", "Cards", "Result", "Output (tok/s)", "Input (tok/s)", "First token (s)", "Peak VRAM (GiB)", "Load (s)", "Basics /7", "HA tools /4", "Québécois /8", "Night verdicts /13", "MCP tools /17"],
         statuts: { ok: "ok", ne_rentre_pas: "does not fit", trop_gros: "too big", echec: "failed", introuvable: "not found" } as Record<string, string>,
         none: "No results here. They are only placed next to the site in production.",
         vide: "No measurements for these cards yet.",
@@ -93,7 +101,7 @@ const t = {
         locale: "en-CA",
       }
     : {
-        cols: ["Modèle", "Date", "Moteur", "Cartes", "Résultat", "Écriture (j/s)", "Lecture (j/s)", "Premier jeton (s)", "VRAM pic (Gio)", "Chargement (s)", "Base /7", "Outils HA /4", "Québécois /8", "Verdicts de nuit /13", "Outils MCP /17"],
+        cols: ["Modèle", "Quantification", "Date", "Moteur", "Cartes", "Résultat", "Écriture (j/s)", "Lecture (j/s)", "Premier jeton (s)", "VRAM pic (Gio)", "Chargement (s)", "Base /7", "Outils HA /4", "Québécois /8", "Verdicts de nuit /13", "Outils MCP /17"],
         statuts: { ok: "ok", ne_rentre_pas: "n'entre pas", trop_gros: "trop gros", echec: "échec", introuvable: "introuvable" } as Record<string, string>,
         none: "Pas de résultats ici. Ils ne sont déposés qu'à côté du site en production.",
         vide: "Aucune mesure pour ces cartes.",
@@ -105,6 +113,8 @@ const t = {
   const body = root.querySelector<HTMLElement>("[data-body]")!;
   const stamp = root.querySelector<HTMLElement>("[data-stamp]")!;
   const buttons = [...root.querySelectorAll<HTMLButtonElement>("[data-filtre]")];
+  const quants = root.querySelector<HTMLElement>("[data-quants]")!;
+  const bitsOf = (m: Measurement) => quantBits(m.quant, m.modele);
 
   const cell = (tag: "td" | "th", text: string, cls = "") => {
     const e = document.createElement(tag);
@@ -125,11 +135,14 @@ const t = {
   const CARDS: Record<string, string> = { "1x3060": "1", "3x3060": "3", "3x3060-1x3050": "4" };
 
   let rows: Measurement[] = [];
+  let filter = "";
+  let bits = "";
 
-  function render(filter: string) {
+  function render() {
     for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.filtre === filter));
+    for (const b of quants.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.bits === bits));
     const visible = rows
-      .filter((m) => !filter || m.config === filter)
+      .filter((m) => (!filter || m.config === filter) && (!bits || bitsOf(m) === bits))
       .sort((a, b) => b.date.localeCompare(a.date) || a.modele.localeCompare(b.modele) || a.config.localeCompare(b.config));
     body.replaceChildren();
     if (!visible.length) {
@@ -145,7 +158,8 @@ const t = {
       const tr = document.createElement("tr");
       if (!ok) tr.className = "ko";
       const name = cell("th", "", "modele");
-      const label = m.modele + (m.quant ? ` (${m.quant})` : "");
+      // The model's name, without its quantization: that has its own column.
+      const label = family(m.modele);
       if (pages.has(m.modele)) {
         const a = document.createElement("a");
         a.href = `${EN ? "/en" : ""}/banc/${encodeURIComponent(m.modele)}/`;
@@ -156,6 +170,7 @@ const t = {
       }
       tr.append(
         name,
+        cell("td", m.quant ?? ""),
         cell("td", day(m.date)),
         cell("td", engine(m)),
         cell("td", CARDS[m.config] ?? m.config, "num"),
@@ -181,7 +196,7 @@ const t = {
     // "(j/s)"): the columns are as narrow as their numbers, not their titles.
     S.cols.forEach((c, i) => {
       const [, name, unit] = c.match(/^(.*?)(?: ([(/].*))?$/)!;
-      const th = cell("th", name, [i >= 5 || i === 3 ? "num" : "", i === 0 ? "modele" : ""].join(" ").trim());
+      const th = cell("th", name, [i >= 6 || i === 4 ? "num" : "", i === 0 ? "modele" : ""].join(" ").trim());
       th.scope = "col";
       if (unit) {
         const u = document.createElement("span");
@@ -215,8 +230,32 @@ const t = {
     })}`;
     // The four-card button shows up with the first four-card run.
     for (const b of buttons) b.hidden = b.dataset.filtre === "3x3060-1x3050" && !rows.some((m) => m.config === b.dataset.filtre);
-    for (const b of buttons) b.addEventListener("click", () => render(b.dataset.filtre ?? ""));
-    render("");
+    for (const b of buttons)
+      b.addEventListener("click", () => {
+        filter = b.dataset.filtre ?? "";
+        render();
+      });
+    // « Q4 », « Q6 », « Q8 »: whatever the bench measured, lightest first.
+    const measured = [...new Set(rows.map(bitsOf).filter(Boolean))].sort(byBits);
+    const title = document.createElement("span");
+    title.className = "nom";
+    title.textContent = quants.dataset.name!;
+    quants.replaceChildren(
+      title,
+      ...["", ...measured].map((k) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.dataset.bits = k;
+        b.textContent = k || quants.dataset.all!;
+        b.addEventListener("click", () => {
+          bits = k;
+          render();
+        });
+        return b;
+      }),
+    );
+    quants.hidden = measured.length < 2;
+    render();
   }
 
   main();
@@ -232,12 +271,22 @@ const t = {
     flex-wrap: wrap;
     gap: 0.75rem;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     margin-bottom: 0.75rem;
   }
 
   .stamp {
+    flex-basis: 100%;
     font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  /* The quantization buttons are made by the script: no scope attribute, so
+     everything under .filtre is :global. */
+  .filtre :global(.nom) {
+    align-self: center;
+    margin-right: 0.2rem;
     font-size: 0.8rem;
     color: var(--text-muted);
   }
@@ -247,7 +296,7 @@ const t = {
     gap: 0.4rem;
   }
 
-  .filtre button {
+  .filtre :global(button) {
     font: inherit;
     font-size: 0.85rem;
     padding: 0.25rem 0.7rem;
@@ -258,11 +307,11 @@ const t = {
     cursor: pointer;
   }
 
-  .filtre button[hidden] {
+  .filtre :global(button[hidden]) {
     display: none;
   }
 
-  .filtre button[aria-pressed="true"] {
+  .filtre :global(button[aria-pressed="true"]) {
     background: var(--text);
     color: var(--bg);
   }

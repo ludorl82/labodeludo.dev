@@ -691,6 +691,14 @@ const openers = (en ? OPENERS_EN : OPENERS_FR).slice(0, 4);
         } else renderReply(bobLine(), m.content, (m.links || []) as any, lang);
       }
       turns = before.slice(-MAX_TURNS);
+      // Arrive on the END of the replay: `say` follows the questions as it
+      // prints them, but an answer is filled in after its line is appended,
+      // so the last one (the one the visitor came to continue) was left
+      // below the fold. Again once the page has loaded: the web font rewraps
+      // the log and makes it taller.
+      const toEnd = () => (out.scrollTop = out.scrollHeight);
+      toEnd();
+      if (document.readyState !== "complete") window.addEventListener("load", toEnd, { once: true });
     }
     openers?.addEventListener("click", (e) => {
       const q = (e.target as HTMLElement).closest<HTMLElement>("[data-q]")?.dataset.q;

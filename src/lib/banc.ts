@@ -16,6 +16,7 @@
  */
 import snapshot from "../data/banc-resultats.json";
 import registry from "../data/banc-modeles.json";
+import { byBits, family, quantBits } from "./banc-famille";
 
 export type Measurement = {
   date: string;
@@ -166,6 +167,28 @@ export async function benchModels(): Promise<{ id: string; mesures: Measurement[
   return [...by.entries()]
     .map(([id, rows]) => ({ id, mesures: rows.sort((a, b) => a.date.localeCompare(b.date)), officiel: modeles[id] }))
     .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** A quantization of a model: its page, and the label of its button. */
+export type Variant = { id: string; bits: string; quant: string };
+
+/** For each model that has a page: the model's name and every quantization
+ *  the bench measured of it, lightest first. */
+export async function benchFamilies(): Promise<Map<string, { name: string; variants: Variant[] }>> {
+  const models = await benchModels();
+  const out = new Map<string, { name: string; variants: Variant[] }>();
+  for (const m of models) {
+    const name = family(m.id);
+    const variants = models
+      .filter((x) => family(x.id) === name)
+      .map((x) => {
+        const q = [...x.mesures].reverse().find((r) => r.quant)?.quant ?? "";
+        return { id: x.id, bits: quantBits(q, x.id) || q || x.id, quant: q };
+      })
+      .sort((a, b) => byBits(a.bits, b.bits) || a.id.localeCompare(b.id));
+    out.set(m.id, { name, variants });
+  }
+  return out;
 }
 
 export const ENGINES = { llamacpp: "llama.cpp" } as const;

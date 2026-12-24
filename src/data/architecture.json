@@ -726,6 +726,11 @@
       "to": "app:automatron-cert"
     },
     {
+      "from": "workload:banc-modeles/banc-decision",
+      "kind": "part-of",
+      "to": "app:banc-modeles"
+    },
+    {
       "from": "workload:banc-modeles/banc-veille",
       "kind": "part-of",
       "to": "app:banc-modeles"
@@ -926,6 +931,26 @@
       "to": "app:visites-pitonnes"
     },
     {
+      "from": "workload:voix/relais",
+      "kind": "part-of",
+      "to": "app:voix"
+    },
+    {
+      "from": "workload:voix/relais",
+      "kind": "pinned-to",
+      "to": "host:worker2"
+    },
+    {
+      "from": "workload:voix/stt",
+      "kind": "part-of",
+      "to": "app:voix"
+    },
+    {
+      "from": "workload:voix/stt",
+      "kind": "pinned-to",
+      "to": "host:stella"
+    },
+    {
       "from": "workload:voix/voix",
       "kind": "part-of",
       "to": "app:voix"
@@ -936,7 +961,7 @@
       "to": "host:vega"
     }
   ],
-  "generated": "2026-12-24T07:39:17+00:00",
+  "generated": "2026-12-24T19:46:15+00:00",
   "nodes": [
     {
       "id": "access:cronicle",
@@ -2560,6 +2585,17 @@
       "source": "automatron-cert/cronjob.yaml"
     },
     {
+      "id": "workload:banc-modeles/banc-decision",
+      "kind": "workload",
+      "label": "banc-decision",
+      "layer": "cluster",
+      "meta": {
+        "kind": "CronJob"
+      },
+      "repo": "k3s-iac-public",
+      "source": "banc-modeles/cronjob-decision.yaml"
+    },
+    {
       "id": "workload:banc-modeles/banc-veille",
       "kind": "workload",
       "label": "banc-veille",
@@ -2894,6 +2930,28 @@
       "source": "visites-pitonnes/cronjob.yaml"
     },
     {
+      "id": "workload:voix/relais",
+      "kind": "workload",
+      "label": "relais",
+      "layer": "cluster",
+      "meta": {
+        "kind": "Deployment"
+      },
+      "repo": "k3s-iac-public",
+      "source": "voix/relais.yaml"
+    },
+    {
+      "id": "workload:voix/stt",
+      "kind": "workload",
+      "label": "stt",
+      "layer": "cluster",
+      "meta": {
+        "kind": "Deployment"
+      },
+      "repo": "k3s-iac-public",
+      "source": "voix/stt-deployment.yaml"
+    },
+    {
       "id": "workload:voix/voix",
       "kind": "workload",
       "label": "voix",
@@ -2915,12 +2973,12 @@
       "date": "2026-12-24T00:15:09-05:00"
     },
     "k3s-iac-public": {
-      "commit": "4e7d37f",
-      "date": "2026-12-24T00:13:48-05:00"
+      "commit": "b58e8aa",
+      "date": "2026-12-24T14:09:57-05:00"
     },
     "nixos-iac-public": {
-      "commit": "8e35fff",
-      "date": "2026-12-24T00:00:59-05:00"
+      "commit": "3237f76",
+      "date": "2026-12-24T14:09:40-05:00"
     }
   },
   "topologyVersion": 1

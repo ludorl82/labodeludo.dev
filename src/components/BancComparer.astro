@@ -203,6 +203,7 @@ const contexts = JSON.stringify(contextes).replace(/</g, "\\u003c");
           const reference = bars.find((b) => b.i === 0 && b.cell.kind === "ok");
           const ref = reference?.cell.kind === "ok" ? reference.cell.value : 0;
           const max = metric.suite ? 1 : Math.max(...bars.map(({ cell }) => (cell.kind === "ok" ? cell.value : 0))) || 1;
+          const gaps = !metric.suite && !!ref && bars.filter(({ cell }) => cell.kind === "ok").length > 1;
           const box = el("section");
           const title = el("h3", "", metric[lang]);
           if (metric.low) title.append(" ", el("span", "faint", T.low));
@@ -217,6 +218,8 @@ const contexts = JSON.stringify(contextes).replace(/</g, "\\u003c");
               const gap = Math.round((ratio - 1) * 100);
               val.append(" ", el("span", "gap", ratio >= 10 ? `× ${num(ratio, 0, lang)}` : gap ? `${gap > 0 ? "+" : "−"}${num(Math.abs(gap), 0, lang)}${lang === "fr" ? "\u00a0" : ""}%` : "="));
             }
+            // The reference has no gap but keeps its place: the figures line up.
+            if (bar === reference && gaps) val.append(" ", el("span", "gap"));
             const name = el("span", "name", model);
             const quant = cell.kind === "ok" ? cell.run.quant : "";
             if (quant) name.append(" ", el("span", "faint", quant));

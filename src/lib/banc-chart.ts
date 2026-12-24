@@ -4,16 +4,16 @@
  * browser: it must not import a VALUE from ./banc, which carries the whole
  * committed results file.
  *
- * Two models are compared under the same conditions only: the same cards and
- * the same engine, the reader's choice of each. A model's name comes from
+ * Two models are compared under the same conditions only: the same cards, the
+ * reader's choice, and the same engine, llama.cpp. A model's name comes from
  * Hugging Face: everything here is written with textContent.
  */
 import type { Measurement } from "./banc";
 
 export type Lang = "fr" | "en";
-export type Engine = Measurement["moteur"];
 export const CARD_SETS = ["1x3060", "3x3060", "3x3060-1x3050"] as const;
-export const ENGINE_NAMES: Record<Engine, string> = { llamacpp: "llama.cpp", ollama: "Ollama" };
+/** « llama.cpp b13409 », for a bar's title. */
+export const engineOf = (m: Measurement) => `llama.cpp ${m.version}`;
 
 type Metric = {
   key: string;
@@ -74,56 +74,56 @@ export type Cell =
   | { kind: "ok"; run: Measurement; value: number; text: string }
   | { kind: "none"; text: string };
 
-/** The bench, looked up by model, cards and engine. */
+/** The bench, looked up by model and cards. */
 export class Runs {
   private by = new Map<string, Measurement[]>();
   readonly models: string[];
 
-  constructor(rows: Measurement[]) {
+  constructor(all: Measurement[]) {
+    // The live file is read as is: only llama.cpp is shown (see ./banc).
+    const rows = all.filter((m) => m.moteur === "llamacpp");
     // Oldest first, so the last of a list is the latest.
     for (const row of [...rows].sort((a, b) => a.date.localeCompare(b.date))) {
-      // The same quantization, « Q4_0 » from Ollama and « q4_0 » from a file name.
+      // « q4_0 » in some file names, « Q4_0 » in others.
       const m = row.quant ? { ...row, quant: row.quant.toUpperCase() } : row;
-      const k = `${m.modele}|${m.config}|${m.moteur}`;
+      const k = `${m.modele}|${m.config}`;
       this.by.set(k, [...(this.by.get(k) ?? []), m]);
     }
     this.models = [...new Set(rows.map((m) => m.modele))].sort((a, b) => a.localeCompare(b));
   }
 
-  all(model: string, config: string, engine: Engine): Measurement[] {
-    return this.by.get(`${model}|${config}|${engine}`) ?? [];
+  all(model: string, config: string): Measurement[] {
+    return this.by.get(`${model}|${config}`) ?? [];
   }
 
   /** The latest run that worked. */
-  ok(model: string, config: string, engine: Engine): Measurement | undefined {
-    return this.all(model, config, engine).findLast((m) => m.statut === "ok");
+  ok(model: string, config: string): Measurement | undefined {
+    return this.all(model, config).findLast((m) => m.statut === "ok");
   }
 
   /** The model's quantization: its latest recorded one, « Q4_K_M » (empty if
-   *  no run recorded any). The chosen engine's first: the two may differ. */
-  quant(model: string, engine: Engine): string {
-    const of = (e: Engine) =>
-      CARD_SETS.flatMap((c) => this.all(model, c, e))
-        .filter((m) => m.quant)
-        .reduce<Measurement | undefined>((a, b) => (a && a.date > b.date ? a : b), undefined)?.quant;
-    return of(engine) ?? of(engine === "ollama" ? "llamacpp" : "ollama") ?? "";
+   *  no run recorded any). */
+  quant(model: string): string {
+    return CARD_SETS.flatMap((c) => this.all(model, c))
+      .filter((m) => m.quant)
+      .reduce<Measurement | undefined>((a, b) => (a && a.date > b.date ? a : b), undefined)?.quant ?? "";
   }
 
-  has(config: string, engine: Engine): boolean {
-    return this.models.some((m) => this.ok(m, config, engine));
+  has(config: string): boolean {
+    return this.models.some((m) => this.ok(m, config));
   }
 
   /** One model on one metric. The latest run that HAS the figure: the suites
    *  were added over time, and a run cut short publishes no score. */
-  cell(model: string, config: string, engine: Engine, metric: Metric, lang: Lang): Cell {
-    const all = this.all(model, config, engine);
+  cell(model: string, config: string, metric: Metric, lang: Lang): Cell {
+    const all = this.all(model, config);
     const run = all.findLast((m) => m.statut === "ok" && metric.value(m) !== undefined);
     if (run) {
       const value = metric.value(run)!;
       return { kind: "ok", run, value, text: metric.suite ? run.qualite![metric.key] : `${num(value, metric.digits, lang)} ${metric.unit[lang]}` };
     }
     const last = all[all.length - 1];
-    const failed = last && !this.ok(model, config, engine);
+    const failed = last && !this.ok(model, config);
     return { kind: "none", text: failed ? TEXT[lang].status[last.statut] ?? last.statut : TEXT[lang].none };
   }
 }

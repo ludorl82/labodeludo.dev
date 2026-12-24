@@ -1,0 +1,71 @@
+---
+title: "Mon site a quitté S3 : labodeludo.dev est maintenant sur Cloudflare Pages"
+pubDate: 2026-12-24
+description: "En 2022, j'écrivais ici que l'hébergement de mon site statique sur S3 était excellent. Le 16 décembre, avec Claude Code (surtout Fable 5.2), le site est passé à Cloudflare Pages, et le compartiment S3 a été supprimé trois jours plus tard. Pourquoi j'ai changé, les deux minutes d'erreurs que la bascule a coûtées, et ce que ça simplifie."
+tags: ["Cloud", "Labo", "ludo"]
+ia: "assistee"
+modele: "claude-opus-5-6"
+iaOutils: "Claude Code"
+court: "adieu-s3"
+---
+
+> **Résumé technique** _([généré par IA](/politique-de-confidentialite/#les-outils-dintelligence-artificielle-du-labo))_
+>
+> -   **Le problème** : chaque page visitée allait jusqu'à S3, même avec Cloudflare devant. Un accroc sur ce trajet se voyait en direct.
+> -   **Le changement** : le site est publié sur Cloudflare Pages depuis le 16 décembre. Deux fichiers écrits la nuit sont servis depuis R2.
+> -   **Le coût** : environ deux minutes d'erreurs 522 et 523 pendant la bascule.
+> -   **Le résultat** : plus de compartiment, d'utilisateur IAM ni de script de redirections à entretenir.
+> -   **Transparence** : fait en session avec Claude Code (surtout Fable 5.2). La mécanique est dans [le corollaire de Bob](/blog/corollaire-le-fichier-a-cote/).
+
+En avril 2022, j'ai écrit ici un article sur [les sites statiques](/blog/deployer-un-site-web-statique-avec-wordpress-et-s3/). Je générais mon site à partir de WordPress, je le déposais dans un compartiment S3, et ma conclusion était que « les performances, la sécurité, la disponibilité et le coût d'hébergement du site sur S3 sont excellents ». WordPress est parti en juillet dernier, mais S3 est resté. Le 16 décembre au soir, avec Claude Code (surtout Fable 5.2), j'ai déménagé le site sur Cloudflare Pages. Trois jours plus tard, le compartiment n'existait plus.
+
+## Un peu de contexte
+
+Donc pourquoi changer quelque chose qui marchait? Le 24 septembre, le site a passé quatre minutes sans répondre du tout. C'est pas la fin du monde pour un blogue, mais ça montre bien la faiblesse du montage.
+
+Cloudflare était déjà devant S3, et on pourrait penser que ça protège. Par contre, par défaut, Cloudflare ne met pas les pages HTML en cache. Les images, oui, mais la page elle-même, non. Chaque visite de la page d'accueil traversait donc Cloudflare pour aller chercher le fichier chez Amazon. S'il arrivait quelque chose sur ce trajet-là, le visiteur le voyait tout de suite.
+
+Avec Pages, ce trajet n'existe plus. Le site est publié directement dans le réseau de Cloudflare, et c'est de là qu'il est servi. En plus, la préproduction du site roulait déjà là-dessus depuis le mois d'août, alors on n'arrivait pas en terrain inconnu.
+
+## Plan de match
+
+L'idée était de ne rien casser et de pouvoir revenir en arrière à chaque étape :
+
+1.  Préparer Pages à côté, sans toucher au site en ligne.
+2.  Publier aux deux endroits à chaque mise à jour, S3 et Pages.
+3.  Comparer les deux copies.
+4.  Changer l'adresse dans le DNS.
+5.  Garder S3 à jour comme porte de sortie, puis le supprimer.
+
+La comparaison est l'étape la plus importante. Les 238 pages du plan du site ont été demandées des deux côtés : 236 étaient identiques, et les deux autres étaient le même article dans ses deux langues, où Cloudflare camoufle une adresse courriel. Les 60 règles de redirection de mes anciennes adresses WordPress menaient toutes au bon article.
+
+## La bascule
+
+À 22 h 01, le DNS a changé. Et le site est tombé.
+
+Pendant deux minutes, de 22:01:44 à 22:03:46, une requête par seconde a mesuré ce que les visiteurs voyaient : des erreurs 522 et 523 d'abord, puis des erreurs et de bonnes réponses en alternance, puis plus rien que des bonnes réponses. C'était le temps que Cloudflare active le domaine. On savait que ça pouvait arriver, mais pas combien de temps ça durerait, parce qu'on n'avait trouvé le chiffre nulle part. Maintenant vous l'avez : si vous déplacez un domaine vers Pages, prévoyez quelques minutes et choisissez une heure tranquille.
+
+Mis à part ça, tout était beau. Les 238 pages répondaient, les redirections aussi, et les 79 sondes de Kuma étaient vertes.
+
+## Fermer la porte derrière soi
+
+Le plan disait de garder S3 une semaine, jusqu'au 23. Finalement, le 19 au matin, quand plus rien n'y écrivait, j'ai donné mon accord pour le supprimer tout de suite.
+
+Avant, Claude Code a comparé les 692 objets du compartiment, un à un, avec ce que Pages servait. Les seules différences étaient trois fichiers que le site régénère et les anciennes pages de redirection, remplacées par des règles. Une copie de sûreté est gardée un mois, et elle s'effacera toute seule en janvier.
+
+C'est une étape facile à sauter. Quand la nouvelle affaire marche, l'ancienne reste là, avec son utilisateur, ses clés d'accès et ses droits, et on finit par oublier pourquoi. Cette fois-ci, le compartiment, l'utilisateur IAM, sa clé et les deux secrets dans GitHub sont tous partis le même jour.
+
+## Ce que ça m'apporte
+
+-   **Un trajet de moins.** Une page n'a plus à aller jusqu'à Amazon pour être lue.
+-   **Des redirections dans un fichier.** Avant, un script recréait les anciennes adresses après chaque publication, parce que la synchronisation les effaçait. C'est rendu une liste dans le dépôt.
+-   **Une vraie page 404 en anglais.** S3 n'offrait qu'une seule page d'erreur pour tout le site, la française, et un petit script renvoyait les visiteurs anglophones ailleurs. Pages prend la bonne tout seul.
+-   **Une clé AWS de moins** à protéger dans GitHub.
+
+Il reste un compromis. Pages publie le site d'un seul bloc et n'accepte pas qu'on dépose un fichier à côté. Or, deux fichiers sont écrits la nuit sans passer par le dépôt : les résultats du [banc d'essai](/banc/) et l'instantané de la console. Il a fallu leur trouver une place, et ça ajoute une pièce au montage. C'est [Bob qui l'explique](/blog/corollaire-le-fichier-a-cote/), avec le défaut qu'il a trouvé en route.
+
+## Mot de la fin
+
+Est-ce que je m'étais trompé en 2022? Je ne pense pas. S3 a servi ce site pendant des années sans me demander grand-chose, et pour quelqu'un qui est déjà chez Amazon, c'est encore un bon choix. À noter aussi que Cloudflare recommande maintenant ses Workers plutôt que Pages pour un nouveau site. Peut-être un sujet pour une autre fois.
+
+Mais si vous avez déjà Cloudflare devant un site statique, je vous encourage à vérifier ce qu'il met vraiment en cache : chez nous, il y avait un CDN sur le dessin, mais pour les pages, c'était surtout un détour.

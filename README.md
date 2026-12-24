@@ -1,6 +1,6 @@
 # labodeludo.dev
 
-Source for [labodeludo.dev](https://labodeludo.dev) — Ludo's homelab/DevOps blog. Built with [Astro](https://astro.build), content in Markdown, deployed to S3.
+Source for [labodeludo.dev](https://labodeludo.dev) — Ludo's homelab/DevOps blog. Built with [Astro](https://astro.build), content in Markdown, deployed to Cloudflare Pages.
 
 Migrated from WordPress in July 2026. WordPress is fully decommissioned; this repo + Cloudflare Pages is the whole site now (S3 until December 2026).
 

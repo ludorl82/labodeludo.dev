@@ -147,7 +147,10 @@ const contexts = JSON.stringify(contextes).replace(/</g, "\\u003c");
         quantPicks[i].replaceChildren(
           ...variants.map((m) => new Option([bitsOf(m), runs.quant(m)].filter((x, k, all) => x && all.indexOf(x) === k).join(" · "), m, false, m === models[i])),
         );
-        quantPicks[i].hidden = variants.length < 2;
+        // Always there once a model is chosen, greyed when the bench measured
+        // one quantization only: hidden, the model looked like it had none.
+        quantPicks[i].hidden = !variants.length;
+        quantPicks[i].disabled = variants.length < 2;
       });
 
       const sets = CARD_SETS.filter((c) => models.some((m) => runs.all(m, c).length) || configs.includes(c));

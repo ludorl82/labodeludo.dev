@@ -33,10 +33,18 @@ export type Measurement = {
   vram_pic_total_mio?: number;
   qualite?: Record<string, string>;
 };
+/** A run with the context nearly full (k3s-iac banc-modeles, « Context
+ *  sizes »): a list of its own, never mixed with the usual runs. */
+export type ContextRun = Measurement & {
+  contexte: number;
+  cache_kv: "f16" | "q8_0";
+  ttft_plein_s?: number;
+  jetons_prompt?: number;
+};
 /** One RTX 3060, the three of them, and the three plus the lab's 8 GB RTX 3050. */
 export const CONFIGS = ["1x3060", "3x3060", "3x3060-1x3050"] as const;
 export type Config = (typeof CONFIGS)[number];
-export type Bench = { genere: string; mesures: Measurement[]; source: "live" | "snapshot" };
+export type Bench = { genere: string; mesures: Measurement[]; contextes: ContextRun[]; source: "live" | "snapshot" };
 
 const URL_LIVE = process.env.BANC_RESULTS_URL ?? "https://labodeludo.dev/banc/resultats.json";
 
@@ -78,12 +86,27 @@ function clean(raw: unknown): Measurement | null {
   return m;
 }
 
+function cleanContext(raw: unknown): ContextRun | null {
+  const m = clean(raw);
+  if (!m) return null;
+  const r = raw as Record<string, unknown>;
+  if (!Number.isInteger(r.contexte) || (r.contexte as number) < 1024 || (r.contexte as number) > 2 ** 24) return null;
+  if (r.cache_kv !== "f16" && r.cache_kv !== "q8_0") return null;
+  const c: ContextRun = { ...m, contexte: r.contexte as number, cache_kv: r.cache_kv };
+  for (const k of ["ttft_plein_s", "jetons_prompt"] as const) {
+    const v = r[k];
+    if (typeof v === "number" && Number.isFinite(v) && v >= 0) c[k] = v;
+  }
+  return c;
+}
+
 function parse(raw: unknown, source: Bench["source"]): Bench | null {
   if (!raw || typeof raw !== "object") return null;
-  const r = raw as { genere?: unknown; mesures?: unknown };
+  const r = raw as { genere?: unknown; mesures?: unknown; contextes?: unknown };
   if (typeof r.genere !== "string" || Number.isNaN(Date.parse(r.genere)) || !Array.isArray(r.mesures)) return null;
   const mesures = r.mesures.map(clean).filter((m): m is Measurement => m !== null);
-  return mesures.length ? { genere: r.genere, mesures, source } : null;
+  const contextes = (Array.isArray(r.contextes) ? r.contextes : []).map(cleanContext).filter((m): m is ContextRun => m !== null);
+  return mesures.length ? { genere: r.genere, mesures, contextes, source } : null;
 }
 
 let cached: Promise<Bench> | undefined;

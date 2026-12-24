@@ -4,7 +4,8 @@
  * The first one is the reference: it wears the green, and the others' gaps
  * are given against it. Several sets of cards and both engines can be chosen
  * at once: one bar each. The address holds the whole choice, so a comparison
- * can be shared: ?m=<model>,<model>&cartes=<cards>,<cards>&moteur=<engine>.
+ * can be shared: ?m=<model>,<model>&cartes=<cards>,<cards>&moteur=<engine>
+ * &contexte=<size>,<size> (0: the usual run, 8k almost empty).
  */
 import "../styles/banc-chart.css";
 import { benchModels, loadBench } from "../lib/banc";
@@ -13,22 +14,25 @@ interface Props {
   lang?: "fr" | "en";
 }
 const { lang = "fr" } = Astro.props;
-const { mesures } = await loadBench();
+const { mesures, contextes } = await loadBench();
 const pages = (await benchModels()).map((m) => m.id);
 const t = lang === "en"
   ? {
-      cards: "Cards", engine: "Engine", models: "Models", reference: "Reference", model: "Model", none: "none",
+      cards: "Cards", engine: "Engine", context: "Context",
+      full: "Context: the usual run has 8k, almost empty. « Full » means the model first reads enough text to fill it, as in a long conversation; the first token then waits for all of it to be read. Only a few models are measured that way.", models: "Models", reference: "Reference", model: "Model", none: "none",
       fits: "Does it run?", all: "Output speed, on every set of cards and engine the bench tried.", figures: "The figures",
-      gap: "Pick several sets of cards or both engines to see them together. Gaps are measured against the green bar: the reference, on the first of your choices where it has a figure. Each figure is the latest the bench has.",
+      gap: "Pick several choices on a row to see them together. Gaps are measured against the green bar: the reference, on the first of your choices where it has a figure. Each figure is the latest the bench has.",
       share: "The address of this page holds your choice: copy it to share the comparison.",
     }
   : {
-      cards: "Cartes", engine: "Moteur", models: "Modèles", reference: "Référence", model: "Modèle", none: "aucun",
+      cards: "Cartes", engine: "Moteur", context: "Contexte",
+      full: "Contexte : l'essai habituel en a 8k, presque vide. « Plein » veut dire que le modèle lit d'abord assez de texte pour le remplir, comme dans une longue conversation ; le premier jeton attend alors que tout soit lu. Quelques modèles seulement sont mesurés comme ça.", models: "Modèles", reference: "Référence", model: "Modèle", none: "aucun",
       fits: "Est-ce qu'il roule?", all: "La vitesse d'écriture, sur tous les jeux de cartes et les moteurs que le banc a essayés.", figures: "Les chiffres",
-      gap: "Choisis plusieurs jeux de cartes ou les deux moteurs pour les voir ensemble. Les écarts sont calculés par rapport à la barre verte : la référence, sur le premier de tes choix où elle a un chiffre. Chaque chiffre est le dernier que le banc a.",
+      gap: "Allume plusieurs choix sur une rangée pour les voir ensemble. Les écarts sont calculés par rapport à la barre verte : la référence, sur le premier de tes choix où elle a un chiffre. Chaque chiffre est le dernier que le banc a.",
       share: "L'adresse de la page contient ton choix : copie-la pour partager la comparaison.",
     };
 const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
+const contexts = JSON.stringify(contextes).replace(/</g, "\\u003c");
 ---
 
 <section class="bench-chart comparer" data-bench-compare data-lang={lang} data-pages={JSON.stringify(pages)}>
@@ -49,14 +53,18 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
   <div class="controls">
     <div class="control" role="group" aria-label={t.cards}><span class="label">{t.cards}</span><div class="choices" data-cards></div></div>
     <div class="control" role="group" aria-label={t.engine}><span class="label">{t.engine}</span><div class="choices" data-engine></div></div>
+    <div class="control" role="group" aria-label={t.context}><span class="label">{t.context}</span><div class="choices" data-context></div></div>
+    <p class="how" data-context-how>{t.full}</p>
   </div>
   <div class="metrics" data-metrics></div>
   <p class="how">{t.share}</p>
   <script type="application/json" data-rows is:inline set:html={json} />
+  <script type="application/json" data-contexts is:inline set:html={contexts} />
 </section>
 
 <script>
   import { CARD_SETS, ENGINE_NAMES, METRICS, Runs, TEXT, choices, el, num, onBench, spills, toggle, track, type Engine, type Lang } from "../lib/banc-chart";
+  import type { ContextRun } from "../lib/banc";
 
   const root = document.querySelector<HTMLElement>("[data-bench-compare]");
   if (root) {
@@ -77,11 +85,17 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
     let chosen = configs.length > 0;
     let engines = among(allEngines, "moteur");
     if (!engines.length) engines = ["llamacpp"];
+    // « 0 » is the usual run; the others are sizes, full.
+    const linkedContexts = (asked.get("contexte") ?? "").split(",").filter((c) => /^\d{1,8}$/.test(c));
+    let contexts = [...linkedContexts];
+    let contextTouched = false;
     let runs: Runs;
 
     /** Names the bench knows, at least two of them, on cards they share. */
     const settle = () => {
       models = models.filter((m) => runs.models.includes(m));
+      contexts = ["0", ...runs.sizes.map(String)].filter((c) => contexts.includes(c));
+      if (!contexts.length) contexts = ["0"];
       const fit = (c: string, among: string[]) => among.filter((m) => engines.some((e) => runs.ok(m, c, e))).length;
       if (!chosen) {
         const best = (among: string[]) => [...CARD_SETS].sort((a, b) => fit(b, among) - fit(a, among))[0];
@@ -106,7 +120,7 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
 
     const draw = () => {
       settle();
-      const query = `?m=${models.map(encodeURIComponent).join(",")}${chosen ? `&cartes=${configs.join(",")}` : ""}${engines.join() === "llamacpp" ? "" : `&moteur=${engines.join(",")}`}`;
+      const query = `?m=${models.map(encodeURIComponent).join(",")}${chosen ? `&cartes=${configs.join(",")}` : ""}${engines.join() === "llamacpp" ? "" : `&moteur=${engines.join(",")}`}${contexts.join() === "0" ? "" : `&contexte=${contexts.join(",")}`}`;
       history.replaceState(null, "", query);
       // The other language keeps the choice.
       document.querySelectorAll<HTMLAnchorElement>('a[href*="/banc/comparer/"]').forEach((a) => {
@@ -130,8 +144,18 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
         draw();
       });
       const offered = allEngines.filter((e) => engines.includes(e) || models.some((m) => CARD_SETS.some((c) => runs.ok(m, c, e))));
+      $("engine").parentElement!.hidden = offered.length < 2;
       choices($("engine"), offered.map((e) => ({ key: e, label: ENGINE_NAMES[e] })), engines, (k) => {
         engines = toggle(allEngines, engines, k);
+        draw();
+      });
+
+      const contextName = (c: string) => (c === "0" ? T.usual : T.full(Math.round(+c / 1024)));
+      const contextKeys = ["0", ...runs.sizes.map(String)];
+      $("context").parentElement!.hidden = $("context-how").hidden = contextKeys.length < 2;
+      choices($("context"), contextKeys.map((c) => ({ key: c, label: contextName(c) })), contexts, (k) => {
+        contexts = toggle(contextKeys, contexts, k);
+        contextTouched = true;
         draw();
       });
 
@@ -167,20 +191,25 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
         }),
       );
 
-      const pairs = configs.flatMap((config) => engines.map((engine) => ({
-        config, engine,
-        label: [configs.length > 1 && T.cards[config], engines.length > 1 && ENGINE_NAMES[engine]].filter(Boolean).join(" · "),
-      })));
+      const choicesMade = configs.flatMap((config) => engines.flatMap((engine) => contexts.map((context) => ({
+        config, engine, size: +context,
+        label: [configs.length > 1 && T.cards[config], engines.length > 1 && ENGINE_NAMES[engine], contexts.length > 1 && contextName(context)].filter(Boolean).join(" · "),
+      }))));
       $("metrics").replaceChildren(
-        ...METRICS.map((metric) => {
+        // The suites run with the usual context only.
+        ...METRICS.filter((m) => !m.suite || contexts.includes("0")).map((metric) => {
+          const pairs = metric.suite ? choicesMade.filter((p) => !p.size) : choicesMade;
           const bars = models.flatMap((model, i) => {
-            const cells = pairs.map((p) => ({ model, i, label: p.label, cell: runs.cell(model, p.config, p.engine, metric, lang) }));
+            const cells = pairs.map((p) => ({ model, i, label: p.label, size: p.size, cell: p.size
+              ? runs.contextCell(model, p.config, p.engine, p.size, metric, lang)
+              : runs.cell(model, p.config, p.engine, metric, lang) }));
             // A choice without a figure is no line: the table above says why.
             // A model without any says so, once.
             const ok = cells.filter(({ cell }) => cell.kind === "ok");
-            if (ok.length) return ok;
+            // The table does not know the sizes: one refused is said here, once.
+            if (ok.length) return metric === output ? cells.filter(({ cell, size }) => cell.kind === "ok" || (size && cell.text !== T.none)) : ok;
             // It ran, without this figure: « does not fit » elsewhere is not why.
-            const ran = pairs.some((p) => runs.ok(model, p.config, p.engine));
+            const ran = pairs.some((p) => (p.size ? runs.context(model, p.config, p.engine, p.size)?.statut === "ok" : runs.ok(model, p.config, p.engine)));
             const said = cells.find(({ cell }) => (cell.text === T.none) === ran) ?? cells[0];
             return [{ ...said, label: "" }];
           });
@@ -192,18 +221,25 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
           if (metric.low) title.append(" ", el("span", "faint", T.low));
           const list = el("ul");
           bars.forEach((bar) => {
-            const { cell, model, label } = bar;
+            const { cell, model, label, size } = bar;
             const li = el("li");
             const val = el("span", cell.kind === "ok" ? "val" : "val missing", cell.text);
             // No percentage on a suite: one answer in eight is not « 14 % ».
             if (bar !== reference && ref && cell.kind === "ok" && !metric.suite) {
-              const gap = Math.round((cell.value / ref - 1) * 100);
-              val.append(" ", el("span", "gap", gap ? `${gap > 0 ? "+" : "−"}${num(Math.abs(gap), 0, lang)}${lang === "fr" ? "\u00a0" : ""}%` : "="));
+              const ratio = cell.value / ref;
+              const gap = Math.round((ratio - 1) * 100);
+              val.append(" ", el("span", "gap", ratio >= 10 ? `× ${num(ratio, 0, lang)}` : gap ? `${gap > 0 ? "+" : "−"}${num(Math.abs(gap), 0, lang)}${lang === "fr" ? "\u00a0" : ""}%` : "="));
             }
             const name = el("span", "name", model);
             const quant = cell.kind === "ok" ? cell.run.quant : "";
             if (quant) name.append(" ", el("span", "faint", quant));
             if (label) name.append(el("span", "faint note", label));
+            if (size && cell.kind === "ok") {
+              const run = cell.run as ContextRun;
+              if (run.cache_kv === "q8_0") name.append(el("span", "faint note", T.cache8));
+              const memory = metric.key === "memoire" ? runs.memory8(run) : undefined;
+              if (memory) name.append(el("span", "faint note", T.memory8(`${num(memory / 1024, 1, lang)} ${metric.unit[lang]}`)));
+            }
             li.append(name, val);
             // No empty bar for a figure that does not exist: it reads as zero.
             if (cell.kind === "ok") li.append(track(cell.value / max, bar === reference));
@@ -229,6 +265,7 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
       // A model newer than the build is only in the live figures: the first
       // drawing dropped it from the link, the second takes it back.
       if (!touched && linked.length) models = [...linked];
+      if (!contextTouched) contexts = [...linkedContexts];
       draw();
     });
   }
@@ -335,6 +372,14 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
 
   .comparer .controls {
     margin-bottom: 1.75rem;
+  }
+
+  .bench-chart .control[hidden] {
+    display: none;
+  }
+
+  .comparer .controls .how {
+    margin: 0;
   }
 
   .comparer .metrics {

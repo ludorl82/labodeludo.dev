@@ -71,7 +71,9 @@ const json = JSON.stringify(mesures).replace(/</g, "\\u003c");
         configs = toggle<string>(CARD_SETS, configs, k);
         draw();
       });
-      choices($("engine"), allEngines.map((e) => ({ key: e, label: ENGINE_NAMES[e] })), engines, (k) => {
+      const offered = allEngines.filter((e) => engines.includes(e) || CARD_SETS.some((c) => runs.has(c, e)));
+      $("engine").parentElement!.hidden = offered.length < 2;
+      choices($("engine"), offered.map((e) => ({ key: e, label: ENGINE_NAMES[e] })), engines, (k) => {
         engines = toggle(allEngines, engines, k);
         draw();
       });

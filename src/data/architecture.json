@@ -156,6 +156,11 @@
       "to": "cluster:k3s"
     },
     {
+      "from": "app:litellm",
+      "kind": "part-of",
+      "to": "cluster:k3s"
+    },
+    {
       "from": "app:logging",
       "kind": "uses",
       "to": "bucket:homelab-backups-telepitpit-com"
@@ -221,11 +226,6 @@
       "to": "external:nas"
     },
     {
-      "from": "app:qwen-relief",
-      "kind": "part-of",
-      "to": "cluster:k3s"
-    },
-    {
       "from": "app:radar",
       "kind": "part-of",
       "to": "cluster:k3s"
@@ -267,6 +267,11 @@
     },
     {
       "from": "app:visites-pitonnes",
+      "kind": "part-of",
+      "to": "cluster:k3s"
+    },
+    {
+      "from": "app:voix",
       "kind": "part-of",
       "to": "cluster:k3s"
     },
@@ -726,6 +731,11 @@
       "to": "app:banc-modeles"
     },
     {
+      "from": "workload:banc-modeles/banc-voix",
+      "kind": "part-of",
+      "to": "app:banc-modeles"
+    },
+    {
       "from": "workload:bge-m3/bge-m3",
       "kind": "part-of",
       "to": "app:bge-m3"
@@ -826,6 +836,11 @@
       "to": "app:labodeludo"
     },
     {
+      "from": "workload:litellm/litellm",
+      "kind": "part-of",
+      "to": "app:litellm"
+    },
+    {
       "from": "workload:logging/alloy",
       "kind": "part-of",
       "to": "app:logging"
@@ -896,11 +911,6 @@
       "to": "app:numeriseur"
     },
     {
-      "from": "workload:qwen-relief/qwen-relief",
-      "kind": "part-of",
-      "to": "app:qwen-relief"
-    },
-    {
       "from": "workload:unifi/unifi",
       "kind": "part-of",
       "to": "app:unifi"
@@ -914,9 +924,19 @@
       "from": "workload:visites-pitonnes/visites-pitonnes",
       "kind": "part-of",
       "to": "app:visites-pitonnes"
+    },
+    {
+      "from": "workload:voix/voix",
+      "kind": "part-of",
+      "to": "app:voix"
+    },
+    {
+      "from": "workload:voix/voix",
+      "kind": "pinned-to",
+      "to": "host:vega"
     }
   ],
-  "generated": "2026-12-23T14:54:30+00:00",
+  "generated": "2026-12-24T07:39:17+00:00",
   "nodes": [
     {
       "id": "access:cronicle",
@@ -1234,6 +1254,18 @@
       "source": "argocd/apps/labodeludo.yaml"
     },
     {
+      "id": "app:litellm",
+      "kind": "app",
+      "label": "litellm",
+      "layer": "cluster",
+      "meta": {
+        "namespace": "litellm",
+        "path": "litellm"
+      },
+      "repo": "k3s-iac-public",
+      "source": "argocd/apps/litellm.yaml"
+    },
+    {
       "id": "app:logging",
       "kind": "app",
       "label": "logging",
@@ -1314,18 +1346,6 @@
       },
       "repo": "k3s-iac-public",
       "source": "argocd/apps/plex.yaml"
-    },
-    {
-      "id": "app:qwen-relief",
-      "kind": "app",
-      "label": "qwen-relief",
-      "layer": "cluster",
-      "meta": {
-        "namespace": "qwen-relief",
-        "path": "qwen-relief"
-      },
-      "repo": "k3s-iac-public",
-      "source": "argocd/apps/qwen-relief.yaml"
     },
     {
       "id": "app:radar",
@@ -1413,6 +1433,18 @@
       },
       "repo": "k3s-iac-public",
       "source": "argocd/apps/visites-pitonnes.yaml"
+    },
+    {
+      "id": "app:voix",
+      "kind": "app",
+      "label": "voix",
+      "layer": "cluster",
+      "meta": {
+        "namespace": "voix",
+        "path": "voix"
+      },
+      "repo": "k3s-iac-public",
+      "source": "argocd/apps/voix.yaml"
     },
     {
       "id": "bucket:backups-portecles-telepitpit-com",
@@ -2539,6 +2571,17 @@
       "source": "banc-modeles/cronjob.yaml"
     },
     {
+      "id": "workload:banc-modeles/banc-voix",
+      "kind": "workload",
+      "label": "banc-voix",
+      "layer": "cluster",
+      "meta": {
+        "kind": "CronJob"
+      },
+      "repo": "k3s-iac-public",
+      "source": "banc-modeles/cronjob-voix.yaml"
+    },
+    {
       "id": "workload:bge-m3/bge-m3",
       "kind": "workload",
       "label": "bge-m3",
@@ -2694,6 +2737,17 @@
       "source": "labodeludo/gh-runner.yaml"
     },
     {
+      "id": "workload:litellm/litellm",
+      "kind": "workload",
+      "label": "litellm",
+      "layer": "cluster",
+      "meta": {
+        "kind": "Deployment"
+      },
+      "repo": "k3s-iac-public",
+      "source": "litellm/deployment.yaml"
+    },
+    {
       "id": "workload:logging/alloy",
       "kind": "workload",
       "label": "alloy",
@@ -2805,17 +2859,6 @@
       "source": "numeriseur/deployment.yaml"
     },
     {
-      "id": "workload:qwen-relief/qwen-relief",
-      "kind": "workload",
-      "label": "qwen-relief",
-      "layer": "cluster",
-      "meta": {
-        "kind": "Deployment"
-      },
-      "repo": "k3s-iac-public",
-      "source": "qwen-relief/deployment.yaml"
-    },
-    {
       "id": "workload:unifi/unifi",
       "kind": "workload",
       "label": "unifi",
@@ -2849,6 +2892,17 @@
       },
       "repo": "k3s-iac-public",
       "source": "visites-pitonnes/cronjob.yaml"
+    },
+    {
+      "id": "workload:voix/voix",
+      "kind": "workload",
+      "label": "voix",
+      "layer": "cluster",
+      "meta": {
+        "kind": "Deployment"
+      },
+      "repo": "k3s-iac-public",
+      "source": "voix/deployment.yaml"
     }
   ],
   "sources": {
@@ -2857,16 +2911,16 @@
       "date": "2026-12-21T11:08:45-05:00"
     },
     "cloudflare-iac-public": {
-      "commit": "5ae0ac2",
-      "date": "2026-12-22T22:51:36-05:00"
+      "commit": "b250501",
+      "date": "2026-12-24T00:15:09-05:00"
     },
     "k3s-iac-public": {
-      "commit": "46e076c",
-      "date": "2026-12-23T09:46:44-05:00"
+      "commit": "4e7d37f",
+      "date": "2026-12-24T00:13:48-05:00"
     },
     "nixos-iac-public": {
-      "commit": "8ee0de5",
-      "date": "2026-12-23T06:42:39-05:00"
+      "commit": "8e35fff",
+      "date": "2026-12-24T00:00:59-05:00"
     }
   },
   "topologyVersion": 1

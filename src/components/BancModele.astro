@@ -47,18 +47,17 @@ const T = en
       three: "Three 12 GB RTX 3060s",
       four: "The three, plus an 8 GB RTX 3050",
       ok: (r: Measurement) => `yes: ${num(r.decode_jps, 1)} tokens per second (${engine(r)}, ${day(r.date)})`,
-      spill: (r: Measurement, whole?: string) =>
-        `yes, but it spills over under ${ENGINES[r.moteur]}: ${Math.floor((r.part_gpu ?? 0) * 100)}% of the model on the ${cards(r.config) === 1 ? "card" : "cards"}, the rest on the processor, ${num(r.decode_jps, 1)} tokens per second` +
-        (whole ? `; it fits whole under ${whole}` : ""),
+      spill: (r: Measurement) =>
+        `yes, but it spills over: ${Math.floor((r.part_gpu ?? 0) * 100)}% of the model on the ${cards(r.config) === 1 ? "card" : "cards"}, the rest on the processor, ${num(r.decode_jps, 1)} tokens per second`,
       statuts: { ne_rentre_pas: "no, it does not fit", trop_gros: "no, too big", introuvable: "not tested: the model was not found", echec: "the test failed" } as Record<string, string>,
       failed: "the test failed",
       none: "not tested",
       compare: "Compare it with other models →",
       watch: "▶ Watch the test: a real answer replayed at its measured speed",
       latest: "Latest measurements",
-      latestNote: "The most recent run for each set of cards and each engine. Output is the speed at which the model writes its answer, input the speed at which it reads a long question.",
+      latestNote: "The most recent run for each set of cards. Output is the speed at which the model writes its answer, input the speed at which it reads a long question.",
       chart: "Output speed, release after release",
-      chartNote: "Tokens generated per second at each run that fit, by engine. Same scale on every chart.",
+      chartNote: "Tokens generated per second at each run that fit, under llama.cpp. Same scale on every chart.",
       chartOne: "One card",
       chartThree: "Three cards",
       chartFour: "Four cards",
@@ -84,18 +83,17 @@ const T = en
       three: "Trois RTX 3060 de 12 Go",
       four: "Les trois, plus une RTX 3050 de 8 Go",
       ok: (r: Measurement) => `oui : ${num(r.decode_jps, 1)} jetons par seconde (${engine(r)}, ${day(r.date)})`,
-      spill: (r: Measurement, whole?: string) =>
-        `oui, mais il déborde sous ${ENGINES[r.moteur]} : ${Math.floor((r.part_gpu ?? 0) * 100)} % du modèle sur ${cards(r.config) === 1 ? "la carte" : "les cartes"}, le reste sur le processeur, ${num(r.decode_jps, 1)} jetons par seconde` +
-        (whole ? ` ; il tient en entier sous ${whole}` : ""),
+      spill: (r: Measurement) =>
+        `oui, mais il déborde : ${Math.floor((r.part_gpu ?? 0) * 100)} % du modèle sur ${cards(r.config) === 1 ? "la carte" : "les cartes"}, le reste sur le processeur, ${num(r.decode_jps, 1)} jetons par seconde`,
       statuts: { ne_rentre_pas: "non, il n'entre pas", trop_gros: "non, trop gros", introuvable: "pas essayé : le modèle était introuvable", echec: "essai raté" } as Record<string, string>,
       failed: "essai raté",
       none: "pas essayé",
       compare: "Le comparer à d'autres modèles →",
       watch: "▶ Voir l'essai : une vraie réponse rejouée à sa vitesse mesurée",
       latest: "Dernières mesures",
-      latestNote: "L'essai le plus récent pour chaque jeu de cartes et chaque moteur. L'écriture est la vitesse à laquelle le modèle rédige sa réponse, la lecture celle à laquelle il lit une longue question.",
+      latestNote: "L'essai le plus récent pour chaque jeu de cartes. L'écriture est la vitesse à laquelle le modèle rédige sa réponse, la lecture celle à laquelle il lit une longue question.",
       chart: "Vitesse d'écriture, version après version",
-      chartNote: "Jetons générés par seconde à chaque essai réussi, par moteur. Même échelle sur tous les graphiques.",
+      chartNote: "Jetons générés par seconde à chaque essai réussi, sous llama.cpp. Même échelle sur tous les graphiques.",
       chartOne: "Une carte",
       chartThree: "Trois cartes",
       chartFour: "Quatre cartes",
@@ -112,7 +110,7 @@ const T = en
 
 const words = (v: Verdict) =>
   v.kind === "ok" ? T.ok(v.run)
-  : v.kind === "deborde" ? T.spill(v.run, v.wholeUnder)
+  : v.kind === "deborde" ? T.spill(v.run)
   : v.kind === "statut" ? (T.statuts[v.statut] ?? T.failed)
   : T.none;
 // One card and three always answer, « not tested » included: they are the
@@ -127,10 +125,10 @@ const last = mesures[mesures.length - 1];
 // The size comes from a run that loaded the model: a model that never fit has none worth printing.
 const size = [...mesures].reverse().find((m) => m.statut === "ok" && m.taille_go)?.taille_go;
 
-// The latest run of each (cards, engine), cards first.
+// The latest run on each set of cards.
 const latestBy = new Map<string, Measurement>();
-for (const m of mesures) latestBy.set(`${m.config}|${m.moteur}`, m);
-const latest = [...latestBy.values()].sort((a, b) => cards(a.config) - cards(b.config) || a.moteur.localeCompare(b.moteur));
+for (const m of mesures) latestBy.set(m.config, m);
+const latest = [...latestBy.values()].sort((a, b) => cards(a.config) - cards(b.config));
 const history = [...mesures].reverse();
 
 const row = (m: Measurement) => {
@@ -151,11 +149,8 @@ const row = (m: Measurement) => {
 const NUMERIC = (i: number) => i === 2 || i >= 4;
 
 // ── The chart: output speed over time, one small chart per set of cards,
-// one line per engine. Drawn only when a line has at least two points.
-// Two series, told apart by more than colour: llama.cpp (the engine the lab
-// serves with) is a solid green line with filled dots; Ollama, the
-// comparison, is a dashed gray line with hollow dots. Each line is named at
-// its end. The table below is the same data as text.
+// llama.cpp's line, named at its end. Drawn only when a line has at least two
+// points. The table below is the same data as text.
 const W = 380, H = 210, L = 34, R = 104, TOP = 14, B = 26;
 type Point = { x: number; y: number; m: Measurement };
 const okRuns = mesures.filter((m) => m.statut === "ok" && m.decode_jps);
@@ -170,7 +165,7 @@ const X = (d: string) => (t1 === t0 ? (L + W - R) / 2 : L + ((utc(d).getTime() -
 const Y = (v: number) => H - B - (v / top.max) * (H - B - TOP);
 const ticks = Array.from({ length: Math.round(top.max / top.step) + 1 }, (_, i) => i * top.step);
 const charts = CONFIGS.map((config) => {
-  const series = (["llamacpp", "ollama"] as const)
+  const series = (["llamacpp"] as const)
     .map((eng) => {
       const pts: Point[] = okRuns
         .filter((m) => m.config === config && m.moteur === eng)
@@ -492,7 +487,7 @@ const showChart = charts.some((c) => c.series.some((s) => s.pts.length >= 2));
   }
 
   /* #55b455: the site's green, one step darker so it sits in the lightness
-     band a data mark needs on black. Gray is the comparison series. */
+     band a data mark needs on black. */
   .serie.llamacpp path {
     stroke: #55b455;
   }
@@ -500,17 +495,6 @@ const showChart = charts.some((c) => c.series.some((s) => s.pts.length >= 2));
   .serie.llamacpp .dot {
     fill: #55b455;
     stroke: var(--bg);
-    stroke-width: 2;
-  }
-
-  .serie.ollama path {
-    stroke: #8a8a8a;
-    stroke-dasharray: 6 4;
-  }
-
-  .serie.ollama .dot {
-    fill: var(--bg);
-    stroke: #8a8a8a;
     stroke-width: 2;
   }
 

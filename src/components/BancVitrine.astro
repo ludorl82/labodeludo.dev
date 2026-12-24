@@ -30,12 +30,12 @@ const pages = (await benchModels()).map((m) => m.id);
 const t = en
   ? {
       title: "The ranking",
-      how: "One line per model and quantization. For each set of cards, the latest run of each engine, and the faster of the two is shown. The scores are those of its most recent run. Ranked by the Québécois score, then the other two tests, then output speed. Eight questions only, graded as is: the test is sometimes wrong, and ties are common.",
+      how: "One line per model and quantization. For each set of cards, the latest run under llama.cpp. The scores are those of its most recent run. Ranked by the Québécois score, then the other two tests, then output speed. Eight questions only, graded as is: the test is sometimes wrong, and ties are common.",
       loading: "Loading the results…",
     }
   : {
       title: "Le palmarès",
-      how: "Une ligne par modèle et par quantification. Pour chaque jeu de cartes, le dernier essai de chaque moteur, et le plus rapide des deux est affiché. Les notes sont celles de son essai le plus récent. Classé par la note de québécois, puis les deux autres tests, puis la vitesse d'écriture. Huit questions seulement, notées brut : le test se trompe parfois, et les égalités sont fréquentes.",
+      how: "Une ligne par modèle et par quantification. Pour chaque jeu de cartes, le dernier essai sous llama.cpp. Les notes sont celles de son essai le plus récent. Classé par la note de québécois, puis les deux autres tests, puis la vitesse d'écriture. Huit questions seulement, notées brut : le test se trompe parfois, et les égalités sont fréquentes.",
       loading: "Chargement des résultats…",
     };
 ---
@@ -84,29 +84,22 @@ const t = en
     fetch("/banc/resultats.json", { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((res) => {
-        const measurements: Measurement[] = Array.isArray(res.mesures) ? res.mesures : [];
-        // For each model and set of cards: the latest run of EACH engine, then
-        // the fastest of those that fit. The same model is measured under
-        // llama.cpp and Ollama, often a day apart and at different speeds; the
-        // plain latest run would show whichever engine happened to go last.
+        // llama.cpp only: see src/lib/banc.ts.
+        const measurements: Measurement[] = Array.isArray(res.mesures) ? res.mesures.filter((m: Measurement) => m.moteur === "llamacpp") : [];
+        // For each model, quantization and set of cards: the latest run.
         const latest = new Map<string, Measurement>();
         for (const m of measurements) {
-          const k = `${m.modele}|${m.quant ?? ""}|${m.config}|${m.moteur ?? ""}`;
+          const k = `${m.modele}|${m.quant ?? ""}|${m.config}`;
           if (!latest.has(k) || latest.get(k)!.date < m.date) latest.set(k, m);
         }
-        const speed = (r: Measurement) => (r.statut === "ok" ? r.decode_jps ?? 0 : -1);
         const models = new Map<string, { name: string; runs: Record<string, Measurement> }>();
         for (const m of latest.values()) {
           const name = m.modele + (m.quant ? ` (${m.quant})` : "");
           if (!models.has(name)) models.set(name, { name, runs: {} });
-          const runs = models.get(name)!.runs;
-          const cur = runs[m.config];
-          if (!cur || speed(m) > speed(cur) || (speed(m) === speed(cur) && m.date > cur.date)) runs[m.config] = m;
+          models.get(name)!.runs[m.config] = m;
         }
         // The scores are those of the model's most recent run that has any,
-        // whichever engine and cards: they vary from one run to the next, and
-        // tying them to the fastest run would rank on a number picked for
-        // another reason.
+        // whichever cards.
         const scored = new Map<string, Measurement>();
         for (const m of measurements) {
           if (m.statut !== "ok" || !m.qualite?.quebecois) continue;
@@ -147,7 +140,7 @@ const t = en
             const r = x.runs[config];
             // Few models go on four cards: no « not measured » for the others.
             if (!r && config === "3x3060-1x3050") continue;
-            const text = !r ? S.none : r.statut === "ok" && r.decode_jps ? `${speeds(r)} (${r.moteur === "llamacpp" ? "llama.cpp" : "Ollama"})` : S.statuts[r.statut] ?? r.statut;
+            const text = !r ? S.none : r.statut === "ok" && r.decode_jps ? speeds(r) : S.statuts[r.statut] ?? r.statut;
             sub.append(el("span", `${label} : ${text}`, r && r.statut === "ok" ? "fits" : "nofit"));
           }
           const test = tests.find((y) => x.name === y.id || x.name.startsWith(`${y.id} (`));

@@ -4,16 +4,16 @@
  * browser: it must not import a VALUE from ./banc, which carries the whole
  * committed results file.
  *
- * Two models are compared under the same conditions only: the same cards and
- * the same engine, the reader's choice of each. A model's name comes from
+ * Two models are compared under the same conditions only: the same cards, the
+ * reader's choice, and the same engine, llama.cpp. A model's name comes from
  * Hugging Face: everything here is written with textContent.
  */
 import type { ContextRun, Measurement } from "./banc";
 
 export type Lang = "fr" | "en";
-export type Engine = Measurement["moteur"];
 export const CARD_SETS = ["1x3060", "3x3060", "3x3060-1x3050"] as const;
-export const ENGINE_NAMES: Record<Engine, string> = { llamacpp: "llama.cpp", ollama: "Ollama" };
+/** « llama.cpp b13409 », for a bar's title. */
+export const engineOf = (m: Measurement) => `llama.cpp ${m.version}`;
 
 type Metric = {
   key: string;
@@ -78,54 +78,54 @@ export type Cell =
   | { kind: "ok"; run: Measurement; value: number; text: string }
   | { kind: "none"; text: string };
 
-/** The bench, looked up by model, cards and engine. */
+/** The bench, looked up by model and cards. */
 export class Runs {
   private by = new Map<string, Measurement[]>();
   readonly models: string[];
   /** The context sizes the bench filled, smallest first. */
   readonly sizes: number[];
 
-  constructor(rows: Measurement[], private contexts: ContextRun[] = []) {
+  constructor(all: Measurement[], private contexts: ContextRun[] = []) {
     this.sizes = [...new Set(contexts.map((m) => m.contexte))].sort((a, b) => a - b);
+    // The live file is read as is: only llama.cpp is shown (see ./banc).
+    const rows = all.filter((m) => m.moteur === "llamacpp");
     // Oldest first, so the last of a list is the latest.
     for (const row of [...rows].sort((a, b) => a.date.localeCompare(b.date))) {
-      // The same quantization, « Q4_0 » from Ollama and « q4_0 » from a file name.
+      // « q4_0 » in some file names, « Q4_0 » in others.
       const m = row.quant ? { ...row, quant: row.quant.toUpperCase() } : row;
-      const k = `${m.modele}|${m.config}|${m.moteur}`;
+      const k = `${m.modele}|${m.config}`;
       this.by.set(k, [...(this.by.get(k) ?? []), m]);
     }
     this.models = [...new Set(rows.map((m) => m.modele))].sort((a, b) => a.localeCompare(b));
   }
 
-  all(model: string, config: string, engine: Engine): Measurement[] {
-    return this.by.get(`${model}|${config}|${engine}`) ?? [];
+  all(model: string, config: string): Measurement[] {
+    return this.by.get(`${model}|${config}`) ?? [];
   }
 
   /** The latest run that worked. */
-  ok(model: string, config: string, engine: Engine): Measurement | undefined {
-    return this.all(model, config, engine).findLast((m) => m.statut === "ok");
+  ok(model: string, config: string): Measurement | undefined {
+    return this.all(model, config).findLast((m) => m.statut === "ok");
   }
 
   /** The model's quantization: its latest recorded one, « Q4_K_M » (empty if
-   *  no run recorded any). The chosen engine's first: the two may differ. */
-  quant(model: string, engine: Engine): string {
-    const of = (e: Engine) =>
-      CARD_SETS.flatMap((c) => this.all(model, c, e))
-        .filter((m) => m.quant)
-        .reduce<Measurement | undefined>((a, b) => (a && a.date > b.date ? a : b), undefined)?.quant;
-    return of(engine) ?? of(engine === "ollama" ? "llamacpp" : "ollama") ?? "";
+   *  no run recorded any). */
+  quant(model: string): string {
+    return CARD_SETS.flatMap((c) => this.all(model, c))
+      .filter((m) => m.quant)
+      .reduce<Measurement | undefined>((a, b) => (a && a.date > b.date ? a : b), undefined)?.quant ?? "";
   }
 
   /** The run with a context of `size` full. The 16-bit cache first; the 8-bit
    *  one is what the bench tries when 16 bits do not fit. */
-  context(model: string, config: string, engine: Engine, size: number): ContextRun | undefined {
-    const of = this.contexts.filter((m) => m.modele === model && m.config === config && m.moteur === engine && m.contexte === size);
+  context(model: string, config: string, size: number): ContextRun | undefined {
+    const of = this.contexts.filter((m) => m.modele === model && m.config === config && m.contexte === size);
     const ok = of.filter((m) => m.statut === "ok");
     return ok.find((m) => m.cache_kv === "f16") ?? ok[0] ?? of[0];
   }
 
-  contextCell(model: string, config: string, engine: Engine, size: number, metric: Metric, lang: Lang): Cell {
-    const run = this.context(model, config, engine, size);
+  contextCell(model: string, config: string, size: number, metric: Metric, lang: Lang): Cell {
+    const run = this.context(model, config, size);
     if (!run) return { kind: "none", text: TEXT[lang].none };
     if (run.statut !== "ok") return { kind: "none", text: TEXT[lang].status[run.statut] ?? run.statut };
     const value = (metric.full ?? metric.value)(run);
@@ -139,7 +139,7 @@ export class Runs {
   memory8(run: ContextRun): number | undefined {
     if (run.cache_kv !== "f16" || !run.vram_pic_total_mio) return;
     const known = this.sizes
-      .map((s) => this.context(run.modele, run.config, run.moteur, s))
+      .map((s) => this.context(run.modele, run.config, s))
       .filter((m): m is ContextRun => m?.statut === "ok" && m.cache_kv === "f16" && !!m.vram_pic_total_mio);
     const [low, high] = [known[0], known[known.length - 1]];
     if (!low || low === high) return;
@@ -147,21 +147,21 @@ export class Runs {
     return slope > 0 ? run.vram_pic_total_mio - slope * run.contexte * (1 - 34 / 64) : undefined;
   }
 
-  has(config: string, engine: Engine): boolean {
-    return this.models.some((m) => this.ok(m, config, engine));
+  has(config: string): boolean {
+    return this.models.some((m) => this.ok(m, config));
   }
 
   /** One model on one metric. The latest run that HAS the figure: the suites
    *  were added over time, and a run cut short publishes no score. */
-  cell(model: string, config: string, engine: Engine, metric: Metric, lang: Lang): Cell {
-    const all = this.all(model, config, engine);
+  cell(model: string, config: string, metric: Metric, lang: Lang): Cell {
+    const all = this.all(model, config);
     const run = all.findLast((m) => m.statut === "ok" && metric.value(m) !== undefined);
     if (run) {
       const value = metric.value(run)!;
       return { kind: "ok", run, value, text: metric.suite ? run.qualite![metric.key] : `${num(value, metric.digits, lang)} ${metric.unit[lang]}` };
     }
     const last = all[all.length - 1];
-    const failed = last && !this.ok(model, config, engine);
+    const failed = last && !this.ok(model, config);
     return { kind: "none", text: failed ? TEXT[lang].status[last.statut] ?? last.statut : TEXT[lang].none };
   }
 }

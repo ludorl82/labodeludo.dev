@@ -294,7 +294,7 @@ def build(d, lang, P):
     # Under each bar, the engine and the cards: two figures from two engines
     # compare the engines as much as the models.
     def run_on(r):
-        return {"llamacpp": "llama.cpp", "ollama": "Ollama"}[r["moteur"]], cards_of(r)
+        return {"llamacpp": "llama.cpp"}[r["moteur"]], cards_of(r)
 
     # The reasoning shows no text: say why the answer was late to start.
     if flux.get("reflexion_s"):

@@ -55,10 +55,10 @@ HARDWARE = {
                  "quatre cartes (trois RTX 3060 de 12 Go et une RTX 3050 de 8 Go)",
                  "four cards (three 12 GB RTX 3060s and one 8 GB RTX 3050)"),
 }
-ENGINES = {"llamacpp": "llama.cpp", "ollama": "Ollama"}
+ENGINES = {"llamacpp": "llama.cpp"}
 # The tests run on the engine the lab serves its models with (Ludo,
-# 2026-12-17). The bench measures Ollama too, but a test under Ollama paced
-# against a reference under llama.cpp compared the engines, not the models.
+# 2026-12-17), the only one the bench measures since 2026-12-23. The older
+# Ollama runs are still in its index: never read here.
 ENGINE = "llamacpp"
 
 # The same whitelist as the bench's public file (veille.py, ligne_publique):

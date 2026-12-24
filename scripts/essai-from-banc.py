@@ -42,7 +42,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
 # The model every test is paced against: the one behind the site's chat.
-REFERENCE = {"id": "qwen4-35b-a3b", "nom": "Qwen4-35B-A3B", "config": "3x3060"}
+REFERENCE = {"id": "qwen4-35b-a3b", "config": "3x3060"}
 # A gamer's cards, and the lab's own four-card set. A test always answers for
 # the first two; the third is shown when the bench ran the model on it.
 GAMER_CONFIGS = ("1x3060", "3x3060")
@@ -317,7 +317,8 @@ def build(src, index, model, quant):
         "flux": flux,
         "banc": banc,
         "reference": ref,
-        "reference_nom": REFERENCE["nom"],
+        # Shown as the bench names it, like the model under test: one spelling on the site.
+        "reference_nom": REFERENCE["id"],
     }
 
 

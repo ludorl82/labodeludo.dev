@@ -7,7 +7,7 @@ poster: "npt:0:12"
 caption: "Five scenes, the same from one test to the next: what is tested, video memory, an answer at the measured speed, the bench figures, the verdict."
 session: "aucune"
 type: "mesure"
-disclaimer: "⚠ This is not a capture of the console: it is a replayed measurement. The model's answer is real, word for word, and each piece appears at the instant it arrived during the bench run of December 22, 2026. The figures are copied from the public results file. The headings, the bars and the pauses between scenes are added. The second bar of scene 3 is not a replayed answer: it advances at the median pace the bench measured for Qwen4-35B-A3B."
+disclaimer: "⚠ This is not a capture of the console: it is a replayed measurement. The model's answer is real, word for word, and each piece appears at the instant it arrived during the bench run of December 22, 2026. The figures are copied from the public results file. The headings, the bars and the pauses between scenes are added. The second bar of scene 3 is not a replayed answer: it advances at the median pace the bench measured for qwen4-35b-a3b."
 ---
 
 This test is produced untouched from the [bench](/en/banc/): the bench
@@ -35,7 +35,7 @@ On the three test suites: 7/7 (basics), 4/4 (tools) and
 7/8 (Québécois French).
 
 The comparison pace, 67.2 tokens per second, is that of
-Qwen4-35B-A3B, the model behind the site's chat, on the bench run of
+qwen4-35b-a3b, the model behind the site's chat, on the bench run of
 December 22, 2026, under llama.cpp and on three cards. qwen38-27b-q6 writes at 0.2 times that
 speed.
 

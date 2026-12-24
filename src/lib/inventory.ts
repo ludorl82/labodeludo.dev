@@ -250,6 +250,8 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       "app:bge-m3",
       // What sends Home Assistant to another model when qwen4 is away.
       "app:litellm",
+      // Bob's voice in the house: Qwen3-TTS on stella's card.
+      "app:voix",
     ],
   },
   "hote-conteneurs": {

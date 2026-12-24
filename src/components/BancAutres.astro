@@ -1,0 +1,197 @@
+---
+/**
+ * The two other benches of the lab, speech-to-text and decision models, as
+ * tables built at BUILD time from a snapshot committed in src/data/.
+ *
+ * Staging only (SHOW_BANCS, set in deploy.yml's staging job and nowhere
+ * else): the pages that use this exist only there. The benches do not publish
+ * a public file yet; until they do, the figures are as fresh as the snapshot,
+ * and the page prints its date.
+ *
+ * The snapshots are allowlists made by hand: for the decision models, totals
+ * per use and never the cases, which describe the lab.
+ */
+import voix from "../data/banc-voix.json";
+import decisions from "../data/banc-decisions.json";
+
+interface Props {
+  banc: "voix" | "decisions";
+  lang?: "fr" | "en";
+}
+const { banc, lang = "fr" } = Astro.props;
+const fr = lang === "fr";
+
+const number = (n: number, digits = 0) =>
+  n.toLocaleString(fr ? "fr-CA" : "en-CA", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const percent = (n: number) => number(n * 100, 1) + (fr ? " %" : "%");
+const day = (iso: string) =>
+  new Date(iso + "T12:00:00Z").toLocaleDateString(fr ? "fr-CA" : "en-CA", { day: "numeric", month: "long", year: "numeric" });
+
+const STATUS: Record<string, [string, string]> = {
+  ne_rentre_pas: ["n'entre pas dans la carte", "does not fit in the card"],
+  non_supporte: ["pas encore pris en charge par le banc", "not supported by the bench yet"],
+  echec: ["échec", "failed"],
+};
+const status = (s: string) => (STATUS[s] ?? [s, s])[fr ? 0 : 1];
+
+const heard = voix.mesures.filter((m) => m.statut === "ok").sort((a, b) => (a.wer ?? 1) - (b.wer ?? 1));
+const unheard = voix.mesures.filter((m) => m.statut !== "ok");
+
+const USES = ["aiguillage", "alerte", "sensible", "verdict"] as const;
+const USE_NAMES: Record<string, [string, string]> = {
+  aiguillage: ["Aiguillage", "Routing"],
+  alerte: ["Alertes", "Alerts"],
+  sensible: ["Sensible", "Sensitive"],
+  verdict: ["Verdicts", "Verdicts"],
+};
+const decided = decisions.mesures
+  .filter((m) => m.statut === "ok")
+  .sort((a, b) => b.usages.tout.justes - a.usages.tout.justes || a.usages.tout.ms_median - b.usages.tout.ms_median);
+const cases = decided[0]?.usages;
+const stamp = banc === "voix" ? voix.genere : decisions.genere;
+---
+
+<section class="banc">
+  <p class="stamp">{fr ? `Mesures copiées à la main le ${day(stamp)}` : `Measurements copied by hand on ${day(stamp)}`}</p>
+  <div class="wrap" tabindex="0">
+    {banc === "voix" ? (
+      <table>
+        <thead>
+          <tr>
+            <th>{fr ? "Modèle" : "Model"}</th>
+            <th>{fr ? "Carte" : "Card"}</th>
+            <th class="num">{fr ? "Mots ratés" : "Words missed"}</th>
+            <th class="num">{fr ? "Phrases exactes" : "Exact sentences"}</th>
+            <th class="num">{fr ? "Délai" : "Delay"}<span class="unit">{fr ? "médian, s" : "median, s"}</span></th>
+            <th class="num">{fr ? "Vitesse" : "Speed"}<span class="unit">{fr ? "× temps réel" : "× real time"}</span></th>
+            <th class="num">{fr ? "Mémoire vidéo" : "Video memory"}<span class="unit">{fr ? "Mio" : "MiB"}</span></th>
+            <th class="num">{fr ? "Chargement" : "Loading"}<span class="unit">s</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {heard.map((m) => (
+            <tr>
+              <th scope="row" title={m.depot}>{m.modele}</th>
+              <td>{m.carte}</td>
+              <td class="num">{percent(m.wer!)}</td>
+              <td class="num">{m.exactes} / {m.clips}</td>
+              <td class="num">{number(m.delai_median_s!, 2)}</td>
+              <td class="num">{number(m.temps_reel!, 1)}</td>
+              <td class="num">{number(m.vram_pic_mio!)}</td>
+              <td class="num">{number(m.chargement_s!, 1)}</td>
+            </tr>
+          ))}
+          {unheard.map((m) => (
+            <tr class="sans">
+              <th scope="row" title={m.depot}>{m.modele}</th>
+              <td>{m.carte}</td>
+              <td colspan="6">{status(m.statut)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    ) : (
+      <table>
+        <thead>
+          <tr>
+            <th>{fr ? "Modèle" : "Model"}</th>
+            <th class="num">{fr ? "Taille" : "Size"}<span class="unit">{fr ? "Go" : "GB"}</span></th>
+            {USES.map((u) => (
+              <th class="num">{USE_NAMES[u][fr ? 0 : 1]}<span class="unit">{fr ? "sur" : "out of"} {cases?.[u].cas}</span></th>
+            ))}
+            <th class="num">Total<span class="unit">{fr ? "sur" : "out of"} {cases?.tout.cas}</span></th>
+            <th class="num">{fr ? "Temps" : "Time"}<span class="unit">{fr ? "médian, s" : "median, s"}</span></th>
+            <th class="num">{fr ? "Sûr de lui" : "Confidence"}<span class="unit">{fr ? "juste / faux" : "right / wrong"}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {decided.map((m) => (
+            <tr>
+              <th scope="row">{m.modele} <span class="quant">{m.quant}</span></th>
+              <td class="num">{number(m.taille_go, 1)}</td>
+              {USES.map((u) => <td class="num">{m.usages[u].justes}</td>)}
+              <td class="num total">{m.usages.tout.justes}</td>
+              <td class="num">{number(m.usages.tout.ms_median / 1000, 2)}</td>
+              <td class="num">{percent(m.usages.tout.confiance_juste)} / {percent(m.usages.tout.confiance_faux)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
+  </div>
+</section>
+
+<style>
+  .banc {
+    margin: 1.5rem 0 3rem;
+  }
+
+  .stamp {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .wrap {
+    overflow: auto;
+    max-width: 100%;
+    border: 1px solid var(--panel-border);
+  }
+
+  table {
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    width: 100%;
+  }
+
+  th,
+  td {
+    padding: 0.35rem 0.75rem;
+    border-bottom: 1px solid var(--panel-border);
+    text-align: left;
+    background: var(--bg);
+  }
+
+  thead th {
+    vertical-align: bottom;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--text-faint);
+  }
+
+  tbody th {
+    position: sticky;
+    left: 0;
+    font-weight: 600;
+    border-right: 1px solid var(--panel-border);
+  }
+
+  .unit {
+    display: block;
+    font-weight: 400;
+    font-size: 0.75rem;
+    color: var(--text-faint);
+  }
+
+  .quant {
+    font-weight: 400;
+    font-size: 0.75rem;
+    color: var(--text-faint);
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .total {
+    font-weight: 600;
+  }
+
+  .sans td {
+    color: var(--text-muted);
+  }
+</style>

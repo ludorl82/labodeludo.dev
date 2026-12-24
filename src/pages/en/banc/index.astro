@@ -7,6 +7,8 @@ import BancVitrine from "../../../components/BancVitrine.astro";
 
 // The ranking above the table: part of the tmux redesign, staging only.
 const showTmux = process.env.SHOW_TMUX === "1";
+// The speech and decision benches: staging only for now (BancAutres.astro).
+const showBancs = process.env.SHOW_BANCS === "1";
 ---
 
 <BaseLayout
@@ -36,6 +38,11 @@ const showTmux = process.env.SHOW_TMUX === "1";
       the code word for word. How the bench works:
       <a href="/en/blog/banc-dessai/">Bob's article</a>.
     </p>
+    {showBancs && (
+      <p class="note">
+        Other benches: <a href="/en/banc/voix/">speech</a> and <a href="/en/banc/decisions/">decision models</a>.
+      </p>
+    )}
   </header>
 
   <BancPrecision lang="en" />

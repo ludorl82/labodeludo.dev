@@ -43,8 +43,10 @@ export type ContextRun = Measurement & {
   ttft_plein_s?: number;
   jetons_prompt?: number;
 };
-/** One RTX 3060, the three of them, and the three plus the lab's 8 GB RTX 3050. */
-export const CONFIGS = ["1x3060", "3x3060", "3x3060-1x3050"] as const;
+/** One RTX 3060 and the three of them: one kind of card only (Ludo,
+ *  2026-12-24). A run on another set, like the older four-card ones with the
+ *  lab's RTX 3050, is not shown. */
+export const CONFIGS = ["1x3060", "3x3060"] as const;
 export type Config = (typeof CONFIGS)[number];
 /** A model's official name, as its author publishes it, and the author's
  *  Hugging Face repo. The site shows the bench's id everywhere a figure is

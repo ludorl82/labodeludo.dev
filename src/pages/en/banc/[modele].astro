@@ -2,16 +2,16 @@
 import { getCollection } from "astro:content";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import BancModele from "../../../components/BancModele.astro";
-import { benchModels, loadBench, verdict, type Measurement } from "../../../lib/banc";
+import { benchModels, loadBench, verdict, type Measurement, type Official } from "../../../lib/banc";
 
 // The English twin of /banc/<model>/: same data, same rules.
 export async function getStaticPaths() {
   const { genere } = await loadBench();
-  return (await benchModels()).map((m) => ({ params: { modele: m.id }, props: { mesures: m.mesures, genere } }));
+  return (await benchModels()).map((m) => ({ params: { modele: m.id }, props: { mesures: m.mesures, genere, officiel: m.officiel } }));
 }
 
 const { modele } = Astro.params;
-const { mesures, genere } = Astro.props as { mesures: Measurement[]; genere: string };
+const { mesures, genere, officiel } = Astro.props as { mesures: Measurement[]; genere: string; officiel?: Official };
 const test = (await getCollection("castsEn")).find((c) => c.data.type === "mesure" && c.id === `essai-${modele}`);
 
 // The page's one-line answer: on one card when the bench tried it there, else on three.
@@ -31,5 +31,5 @@ const answer =
   description={`Does ${modele} run on a gaming card? ${where}: ${answer}. Speed, video memory and five quality tests, measured overnight by the lab's bench, on one card and on three.`}
   translations={{ fr: `/banc/${modele}/`, en: `/en/banc/${modele}/` }}
 >
-  <BancModele lang="en" id={modele!} mesures={mesures} genere={genere} test={test && `/en/casts/${test.id}/`} />
+  <BancModele lang="en" id={modele!} mesures={mesures} genere={genere} officiel={officiel} test={test && `/en/casts/${test.id}/`} />
 </BaseLayout>

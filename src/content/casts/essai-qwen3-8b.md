@@ -21,6 +21,7 @@ cette page n'est écrite par un modèle.
 | | |
 |---|---|
 | Modèle | qwen3-8b, Q4_K_M |
+| Nom officiel | Qwen3-8B |
 | Moteur | llama.cpp b13409, contexte de 8k (le réglage du banc) |
 | Matériel | trois RTX 3060 de 12 Go |
 | Mémoire vidéo au pic | 2 153 + 1 979 + 2 369 = 6 501 Mio |

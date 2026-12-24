@@ -20,6 +20,7 @@ this recording. No sentence on this page is written by a model.
 | | |
 |---|---|
 | Model | gpt-oss-20b, Q4_K_M |
+| Official name | gpt-oss-20b |
 | Engine | llama.cpp b13409, 8k context (the bench's setting) |
 | Hardware | three 12 GB RTX 3060s |
 | Peak video memory | 4,159 + 3,733 + 3,897 = 11,789 MiB |

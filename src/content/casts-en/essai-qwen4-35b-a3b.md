@@ -23,6 +23,7 @@ player lead to the five scenes.
 | | |
 |---|---|
 | Model | qwen4-35b-a3b, UD-Q4_K_XL (Unsloth) |
+| Official name | Qwen4-35B-A3B |
 | Engine | llama.cpp b13119, 256k context, one slot |
 | Hardware | three 12 GB RTX 3060s |
 | Video memory, model loaded | 11,505, 11,835 and 9,147 MiB, 32,487 MiB in all |

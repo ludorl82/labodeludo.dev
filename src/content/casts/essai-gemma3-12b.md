@@ -21,6 +21,7 @@ cette page n'est écrite par un modèle.
 | | |
 |---|---|
 | Modèle | gemma3-12b, Q4_K_M |
+| Nom officiel | gemma-3-12b-it |
 | Moteur | llama.cpp b13409, contexte de 8k (le réglage du banc) |
 | Matériel | trois RTX 3060 de 12 Go |
 | Mémoire vidéo au pic | 3 205 + 3 011 + 3 693 = 9 909 Mio |

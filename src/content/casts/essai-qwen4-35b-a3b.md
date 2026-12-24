@@ -24,6 +24,7 @@ Les boutons sous le lecteur mènent aux cinq scènes.
 | | |
 |---|---|
 | Modèle | qwen4-35b-a3b, UD-Q4_K_XL (Unsloth) |
+| Nom officiel | Qwen4-35B-A3B |
 | Moteur | llama.cpp b13119, contexte de 256k, un créneau |
 | Matériel | trois RTX 3060 de 12 Go |
 | Mémoire vidéo, modèle chargé | 11 505, 11 835 et 9 147 Mio, soit 32 487 Mio |

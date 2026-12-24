@@ -20,6 +20,7 @@ this recording. No sentence on this page is written by a model.
 | | |
 |---|---|
 | Model | qwen3-8b, Q4_K_M |
+| Official name | Qwen3-8B |
 | Engine | llama.cpp b13409, 8k context (the bench's setting) |
 | Hardware | three 12 GB RTX 3060s |
 | Peak video memory | 2,153 + 1,979 + 2,369 = 6,501 MiB |

@@ -20,6 +20,7 @@ this recording. No sentence on this page is written by a model.
 | | |
 |---|---|
 | Model | qwen38-27b, UD-Q4_K_XL |
+| Official name | Qwen3.8-27B |
 | Engine | llama.cpp b13409, 8k context (the bench's setting) |
 | Hardware | three 12 GB RTX 3060s |
 | Peak video memory | 5,411 + 5,923 + 6,649 = 17,983 MiB |

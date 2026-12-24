@@ -21,6 +21,7 @@ cette page n'est écrite par un modèle.
 | | |
 |---|---|
 | Modèle | qwen38-27b, UD-Q4_K_XL |
+| Nom officiel | Qwen3.8-27B |
 | Moteur | llama.cpp b13409, contexte de 8k (le réglage du banc) |
 | Matériel | trois RTX 3060 de 12 Go |
 | Mémoire vidéo au pic | 5 411 + 5 923 + 6 649 = 17 983 Mio |

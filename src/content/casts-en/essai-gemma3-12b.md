@@ -20,6 +20,7 @@ this recording. No sentence on this page is written by a model.
 | | |
 |---|---|
 | Model | gemma3-12b, Q4_K_M |
+| Official name | gemma-3-12b-it |
 | Engine | llama.cpp b13409, 8k context (the bench's setting) |
 | Hardware | three 12 GB RTX 3060s |
 | Peak video memory | 3,205 + 3,011 + 3,693 = 9,909 MiB |

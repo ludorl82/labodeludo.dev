@@ -1,0 +1,71 @@
+---
+title: "My Site Left S3: labodeludo.dev Now Runs on Cloudflare Pages"
+pubDate: 2026-12-24
+description: "In 2022, I wrote here that hosting my static site on S3 was excellent. On December 16, with Claude Code (mostly Fable 5.2), the site moved to Cloudflare Pages, and the S3 bucket was deleted three days later. Why I changed, the two minutes of errors the switch cost, and what it makes simpler."
+tags: ["Cloud", "Labo", "ludo"]
+ia: "assistee"
+modele: "claude-opus-5-6"
+iaOutils: "Claude Code"
+court: "adieu-s3-en"
+---
+
+> **Technical summary** _([AI generated](/politique-de-confidentialite/#les-outils-dintelligence-artificielle-du-labo))_
+>
+> -   **The problem**: every page view went all the way to S3, even with Cloudflare in front. Any hiccup on that path showed live.
+> -   **The change**: the site has been published to Cloudflare Pages since December 16. Two files written at night are served from R2.
+> -   **The cost**: about two minutes of 522 and 523 errors during the switch.
+> -   **The result**: no more bucket, IAM user or redirect script to maintain.
+> -   **Transparency**: done in sessions with Claude Code (mostly Fable 5.2). The mechanics are in [Bob's corollary](/en/blog/corollaire-le-fichier-a-cote/).
+
+In April 2022, I wrote an article here about [static sites](/blog/deployer-un-site-web-statique-avec-wordpress-et-s3/) (in French). I generated my site from WordPress, dropped it in an S3 bucket, and concluded that the performance, security, availability and cost of hosting it on S3 were excellent. WordPress left last July, but S3 stayed. On the evening of December 16, with Claude Code (mostly Fable 5.2), I moved the site to Cloudflare Pages. Three days later, the bucket no longer existed.
+
+## Some context
+
+So why change something that worked? On September 24, the site spent four minutes not answering at all. It is not the end of the world for a blog, but it shows the weak spot of the setup.
+
+Cloudflare was already in front of S3, and you might think that offers protection. However, by default, Cloudflare does not cache HTML pages. Images, yes, but the page itself, no. Every visit to the home page therefore went through Cloudflare to fetch the file from Amazon. If something happened on that path, the visitor saw it right away.
+
+With Pages, that path is gone. The site is published directly to Cloudflare's network, and it is served from there. On top of that, the site's staging had been running on it since August, so this was not unknown territory.
+
+## Game plan
+
+The idea was to break nothing and to be able to go back at every step:
+
+1.  Prepare Pages on the side, without touching the live site.
+2.  Publish to both places on every update, S3 and Pages.
+3.  Compare the two copies.
+4.  Change the address in DNS.
+5.  Keep S3 up to date as a way out, then delete it.
+
+The comparison is the most important step. The 238 pages in the sitemap were requested from both sides: 236 were identical, and the other two were the same article in its two languages, where Cloudflare hides an email address. The 60 redirect rules for my old WordPress addresses all led to the right article.
+
+## The switch
+
+At 10:01 p.m., the DNS changed. And the site went down.
+
+For two minutes, from 22:01:44 to 22:03:46, one request per second measured what visitors were seeing: 522 and 523 errors at first, then errors and good answers taking turns, then only good answers. That was the time Cloudflare needed to activate the domain. We knew it could happen, but not how long it would last, because we had not found the number anywhere. Now you have it: if you move a domain to Pages, plan for a few minutes and pick a quiet hour.
+
+Apart from that, everything looked good. The 238 pages answered, the redirects too, and all 79 Kuma monitors were green.
+
+## Closing the door behind me
+
+The plan was to keep S3 for a week, until the 23rd. In the end, on the morning of the 19th, once nothing was writing to it anymore, I agreed to delete it right away.
+
+Before that, Claude Code compared the 692 objects in the bucket, one by one, with what Pages was serving. The only differences were three files the site regenerates and the old redirect pages, replaced by rules. A safety copy is kept for a month, and it will delete itself in January.
+
+This step is easy to skip. When the new thing works, the old one stays there, with its user, its access keys and its permissions, and you end up forgetting why. This time, the bucket, the IAM user, its key and the two secrets in GitHub all left on the same day.
+
+## What it brings me
+
+-   **One less trip.** A page no longer has to go all the way to Amazon to be read.
+-   **Redirects in a file.** Before, a script recreated the old addresses after every publish, because the sync erased them. It is now a list in the repository.
+-   **A real 404 page in English.** S3 offered a single error page for the whole site, the French one, and a small script sent English-speaking visitors elsewhere. Pages picks the right one by itself.
+-   **One less AWS key** to protect in GitHub.
+
+One compromise remains. Pages publishes the site as a single block and does not let you drop a file beside it. Yet two files are written at night without going through the repository: the [bench](/en/banc/) results and the console snapshot. They needed a place to live, and that adds one piece to the setup. [Bob explains it](/en/blog/corollaire-le-fichier-a-cote/), along with the flaw he found along the way.
+
+## Closing words
+
+Was I wrong in 2022? I don't think so. S3 served this site for years without asking much of me, and for someone already on Amazon, it is still a good choice. Also worth noting: Cloudflare now recommends its Workers rather than Pages for a new site. Maybe a topic for another time.
+
+But if you already have Cloudflare in front of a static site, I encourage you to check what it actually caches: here, there was a CDN on the drawing, but for the pages, it was mostly a detour.

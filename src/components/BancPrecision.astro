@@ -1,0 +1,79 @@
+---
+/**
+ * How far a bench figure can be trusted, and the card held at 130 W.
+ *
+ * The margin comes from the bench itself (/banc/resultats.json, 2026-12-24):
+ * the seven runs made twice under the same build, b13409, on December 18 and
+ * 22. Output: 0.5 % apart as a median, 2.9 % at worst; input 1.3 % at worst;
+ * first token 25 % at worst; the Québécois score moved by 2 points twice.
+ *
+ * The 130 W: nixos-iac hosts/bob, gpu-fan-cap.service. Under a constant load
+ * on the three cards, input went from 2,759 to 2,620 tok/s, output stayed at
+ * 36.9. Remove the second paragraph once the card is repaired and measured.
+ */
+interface Props {
+  lang?: "fr" | "en";
+}
+const { lang = "fr" } = Astro.props;
+---
+
+<aside class="precision">
+  {lang === "en" ? (
+    <>
+      <p>
+        <strong>Margin of error: about 3%.</strong> I ran seven tests twice, four days apart, on
+        the same version of llama.cpp. Output speed usually moved by 0.5%, and by 2.9% at worst;
+        input speed, by 1.3% at worst. So when two models are less than 3% apart, I call it a tie.
+        The first token is less steady (up to 25%), because it is counted in hundredths of a
+        second. As for the scores, only Québécois moved: by two points, in two tests out of seven.
+      </p>
+      <p>
+        <strong>One card is held back.</strong> Since December 24, 2026, one of the three RTX 3060s
+        is limited to 130 W instead of 170, because it runs too hot. The single-card tests use
+        another one, so they do not change. On three or four cards, output speed did not move when
+        I checked, but input speed can lose about 5%. The limit goes away once the card is fixed.
+      </p>
+    </>
+  ) : (
+    <>
+      <p>
+        <strong>Marge d'erreur : environ 3 %.</strong> J'ai refait sept essais à quatre jours
+        d'écart, avec la même version de llama.cpp. L'écriture a bougé de 0,5 % le plus souvent, et
+        de 2,9 % au pire ; la lecture, de 1,3 % au pire. Donc quand deux modèles sont à moins de
+        3 % l'un de l'autre, pour moi c'est une égalité. Le premier jeton est moins stable (jusqu'à
+        25 %), parce qu'il se compte en centièmes de seconde. Quant aux scores, seul le québécois a
+        changé : de deux points, dans deux essais sur sept.
+      </p>
+      <p>
+        <strong>Une des cartes est bridée.</strong> Depuis le 24 décembre 2026, une des trois
+        RTX 3060 est limitée à 130 W au lieu de 170, parce qu'elle chauffe trop. Les essais sur une
+        seule carte en utilisent une autre, donc rien ne change pour eux. Sur trois ou quatre
+        cartes, l'écriture n'a pas bougé quand j'ai vérifié, mais la lecture peut perdre environ
+        5 %. La limite partira une fois la carte réparée.
+      </p>
+    </>
+  )}
+</aside>
+
+<style>
+  .precision {
+    max-width: var(--measure);
+    margin: 1.2rem 0 1.6rem;
+    padding-left: 0.9rem;
+    border-left: 2px solid var(--panel-border);
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .precision p {
+    margin: 0 0 0.7rem;
+  }
+
+  .precision p:last-child {
+    margin-bottom: 0;
+  }
+
+  .precision strong {
+    color: var(--text);
+  }
+</style>

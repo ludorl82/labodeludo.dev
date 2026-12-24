@@ -39,7 +39,7 @@ export const SITE_SELF = [
   // in-memory index predates the deploy. Measured against qwen35-q4kl, three
   // questions, three tries each: without excerpts 0/9 before, 9/9 with this
   // line; with excerpts 9/9. Scoped to THIS CHAT, like the others.
-  "Dans ce chat, avant chaque réponse, la question est vectorisée en direct par bge-m3, un modèle d'embeddings servi par le même Ollama, puis comparée à un index des tronçons d'articles bâti au build ; les extraits les plus proches sont ajoutés au prompt. La tâche nocturne n'y participe pas : elle ne choisit aucun article.",
+  "Dans ce chat, avant chaque réponse, la question est vectorisée en direct par bge-m3, un modèle d'embeddings servi par llama.cpp sur une autre carte graphique du parc, puis comparée à un index des tronçons d'articles bâti au build ; les extraits les plus proches sont ajoutés au prompt. La tâche nocturne n'y participe pas : elle ne choisit aucun article.",
   "Cette conversation-ci passe par /api/bob/chat, un Worker Cloudflare qui assemble la personnalité de Bob et ce document, puis interroge le modèle.",
   // The model's NAME is deliberately absent: it lives in the Worker, in
   // another repo, and changes on a different day. Written here it went stale

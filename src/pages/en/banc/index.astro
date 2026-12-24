@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import BancGraphique from "../../../components/BancGraphique.astro";
+import BancPrecision from "../../../components/BancPrecision.astro";
 import BancResultats from "../../../components/BancResultats.astro";
 import BancVitrine from "../../../components/BancVitrine.astro";
 
@@ -37,6 +38,7 @@ const showTmux = process.env.SHOW_TMUX === "1";
     </p>
   </header>
 
+  <BancPrecision lang="en" />
   <BancGraphique lang="en" />
   {showTmux && <BancVitrine lang="en" />}
   <BancResultats lang="en" />

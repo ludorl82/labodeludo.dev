@@ -10,6 +10,7 @@
  * by a model: each one is a template filled with the bench's figures, as on
  * the tests' pages (scripts/essai-from-banc.py).
  */
+import BancFiche from "./BancFiche.astro";
 import { CONFIGS, ENGINES, SUITES, verdict, type Measurement, type Official, type Variant, type Verdict } from "../lib/banc";
 
 interface Props {
@@ -217,6 +218,8 @@ const showChart = charts.some((c) => c.series.some((s) => s.pts.length >= 2));
       </p>
     )}
   </header>
+
+  <BancFiche lang={lang} famille={name} officiel={officiel} />
 
   <section>
     <h2>{T.verdict}</h2>

@@ -144,6 +144,11 @@ jobs:
           curl -fsS --max-time 20 https://labodeludo.dev/banc/resultats.json -o dist/banc/resultats.json \
             && python3 -c 'import json,sys; json.load(open(sys.argv[1]))' dist/banc/resultats.json \
             || { echo "no bench results in prod yet"; rm -f dist/banc/resultats.json; }
+          # The speech bench's file, read by /banc/voix/ (BancAutres.astro).
+          # Missing = the page keeps its snapshot (src/data/banc-voix.json).
+          curl -fsS --max-time 20 https://labodeludo.dev/banc/voix.json -o dist/banc/voix.json \
+            && python3 -c 'import json,sys; json.load(open(sys.argv[1]))' dist/banc/voix.json \
+            || { echo "no speech bench results in prod yet"; rm -f dist/banc/voix.json; }
       # Same for the console snapshot (/casts/, the tmux window): it is
       # dropped only next to the prod site, already sanitized and public.
       - name: Copy the console snapshot from prod

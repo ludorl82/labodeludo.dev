@@ -12,7 +12,7 @@ import type { ContextRun, Measurement } from "./banc";
 
 export type Lang = "fr" | "en";
 /** The card sets the site shows (see CONFIGS in ./banc). */
-export const CARD_SETS = ["1x3060", "3x3060"] as const;
+export const CARD_SETS = ["1x3060", "2x3060", "3x3060"] as const;
 export const shown = (m: { config: string }) => (CARD_SETS as readonly string[]).includes(m.config);
 /** « llama.cpp b13409 », for a bar's title. */
 export const engineOf = (m: Measurement) => `llama.cpp ${m.version}`;
@@ -54,7 +54,7 @@ export const METRICS: Metric[] = [
 export const TEXT = {
   fr: {
     locale: "fr-CA", base: "/banc/", compare: "/banc/comparer/",
-    cards: { "1x3060": "1 carte", "3x3060": "3 cartes" } as Record<string, string>,
+    cards: { "1x3060": "1 carte", "2x3060": "2 cartes", "3x3060": "3 cartes" } as Record<string, string>,
     status: { ne_rentre_pas: "n'entre pas", trop_gros: "trop gros", echec: "essai raté", introuvable: "introuvable", contexte_trop_grand: "plus que son maximum" } as Record<string, string>,
     usual: "habituel", full: (k: number) => `${k}k plein`, cache8: "cache 8 bits", memory8: (v: string) => `≈ ${v} avec un cache 8 bits (estimé)`,
     none: "pas mesuré", spills: "déborde sur le processeur",
@@ -62,7 +62,7 @@ export const TEXT = {
   },
   en: {
     locale: "en-CA", base: "/en/banc/", compare: "/en/banc/comparer/",
-    cards: { "1x3060": "1 card", "3x3060": "3 cards" } as Record<string, string>,
+    cards: { "1x3060": "1 card", "2x3060": "2 cards", "3x3060": "3 cards" } as Record<string, string>,
     status: { ne_rentre_pas: "does not fit", trop_gros: "too big", echec: "test failed", introuvable: "not found", contexte_trop_grand: "beyond its maximum" } as Record<string, string>,
     usual: "usual", full: (k: number) => `${k}k full`, cache8: "8-bit cache", memory8: (v: string) => `≈ ${v} with an 8-bit cache (estimate)`,
     none: "not measured", spills: "spills onto the processor",

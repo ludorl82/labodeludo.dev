@@ -37,7 +37,7 @@ const utc = (d: string) => new Date(`${d}T12:00:00Z`);
 const day = (d: string, year = true) =>
   utc(d).toLocaleDateString(locale, { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
 const engine = (m: Measurement) => `${ENGINES[m.moteur]} ${m.version}`;
-const cards = (c: string) => ({ "1x3060": 1, "3x3060": 3 })[c] ?? 3;
+const cards = (c: string) => ({ "1x3060": 1, "2x3060": 2, "3x3060": 3 })[c] ?? 3;
 const score = (m: Measurement, k: string) => m.qualite?.[k] ?? "";
 
 const T = en
@@ -54,6 +54,7 @@ const T = en
       size: (g: string) => `Size on disk: ${g} GB.`,
       verdict: "Does it run on a gaming card?",
       one: "One 12 GB RTX 3060",
+      two: "Two 12 GB RTX 3060s",
       three: "Three 12 GB RTX 3060s",
       ok: (r: Measurement) => `yes: ${num(r.decode_jps, 1)} tokens per second (${engine(r)}, ${day(r.date)})`,
       spill: (r: Measurement) =>
@@ -68,6 +69,7 @@ const T = en
       chart: "Output speed, release after release",
       chartNote: "Tokens generated per second at each run that fit, under llama.cpp. Same scale on every chart.",
       chartOne: "One card",
+      chartTwo: "Two cards",
       chartThree: "Three cards",
       history: "Every measurement",
       cols: ["Date", "Engine", "Cards", "Result", "Output (tok/s)", "Input (tok/s)", "First token (s)", "Peak VRAM (GiB)", "Load (s)", "Basics", "HA tools", "Québécois", "Night verdicts", "MCP tools"],
@@ -92,6 +94,7 @@ const T = en
       size: (g: string) => `Taille sur disque : ${g} Go.`,
       verdict: "Est-ce qu'il roule sur une carte de gamer?",
       one: "Une RTX 3060 de 12 Go",
+      two: "Deux RTX 3060 de 12 Go",
       three: "Trois RTX 3060 de 12 Go",
       ok: (r: Measurement) => `oui : ${num(r.decode_jps, 1)} jetons par seconde (${engine(r)}, ${day(r.date)})`,
       spill: (r: Measurement) =>
@@ -106,6 +109,7 @@ const T = en
       chart: "Vitesse d'écriture, version après version",
       chartNote: "Jetons générés par seconde à chaque essai réussi, sous llama.cpp. Même échelle sur tous les graphiques.",
       chartOne: "Une carte",
+      chartTwo: "Deux cartes",
       chartThree: "Trois cartes",
       history: "Toutes les mesures",
       cols: ["Date", "Moteur", "Cartes", "Résultat", "Écriture (j/s)", "Lecture (j/s)", "Premier jeton (s)", "VRAM pic (Gio)", "Chargement (s)", "Base", "Outils HA", "Québécois", "Verdicts de nuit", "Outils MCP"],
@@ -124,9 +128,10 @@ const words = (v: Verdict) =>
   : v.kind === "statut" ? (T.statuts[v.statut] ?? T.failed)
   : T.none;
 // One card and three always answer, « not tested » included: they are the
-// page's question.
-const LABEL = { "1x3060": T.one, "3x3060": T.three };
-const verdicts = CONFIGS.map((c) => ({ c, v: verdict(mesures, c) }))
+// page's question. Two cards, measured since 2026-12-25, only once they were.
+const LABEL = { "1x3060": T.one, "2x3060": T.two, "3x3060": T.three };
+const verdicts = CONFIGS.filter((c) => c !== "2x3060" || mesures.some((m) => m.config === c))
+  .map((c) => ({ c, v: verdict(mesures, c) }))
   .map(({ c, v }) => ({ label: LABEL[c], text: words(v), fits: v.kind === "ok" || v.kind === "deborde" }));
 
 const first = mesures[0];
@@ -187,7 +192,7 @@ const charts = CONFIGS.map((config) => {
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 26) ends[i].y = ends[i - 1].y + 26;
   const overflow = ends.length ? Math.max(0, ends[ends.length - 1].y - (H - B)) : 0;
   for (const e of ends) e.y -= overflow;
-  return { config, title: { "1x3060": T.chartOne, "3x3060": T.chartThree }[config], series, ends };
+  return { config, title: { "1x3060": T.chartOne, "2x3060": T.chartTwo, "3x3060": T.chartThree }[config], series, ends };
 }).filter((c) => c.series.length);
 const showChart = charts.some((c) => c.series.some((s) => s.pts.length >= 2));
 ---

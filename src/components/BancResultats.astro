@@ -27,6 +27,7 @@ const t = {
     quant: "Quantification",
     all: "Toutes",
     one: "Une carte",
+    two: "Deux cartes",
     three: "Trois cartes",
   },
   en: {
@@ -35,6 +36,7 @@ const t = {
     quant: "Quantization",
     all: "All",
     one: "One card",
+    two: "Two cards",
     three: "Three cards",
   },
 }[lang];
@@ -47,6 +49,7 @@ const t = {
       <span class="nom">{t.filter}</span>
       <button type="button" data-filtre="" aria-pressed="true">{t.all}</button>
       <button type="button" data-filtre="1x3060" aria-pressed="false">{t.one}</button>
+      <button type="button" data-filtre="2x3060" aria-pressed="false">{t.two}</button>
       <button type="button" data-filtre="3x3060" aria-pressed="false">{t.three}</button>
     </div>
     <!-- One model, several quantizations (src/lib/banc-famille.ts): the
@@ -128,8 +131,8 @@ const t = {
   const day = (d: string) =>
     new Date(`${d}T12:00:00`).toLocaleDateString(S.locale, { day: "numeric", month: "short" });
 
-  // The three 3060s, and the same three plus the lab's 8 GB RTX 3050.
-  const CARDS: Record<string, string> = { "1x3060": "1", "3x3060": "3" };
+  // How many RTX 3060s. Any other set is not shown.
+  const CARDS: Record<string, string> = { "1x3060": "1", "2x3060": "2", "3x3060": "3" };
 
   let rows: Measurement[] = [];
   let filter = "";
@@ -217,7 +220,7 @@ const t = {
       body.replaceChildren(tr2);
       return;
     }
-    // llama.cpp only, on one RTX 3060 or on three: see src/lib/banc.ts.
+    // llama.cpp only, on one RTX 3060, two or three: see src/lib/banc.ts.
     rows = Array.isArray(res.mesures) ? res.mesures.filter((m) => m.moteur === "llamacpp" && m.config in CARDS) : [];
     stamp.textContent = `${S.stamp} ${new Date(res.genere).toLocaleString(S.locale, {
       day: "numeric",

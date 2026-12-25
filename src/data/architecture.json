@@ -961,7 +961,7 @@
       "to": "host:vega"
     }
   ],
-  "generated": "2026-12-24T19:46:15+00:00",
+  "generated": "2026-12-25T07:37:52+00:00",
   "nodes": [
     {
       "id": "access:cronicle",
@@ -2007,11 +2007,13 @@
         "modules": [
           "bob-livekit-host",
           "caps-ctrl",
+          "decision-retour",
           "drift-check",
           "dual-homed-routing",
           "k3s-agent",
           "kiosk-capture",
           "labo-gpus",
+          "nvidia-driver",
           "private-ca",
           "ups-client",
           "vm-host"
@@ -2076,6 +2078,7 @@
         "modules": [
           "bob-livekit-host",
           "caps-ctrl",
+          "decision-retour",
           "direct-link",
           "dual-homed-routing",
           "frigate-host",
@@ -2104,6 +2107,7 @@
         "modules": [
           "bob-livekit-host",
           "caps-ctrl",
+          "decision-retour",
           "direct-link",
           "dual-homed-routing",
           "frigate-host",
@@ -2969,16 +2973,16 @@
       "date": "2026-12-21T11:08:45-05:00"
     },
     "cloudflare-iac-public": {
-      "commit": "b250501",
-      "date": "2026-12-24T00:15:09-05:00"
+      "commit": "c44b141",
+      "date": "2026-12-24T16:26:57-05:00"
     },
     "k3s-iac-public": {
-      "commit": "b58e8aa",
-      "date": "2026-12-24T14:09:57-05:00"
+      "commit": "af10463",
+      "date": "2026-12-24T22:06:17-05:00"
     },
     "nixos-iac-public": {
-      "commit": "3237f76",
-      "date": "2026-12-24T14:09:40-05:00"
+      "commit": "eb08e20",
+      "date": "2026-12-24T22:14:52-05:00"
     }
   },
   "topologyVersion": 1

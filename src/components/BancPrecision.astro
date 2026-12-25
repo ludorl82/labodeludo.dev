@@ -17,7 +17,8 @@ interface Props {
 const { lang = "fr" } = Astro.props;
 ---
 
-<aside class="precision">
+<details class="precision">
+  <summary>{lang === "en" ? "Margin of error, and the card held back" : "Marge d'erreur, et la carte bridée"}</summary>
   {lang === "en" ? (
     <>
       <p>
@@ -52,20 +53,23 @@ const { lang = "fr" } = Astro.props;
       </p>
     </>
   )}
-</aside>
+</details>
 
 <style>
+  /* Folded, under the figures: a reader who wants it opens it. */
   .precision {
     max-width: var(--measure);
-    margin: 1.2rem 0 1.6rem;
-    padding-left: 0.9rem;
-    border-left: 2px solid var(--panel-border);
+    margin: 0 0 1.6rem;
     font-size: 0.9rem;
     color: var(--text-muted);
   }
 
+  .precision summary {
+    cursor: pointer;
+  }
+
   .precision p {
-    margin: 0 0 0.7rem;
+    margin: 0.6rem 0 0.7rem;
   }
 
   .precision p:last-child {

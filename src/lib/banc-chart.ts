@@ -11,7 +11,9 @@
 import type { ContextRun, Measurement } from "./banc";
 
 export type Lang = "fr" | "en";
-export const CARD_SETS = ["1x3060", "3x3060", "3x3060-1x3050"] as const;
+/** The card sets the site shows (see CONFIGS in ./banc). */
+export const CARD_SETS = ["1x3060", "3x3060"] as const;
+export const shown = (m: { config: string }) => (CARD_SETS as readonly string[]).includes(m.config);
 /** « llama.cpp b13409 », for a bar's title. */
 export const engineOf = (m: Measurement) => `llama.cpp ${m.version}`;
 
@@ -52,7 +54,7 @@ export const METRICS: Metric[] = [
 export const TEXT = {
   fr: {
     locale: "fr-CA", base: "/banc/", compare: "/banc/comparer/",
-    cards: { "1x3060": "1 carte", "3x3060": "3 cartes", "3x3060-1x3050": "4 cartes" } as Record<string, string>,
+    cards: { "1x3060": "1 carte", "3x3060": "3 cartes" } as Record<string, string>,
     status: { ne_rentre_pas: "n'entre pas", trop_gros: "trop gros", echec: "essai raté", introuvable: "introuvable", contexte_trop_grand: "plus que son maximum" } as Record<string, string>,
     usual: "habituel", full: (k: number) => `${k}k plein`, cache8: "cache 8 bits", memory8: (v: string) => `≈ ${v} avec un cache 8 bits (estimé)`,
     none: "pas mesuré", spills: "déborde sur le processeur",
@@ -60,7 +62,7 @@ export const TEXT = {
   },
   en: {
     locale: "en-CA", base: "/en/banc/", compare: "/en/banc/comparer/",
-    cards: { "1x3060": "1 card", "3x3060": "3 cards", "3x3060-1x3050": "4 cards" } as Record<string, string>,
+    cards: { "1x3060": "1 card", "3x3060": "3 cards" } as Record<string, string>,
     status: { ne_rentre_pas: "does not fit", trop_gros: "too big", echec: "test failed", introuvable: "not found", contexte_trop_grand: "beyond its maximum" } as Record<string, string>,
     usual: "usual", full: (k: number) => `${k}k full`, cache8: "8-bit cache", memory8: (v: string) => `≈ ${v} with an 8-bit cache (estimate)`,
     none: "not measured", spills: "spills onto the processor",
@@ -85,10 +87,14 @@ export class Runs {
   /** The context sizes the bench filled, smallest first. */
   readonly sizes: number[];
 
-  constructor(all: Measurement[], private contexts: ContextRun[] = []) {
+  private contexts: ContextRun[];
+
+  constructor(all: Measurement[], contexts: ContextRun[] = []) {
+    // The live file can still hold a set the site no longer shows.
+    this.contexts = contexts = contexts.filter(shown);
     this.sizes = [...new Set(contexts.map((m) => m.contexte))].sort((a, b) => a - b);
     // The live file is read as is: only llama.cpp is shown (see ./banc).
-    const rows = all.filter((m) => m.moteur === "llamacpp");
+    const rows = all.filter((m) => m.moteur === "llamacpp" && shown(m));
     // Oldest first, so the last of a list is the latest.
     for (const row of [...rows].sort((a, b) => a.date.localeCompare(b.date))) {
       // « q4_0 » in some file names, « Q4_0 » in others.

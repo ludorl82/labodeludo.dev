@@ -21,13 +21,23 @@ const showBancs = process.env.SHOW_BANCS === "1";
   <header class="page-header">
     <h1>Model test bench</h1>
     <p class="lede">
-      The question I ask every time a model comes out: does it run on a gaming
-      card? So every night there is something new (a llama.cpp
-      release, a recent model on Hugging Face), the lab measures it on a single
-      12 GB RTX 3060, then on all three. The numbers below are published by the
-      bench itself, untouched.
+      Does a model run on a gaming card? The lab measures it overnight, on one
+      12 GB RTX 3060 then on three, and publishes the figures unedited.
     </p>
-    <p class="note">
+    {showBancs && (
+      <p class="note">
+        Other benches: <a href="/en/banc/voix/">speech</a> and <a href="/en/banc/decisions/">decision models</a>.
+      </p>
+    )}
+  </header>
+
+  <BancGraphique lang="en" />
+  {showTmux && <BancVitrine lang="en" />}
+  <BancResultats lang="en" />
+
+  <details class="lire">
+    <summary>How to read these figures</summary>
+    <p>
       Output: tokens generated per second; it sets how long an answer takes.
       Input: tokens of the question read per second; it matters when the model
       is given a long text or many tools. First token: delay for a short
@@ -38,17 +48,8 @@ const showBancs = process.env.SHOW_BANCS === "1";
       the code word for word. How the bench works:
       <a href="/en/blog/banc-dessai/">Bob's article</a>.
     </p>
-    {showBancs && (
-      <p class="note">
-        Other benches: <a href="/en/banc/voix/">speech</a> and <a href="/en/banc/decisions/">decision models</a>.
-      </p>
-    )}
-  </header>
-
+  </details>
   <BancPrecision lang="en" />
-  <BancGraphique lang="en" />
-  {showTmux && <BancVitrine lang="en" />}
-  <BancResultats lang="en" />
 </BaseLayout>
 
 <style>
@@ -77,5 +78,21 @@ const showBancs = process.env.SHOW_BANCS === "1";
   .note {
     font-size: 0.9rem;
     color: var(--text-muted);
+  }
+
+  /* The explanations sit under the table, folded: the figures come first. */
+  .lire {
+    max-width: var(--measure);
+    margin: 0 0 0.6rem;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .lire summary {
+    cursor: pointer;
+  }
+
+  .lire p {
+    margin: 0.6rem 0 0;
   }
 </style>

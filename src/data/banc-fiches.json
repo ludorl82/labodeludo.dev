@@ -1,0 +1,364 @@
+{
+ "_doc": "A short description of each model family of the bench (keys: the bench's id without its -qN quantization suffix), its provider and its licence, and one entry per provider for /banc/fournisseurs/. Written by Claude from the authors' own Hugging Face cards and licence fields, read on the date in `lu`; where a card was gated the text says so. Plain text only: the pages build every link from `url`, `hf` and `site`. Not src/data/banc-modeles.json, which holds the official names and repos.",
+ "lu": "2026-12-24",
+ "licences": {
+  "apache-2.0": {
+   "nom": "Apache 2.0",
+   "url": "https://www.apache.org/licenses/LICENSE-2.0",
+   "fr": "Licence libre : usage commercial, modification et redistribution permis.",
+   "en": "A free licence: commercial use, changes and redistribution are allowed."
+  },
+  "mit": {
+   "nom": "MIT",
+   "url": "https://opensource.org/license/mit",
+   "fr": "Licence libre, très courte : usage commercial, modification et redistribution permis.",
+   "en": "A free and very short licence: commercial use, changes and redistribution are allowed."
+  },
+  "gemma": {
+   "nom": "Conditions d'utilisation de Gemma",
+   "nom_en": "Gemma Terms of Use",
+   "url": "https://ai.google.dev/gemma/terms",
+   "fr": "Conditions propres à Google, à accepter sur Hugging Face avant de télécharger le modèle.",
+   "en": "Google's own terms, to accept on Hugging Face before downloading the model."
+  },
+  "hai-def": {
+   "nom": "Health AI Developer Foundations",
+   "url": "https://developers.google.com/health-ai-developer-foundations/terms",
+   "fr": "Conditions propres à Google pour ses modèles de santé, à accepter sur Hugging Face avant de télécharger le modèle.",
+   "en": "Google's own terms for its health models, to accept on Hugging Face before downloading the model."
+  },
+  "openmdw-1.1": {
+   "nom": "OpenMDW 1.1",
+   "url": "https://openmdw.ai/license/1-1/",
+   "fr": "Licence ouverte écrite pour les modèles, leurs poids et leurs données.",
+   "en": "An open licence written for models, their weights and their data."
+  },
+  "lfm-1.0": {
+   "nom": "LFM Open License v1.0",
+   "url": "https://huggingface.co/LiquidAI/LFM3-1.7B/blob/main/LICENSE",
+   "fr": "Licence propre à Liquid AI : lire le texte avant un usage commercial.",
+   "en": "Liquid AI's own licence: read the text before any commercial use."
+  }
+ },
+ "fournisseurs": {
+  "alibaba": {
+   "nom": "Alibaba",
+   "famille": "Qwen",
+   "hf": "https://huggingface.co/Qwen",
+   "site": "https://qwen.ai",
+   "fr": "Qwen est la famille de modèles d'Alibaba, le géant chinois du commerce en ligne et du nuage, établi à Hangzhou. Ses modèles ouverts sortent sous licence Apache 2.0, dans beaucoup de tailles, et ce sont eux que le labo sert dans son chat.",
+   "en": "Qwen is the model family of Alibaba, the Chinese e-commerce and cloud giant based in Hangzhou. Its open models ship under the Apache 2.0 licence, in many sizes, and they are the ones the lab serves in its chat."
+  },
+  "google": {
+   "nom": "Google DeepMind",
+   "famille": "Gemma, MedGemma",
+   "hf": "https://huggingface.co/google",
+   "site": "https://deepmind.google/models/gemma/",
+   "fr": "Gemma est la famille de modèles ouverts de Google DeepMind, le laboratoire d'IA de Google. Gemma 4 est sous licence Apache 2.0 ; Gemma 3 et MedGemma, la variante pour la santé, ont leurs propres conditions.",
+   "en": "Gemma is the open model family of Google DeepMind, Google's AI lab. Gemma 4 is under the Apache 2.0 licence; Gemma 3 and MedGemma, the health variant, have terms of their own."
+  },
+  "openai": {
+   "nom": "OpenAI",
+   "famille": "gpt-oss",
+   "hf": "https://huggingface.co/openai",
+   "site": "https://openai.com/open-models/",
+   "fr": "OpenAI, de San Francisco, est la société derrière ChatGPT. gpt-oss est sa série de modèles à poids ouverts, sous licence Apache 2.0 : un de 120 milliards de paramètres et un de 20, celui que le banc mesure.",
+   "en": "OpenAI, of San Francisco, is the company behind ChatGPT. gpt-oss is its open-weight series, under the Apache 2.0 licence: one of 120 billion parameters and one of 20, the one the bench measures."
+  },
+  "ibm": {
+   "nom": "IBM",
+   "famille": "Granite",
+   "hf": "https://huggingface.co/ibm-granite",
+   "site": "https://www.ibm.com/granite",
+   "fr": "Granite est la famille de modèles ouverts d'IBM, pensée pour l'entreprise et la recherche, sous licence Apache 2.0.",
+   "en": "Granite is IBM's open model family, meant for enterprise and research use, under the Apache 2.0 licence."
+  },
+  "mistral": {
+   "nom": "Mistral AI",
+   "famille": "Ministral",
+   "hf": "https://huggingface.co/mistralai",
+   "site": "https://mistral.ai",
+   "fr": "Mistral AI est une société française, de Paris. Ministral est sa famille de petits modèles, faits pour rouler sur place plutôt que dans le nuage.",
+   "en": "Mistral AI is a French company, in Paris. Ministral is its family of small models, made to run locally and not in the cloud."
+  },
+  "nvidia": {
+   "nom": "NVIDIA",
+   "famille": "Nemotron",
+   "hf": "https://huggingface.co/nvidia",
+   "site": "https://www.nvidia.com/en-us/ai-data-science/foundation-models/nemotron/",
+   "fr": "NVIDIA, de Santa Clara, fabrique les cartes graphiques sur lesquelles ce banc roule. Nemotron est sa famille de modèles ouverts, publiée avec une partie de ses données d'entraînement.",
+   "en": "NVIDIA, of Santa Clara, makes the graphics cards this bench runs on. Nemotron is its open model family, published with part of its training data."
+  },
+  "microsoft": {
+   "nom": "Microsoft",
+   "famille": "Mage-VL",
+   "hf": "https://huggingface.co/microsoft",
+   "fr": "Microsoft publie sur Hugging Face des modèles de recherche. Mage-VL en est un : un petit modèle qui voit l'écran et pilote un ordinateur.",
+   "en": "Microsoft publishes research models on Hugging Face. Mage-VL is one of them: a small model that sees the screen and drives a computer."
+  },
+  "zai": {
+   "nom": "Z.ai",
+   "famille": "GLM",
+   "hf": "https://huggingface.co/zai-org",
+   "site": "https://z.ai",
+   "fr": "Z.ai, auparavant Zhipu AI, est une société de Pékin. GLM est sa famille de modèles ; les versions ouvertes sortent sous licence MIT.",
+   "en": "Z.ai, formerly Zhipu AI, is a Beijing company. GLM is its model family; the open versions ship under the MIT licence."
+  },
+  "liquid": {
+   "nom": "Liquid AI",
+   "famille": "LFM",
+   "hf": "https://huggingface.co/LiquidAI",
+   "site": "https://www.liquid.ai",
+   "fr": "Liquid AI est une société du Massachusetts, issue du MIT. Ses modèles LFM visent les appareils : téléphones, portables, matériel embarqué. Ils ont leur propre licence.",
+   "en": "Liquid AI is a Massachusetts company, spun out of MIT. Its LFM models target devices: phones, laptops, embedded hardware. They come with a licence of their own."
+  },
+  "openbmb": {
+   "nom": "OpenBMB",
+   "famille": "MiniCPM",
+   "hf": "https://huggingface.co/openbmb",
+   "site": "https://github.com/OpenBMB",
+   "fr": "OpenBMB est un groupe de Pékin, né du laboratoire de traitement des langues de l'université Tsinghua et de la société ModelBest. MiniCPM est sa famille de modèles faits pour les téléphones et les PC.",
+   "en": "OpenBMB is a Beijing group, born of Tsinghua University's language processing lab and the company ModelBest. MiniCPM is its family of models made for phones and PCs."
+  },
+  "utter": {
+   "nom": "UTTER",
+   "famille": "EuroLLM",
+   "hf": "https://huggingface.co/utter-project",
+   "site": "https://eurollm.io",
+   "fr": "EuroLLM vient d'UTTER, un projet de recherche financé par l'Union européenne qui réunit des universités et des entreprises. Le but : des modèles ouverts qui parlent les langues de l'Europe.",
+   "en": "EuroLLM comes from UTTER, a research project funded by the European Union that brings universities and companies together. The goal: open models that speak Europe's languages."
+  },
+  "openllm-france": {
+   "nom": "OpenLLM-France",
+   "famille": "Luciole",
+   "hf": "https://huggingface.co/OpenLLM-France",
+   "site": "https://www.openllm-france.fr",
+   "fr": "OpenLLM-France est un consortium mené par la société LINAGORA et financé par Bpifrance dans le cadre de France 2030. Luciole est sa famille de modèles, entraînée sur le supercalculateur Jean Zay.",
+   "en": "OpenLLM-France is a consortium led by the company LINAGORA and funded by Bpifrance under the France 2030 programme. Luciole is its model family, trained on the Jean Zay supercomputer."
+  },
+  "meta": {
+   "nom": "Meta",
+   "famille": "Muse Glimmer",
+   "hf": "https://huggingface.co/meta-models",
+   "site": "https://ai.meta.com",
+   "fr": "Meta est la société de Facebook, d'Instagram et de WhatsApp. Muse Glimmer est signé Meta Superintelligence Labs et sort sous licence Apache 2.0.",
+   "en": "Meta is the company behind Facebook, Instagram and WhatsApp. Muse Glimmer is signed Meta Superintelligence Labs and ships under the Apache 2.0 licence."
+  },
+  "thinking-machines": {
+   "nom": "Thinking Machines Lab",
+   "famille": "Inkling, TML",
+   "hf": "https://huggingface.co/thinkingmachines",
+   "site": "https://thinkingmachines.ai",
+   "fr": "Thinking Machines Lab est une société de San Francisco, fondée en 2025 par Mira Murati. Inkling est sa famille de modèles ouverts, sous licence Apache 2.0 ; elle publie aussi des modèles de recherche.",
+   "en": "Thinking Machines Lab is a San Francisco company, founded in 2025 by Mira Murati. Inkling is its open model family, under the Apache 2.0 licence; it also publishes research models."
+  },
+  "recursive": {
+   "nom": "Recursive",
+   "famille": "Flint",
+   "hf": "https://huggingface.co/RecursiveSI",
+   "fr": "Recursive publie Flint, un modèle fait pour les agents de programmation, sous licence Apache 2.0. La carte du modèle n'en dit pas plus sur la société.",
+   "en": "Recursive publishes Flint, a model made for coding agents, under the Apache 2.0 licence. The model card says no more about the company."
+  },
+  "ornith": {
+   "nom": "Ornith AI",
+   "famille": "Ornith",
+   "hf": "https://huggingface.co/ornith-ai",
+   "fr": "Ornith AI publie la famille Ornith sous licence MIT. Selon sa carte, la première version est partie de Qwen3.5 et de Gemma 4, et les modèles s'améliorent en produisant eux-mêmes leurs tâches d'entraînement. La carte n'en dit pas plus sur l'équipe.",
+   "en": "Ornith AI publishes the Ornith family under the MIT licence. Its card says the first version started from Qwen3.5 and Gemma 4, and that the models improve by generating their own training tasks. The card says no more about the team."
+  }
+ },
+ "modeles": {
+  "qwen4-35b-a3b": {
+   "fournisseur": "alibaba",
+   "licence": "apache-2.0",
+   "fr": "Modèle généraliste de la série Qwen4, qui lit le texte et les images. De ses 35 milliards de paramètres, environ 3 travaillent à chaque jeton : c'est ce qui le rend rapide, et il est pensé pour être hébergé chez soi.",
+   "en": "General-purpose model of the Qwen4 series, reading text and images. Of its 35 billion parameters, about 3 work on each token: that is what makes it fast, and it is meant to be self-hosted."
+  },
+  "qwen38-27b": {
+   "fournisseur": "alibaba",
+   "licence": "apache-2.0",
+   "fr": "Modèle dense de 27 milliards de paramètres qui comprend le texte, les images et la vidéo. Alibaba le destine à la programmation, au travail de bureau, à la recherche et aux longues tâches d'agent.",
+   "en": "A dense model of 27 billion parameters that understands text, images and video. Alibaba aims it at coding, professional work, research and long agentic tasks."
+  },
+  "qwen3.5-9b": {
+   "fournisseur": "alibaba",
+   "licence": "apache-2.0",
+   "fr": "Modèle de 9 milliards de paramètres qui lit le texte et les images : raisonnement, code, agents et compréhension visuelle dans un même modèle.",
+   "en": "A model of 9 billion parameters that reads text and images: reasoning, code, agents and visual understanding in one model."
+  },
+  "qwen3.5-4b": {
+   "fournisseur": "alibaba",
+   "licence": "apache-2.0",
+   "fr": "Le petit de la série Qwen3.5, 4 milliards de paramètres, pour le texte et les images.",
+   "en": "The small one of the Qwen3.5 series, 4 billion parameters, for text and images."
+  },
+  "qwen3-8b": {
+   "fournisseur": "alibaba",
+   "licence": "apache-2.0",
+   "fr": "Modèle de texte de 8 milliards de paramètres. Il peut réfléchir avant de répondre ou répondre directement, au choix.",
+   "en": "A text model of 8 billion parameters. It can think before answering or answer straight away, as you choose."
+  },
+  "qwen3-coder-30b-a3b-instruct": {
+   "fournisseur": "alibaba",
+   "licence": "apache-2.0",
+   "fr": "Modèle de programmation : 30 milliards de paramètres, dont environ 3 actifs à chaque jeton. Entraîné pour les agents de code et pour l'appel d'outils, avec un contexte de 256 000 jetons.",
+   "en": "A coding model: 30 billion parameters, about 3 of them active on each token. Trained for coding agents and tool calls, with a context of 256,000 tokens."
+  },
+  "gemma4-31b": {
+   "fournisseur": "google",
+   "licence": "apache-2.0",
+   "fr": "Le plus gros de la famille Gemma 4 : texte et images en entrée, texte en sortie, plus de 140 langues. Le banc mesure la version entraînée pour rester juste en 4 bits (QAT).",
+   "en": "The largest of the Gemma 4 family: text and images in, text out, over 140 languages. The bench measures the version trained to stay accurate at 4 bits (QAT)."
+  },
+  "gemma4-26b-a4b": {
+   "fournisseur": "google",
+   "licence": "apache-2.0",
+   "fr": "Gemma 4 à mélange d'experts : 26 milliards de paramètres, dont environ 4 actifs à chaque jeton. Texte et images en entrée, pour le texte, le code et le raisonnement.",
+   "en": "Gemma 4 as a mixture of experts: 26 billion parameters, about 4 of them active on each token. Text and images in, for text, code and reasoning."
+  },
+  "gemma4-12b": {
+   "fournisseur": "google",
+   "licence": "apache-2.0",
+   "fr": "Gemma 4 de 12 milliards de paramètres, qui accepte le texte, les images et l'audio. Le banc mesure la version entraînée pour rester juste en 4 bits (QAT).",
+   "en": "Gemma 4 of 12 billion parameters, taking text, images and audio. The bench measures the version trained to stay accurate at 4 bits (QAT)."
+  },
+  "gemma3-12b": {
+   "fournisseur": "google",
+   "licence": "gemma",
+   "fr": "La génération précédente de Gemma, 12 milliards de paramètres, pour le texte et les images. Elle sert ici de point de comparaison.",
+   "en": "The previous Gemma generation, 12 billion parameters, for text and images. Here it is a point of comparison."
+  },
+  "medgemma-2-26b-a4b-it": {
+   "fournisseur": "google",
+   "licence": "hai-def",
+   "fr": "Variante de Gemma que Google destine aux développeurs d'applications de santé, pour le texte et les images. Sa carte est réservée aux comptes qui en acceptent les conditions : cette fiche ne s'appuie que sur sa licence. Ce n'est pas un outil de diagnostic.",
+   "en": "A Gemma variant Google aims at developers of health applications, for text and images. Its card is open only to accounts that accept its terms: this note rests on its licence only. It is not a diagnostic tool."
+  },
+  "medgemma-2-e4b-it": {
+   "fournisseur": "google",
+   "licence": "hai-def",
+   "fr": "La petite variante de MedGemma 2, que Google destine aux développeurs d'applications de santé. Sa carte est réservée aux comptes qui en acceptent les conditions : cette fiche ne s'appuie que sur sa licence. Ce n'est pas un outil de diagnostic.",
+   "en": "The small MedGemma 2 variant, which Google aims at developers of health applications. Its card is open only to accounts that accept its terms: this note rests on its licence only. It is not a diagnostic tool."
+  },
+  "gpt-oss-20b": {
+   "fournisseur": "openai",
+   "licence": "apache-2.0",
+   "fr": "Modèle de raisonnement à poids ouverts : 21 milliards de paramètres, dont 3,6 actifs. OpenAI le destine aux usages locaux, aux agents et à l'appel d'outils ; l'effort de raisonnement se règle.",
+   "en": "An open-weight reasoning model: 21 billion parameters, 3.6 of them active. OpenAI aims it at local use, agents and tool calls; the reasoning effort can be set."
+  },
+  "granite4.2-8b": {
+   "fournisseur": "ibm",
+   "licence": "apache-2.0",
+   "fr": "Modèle de 8 milliards de paramètres qui raisonne avant de répondre. IBM le recommande pour le code, l'appel d'outils, les agents et le dialogue en plusieurs langues.",
+   "en": "A model of 8 billion parameters that reasons before answering. IBM recommends it for code, tool calls, agents and dialogue in several languages."
+  },
+  "ministral3-14b": {
+   "fournisseur": "mistral",
+   "licence": "apache-2.0",
+   "fr": "Le plus gros de la famille Ministral 3 : 14 milliards de paramètres, avec la vision. Fait pour rouler sur place, pour le clavardage et les consignes.",
+   "en": "The largest of the Ministral 3 family: 14 billion parameters, with vision. Made to run locally, for chat and instructions."
+  },
+  "nemotron3.5-lightning-30b-a3b": {
+   "fournisseur": "nvidia",
+   "licence": "openmdw-1.1",
+   "fr": "Modèle de 30 milliards de paramètres, dont 3 actifs, sur une architecture hybride (Mamba-2, experts et attention). NVIDIA publie ces poids pleine précision pour qu'on les adapte : affinage, distillation, quantification.",
+   "en": "A model of 30 billion parameters, 3 of them active, on a hybrid architecture (Mamba-2, experts and attention). NVIDIA publishes these full-precision weights to be adapted: fine-tuning, distillation, quantization."
+  },
+  "nvidia-nemotron-3.5-bolt-e4b": {
+   "fournisseur": "nvidia",
+   "licence": "openmdw-1.1",
+   "fr": "Petit modèle que NVIDIA a entraîné à partir de Gemma 4 E4B, pour les assistants vocaux et les appareils : appel d'outils sur plusieurs tours, respect des consignes, réponse rapide.",
+   "en": "A small model NVIDIA trained from Gemma 4 E4B, for voice assistants and devices: multi-turn tool calls, instruction following, fast answers."
+  },
+  "mage-vl-cowork": {
+   "fournisseur": "microsoft",
+   "licence": "apache-2.0",
+   "fr": "Petit modèle de 4 milliards de paramètres qui pilote un ordinateur : il regarde des captures d'écran et choisit entre cliquer dans l'interface et écrire du code dans un terminal. C'est un modèle de recherche.",
+   "en": "A small model of 4 billion parameters that drives a computer: it looks at screenshots and picks between clicking in the interface and writing code in a terminal. It is a research model."
+  },
+  "glm-4.7-flash": {
+   "fournisseur": "zai",
+   "licence": "mit",
+   "fr": "Modèle à mélange d'experts de 30 milliards de paramètres, dont 3 actifs : la version légère de GLM-4.7, pour un déploiement à petit budget.",
+   "en": "A mixture-of-experts model of 30 billion parameters, 3 of them active: the light version of GLM-4.7, for deployment on a small budget."
+  },
+  "lfm2.5-24b-a2b": {
+   "fournisseur": "liquid",
+   "licence": "lfm-1.0",
+   "fr": "Modèle de raisonnement de 24 milliards de paramètres, dont 2 actifs. Liquid AI le destine aux agents rapides et privés, qui roulent sur l'appareil.",
+   "en": "A reasoning model of 24 billion parameters, 2 of them active. Liquid AI aims it at fast, private agents that run on the device."
+  },
+  "lfm3-1.7b": {
+   "fournisseur": "liquid",
+   "licence": "lfm-1.0",
+   "fr": "Très petit modèle de texte, 1,7 milliard de paramètres, pour les agents locaux et pour être spécialisé par affinage. Il tient dans environ 1 Go en 4 bits.",
+   "en": "A very small text model, 1.7 billion parameters, for local agents and to be specialized by fine-tuning. It fits in about 1 GB at 4 bits."
+  },
+  "lfm3-omni-2b": {
+   "fournisseur": "liquid",
+   "licence": "lfm-1.0",
+   "fr": "Petit modèle qui comprend le texte, les images, la vidéo et l'audio, et qui répond en texte ou en parole. Le banc ne mesure que son texte.",
+   "en": "A small model that understands text, images, video and audio, and answers in text or speech. The bench measures its text only."
+  },
+  "minicpm5-15b-a2.5b": {
+   "fournisseur": "openbmb",
+   "licence": "apache-2.0",
+   "fr": "Modèle à mélange d'experts de 15 milliards de paramètres, dont 2,5 actifs, fait pour les agents qui roulent sur un téléphone ou un PC.",
+   "en": "A mixture-of-experts model of 15 billion parameters, 2.5 of them active, made for agents that run on a phone or a PC."
+  },
+  "eurollm-22b": {
+   "fournisseur": "utter",
+   "licence": "apache-2.0",
+   "fr": "Modèle de texte de 22 milliards de paramètres, entraîné pour les langues de l'Union européenne et une dizaine d'autres. Sa carte est réservée aux comptes qui en acceptent les conditions : cette fiche ne s'appuie que sur sa licence et ses langues.",
+   "en": "A text model of 22 billion parameters, trained for the languages of the European Union and a dozen others. Its card is open only to accounts that accept its terms: this note rests on its licence and its languages only."
+  },
+  "luciole-8b": {
+   "fournisseur": "openllm-france",
+   "licence": "apache-2.0",
+   "fr": "Modèle multilingue de 8 milliards de paramètres, fait en France. Entraîné sur les maths, les sciences, le code, la conversation, la recherche dans des documents et la traduction.",
+   "en": "A multilingual model of 8 billion parameters, made in France. Trained on maths, science, code, conversation, document retrieval and translation."
+  },
+  "muse-glimmer-1.5-30b": {
+   "fournisseur": "meta",
+   "licence": "apache-2.0",
+   "fr": "Modèle de 30 milliards de paramètres qui lit aussi les images, fait pour les agents et la programmation, et pour rouler sur place.",
+   "en": "A model of 30 billion parameters that also reads images, made for agents and coding, and to run locally."
+  },
+  "inkling-2-mini": {
+   "fournisseur": "thinking-machines",
+   "licence": "apache-2.0",
+   "fr": "Modèle généraliste qui lit le texte et les images. Il est destiné aux développeurs : agents, assistants de code, clavardage, recherche dans des documents.",
+   "en": "A general-purpose model reading text and images. It is meant for developers: agents, coding assistants, chat, document retrieval."
+  },
+  "tml-d24-varloop-research": {
+   "fournisseur": "thinking-machines",
+   "licence": "apache-2.0",
+   "fr": "Modèle de recherche, cousin d'Inkling 2 Mini : on choisit à l'usage combien de fois il repasse dans ses couches. Publié pour étudier les modèles en boucle, pas pour servir.",
+   "en": "A research model, a cousin of Inkling 2 Mini: you choose at run time how many times it loops through its layers. Published to study looped models, not to be served."
+  },
+  "flint": {
+   "fournisseur": "recursive",
+   "licence": "apache-2.0",
+   "fr": "Modèle pour les agents de programmation : 39,8 milliards de paramètres, dont environ 2,5 actifs à chaque jeton. Fait pour fouiller un dépôt, corriger des bogues, ajouter des fonctions et écrire des tests.",
+   "en": "A model for coding agents: 39.8 billion parameters, about 2.5 of them active on each token. Made to explore a repository, fix bugs, add features and write tests."
+  },
+  "flint-v1.1": {
+   "fournisseur": "recursive",
+   "licence": "apache-2.0",
+   "fr": "La mise à jour de Flint : même taille, meilleure en code et en appel d'outils selon Recursive, avec moins d'erreurs d'appel et une précision gardée en 4 bits.",
+   "en": "The update of Flint: same size, better at code and tool calls according to Recursive, with fewer call errors and accuracy kept at 4 bits."
+  },
+  "ornith-1.5-35b-a3b": {
+   "fournisseur": "ornith",
+   "licence": "mit",
+   "fr": "Le modèle intermédiaire de la famille Ornith 1.5 : 35 milliards de paramètres, dont environ 3 actifs, pour le code et les agents.",
+   "en": "The mid-size model of the Ornith 1.5 family: 35 billion parameters, about 3 of them active, for code and agents."
+  },
+  "ornith-1.5-9b": {
+   "fournisseur": "ornith",
+   "licence": "mit",
+   "fr": "Le plus léger de la famille Ornith 1.5 : 9 milliards de paramètres, fait pour tenir sur une seule carte graphique.",
+   "en": "The lightest of the Ornith 1.5 family: 9 billion parameters, made to fit on a single graphics card."
+  }
+ }
+}

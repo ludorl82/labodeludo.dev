@@ -1,0 +1,32 @@
+---
+import BaseLayout from "../../../../layouts/BaseLayout.astro";
+import BancFournisseurs from "../../../../components/BancFournisseurs.astro";
+---
+
+<BaseLayout
+  title="Who makes the models — The lab's bench"
+  description="The companies and projects behind each model family the lab's bench measures, with their official pages."
+>
+  <a class="back" href="/en/banc/">&larr; the bench</a>
+  <h1>Who makes the models</h1>
+  <p class="lede">Each model family of the bench, and the company or project that publishes it.</p>
+  <BancFournisseurs lang="en" />
+</BaseLayout>
+
+<style>
+  .back {
+    display: inline-block;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+  }
+
+  h1 {
+    margin: 0 0 0.6rem;
+  }
+
+  .lede {
+    max-width: var(--measure);
+    margin: 0 0 1.6rem;
+    color: var(--text-muted);
+  }
+</style>

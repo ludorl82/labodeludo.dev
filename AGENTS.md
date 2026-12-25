@@ -76,6 +76,12 @@ It is incremental — one new article re-embeds that article only — and it doe
 not rewrite the file when nothing changed, so a build never produces a spurious
 2.4 MB diff.
 
+Besides the prose collections, the index carries the bench's notes
+(`src/data/banc-fiches.json`): one passage per model family and one per
+provider, in both languages. They are read from that file at every build, so a
+note added or edited there is indexed by the next build with nothing else to
+touch.
+
 Run `npm run embed` (no `--soft`) by hand when you want it to FAIL on a broken
 embedding service, and commit the result so the fallback copy stays current.
 

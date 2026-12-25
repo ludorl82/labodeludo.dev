@@ -1,5 +1,5 @@
 {
- "_": "Snapshot of the speech-to-text bench (k3s-iac banc-modeles, voix-index.json), taken by hand on 2026-12-24. Allowlist of fields: no error text, no node name.",
+ "_": "Snapshot of the speech-to-text bench (k3s-iac banc-modeles, voix-index.json), taken by hand on 2026-12-24. Allowlist of fields: no error text, no node name. RTX 3050 only: measures taken on another card are left out.",
  "genere": "2026-12-24",
  "jeu": "cv-qc-v1",
  "mesures": [
@@ -80,22 +80,6 @@
    "date": "2026-12-24",
    "carte": "RTX 3050",
    "statut": "non_supporte"
-  },
-  {
-   "modele": "cohere-transcribe-2",
-   "depot": "CohereLabs/cohere-transcribe-2.0",
-   "date": "2026-12-24",
-   "carte": "RTX 3060 Laptop",
-   "statut": "ok",
-   "clips": 400,
-   "wer": 0.0498,
-   "cer": 0.0164,
-   "exactes": 284,
-   "delai_median_s": 0.36,
-   "delai_p90_s": 0.476,
-   "temps_reel": 16.5,
-   "chargement_s": 31.4,
-   "vram_pic_mio": 4452
   }
  ]
 }

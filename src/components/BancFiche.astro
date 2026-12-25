@@ -1,0 +1,86 @@
+---
+/**
+ * On a model's page: what the model is, who makes it, its licence, and the
+ * official pages (src/data/banc-fiches.json). Nothing when the model has no
+ * entry.
+ */
+import { ficheOf, READ } from "../lib/banc-fiches";
+import type { Official } from "../lib/banc";
+
+interface Props {
+  lang?: "fr" | "en";
+  famille: string;
+  officiel?: Official;
+}
+const { lang = "fr", famille, officiel } = Astro.props;
+const en = lang === "en";
+const f = ficheOf(famille);
+const T = en
+  ? { title: "The model", provider: "Provider", licence: "Licence", pages: "Official pages", card: "model card on Hugging Face", text: "licence text",
+      src: "Written by Claude from the author's Hugging Face card, read on", base: "/en/banc/fournisseurs/" }
+  : { title: "Le modèle", provider: "Fournisseur", licence: "Licence", pages: "Pages officielles", card: "carte du modèle sur Hugging Face", text: "texte de la licence",
+      src: "Rédigé par Claude à partir de la carte de l'auteur sur Hugging Face, lue le", base: "/banc/fournisseurs/" };
+const day = new Date(`${READ}T12:00:00Z`).toLocaleDateString(en ? "en-CA" : "fr-CA", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+---
+
+{f && f.provider && f.licenceOf && (
+  <section class="fiche">
+    <h2>{T.title}</h2>
+    <p>{en ? f.en : f.fr}</p>
+    <dl>
+      <dt>{T.provider}</dt>
+      <dd><a href={`${T.base}#${f.fournisseur}`}>{f.provider.nom}</a></dd>
+      <dt>{T.licence}</dt>
+      <dd>{(en && f.licenceOf.nom_en) || f.licenceOf.nom}. {en ? f.licenceOf.en : f.licenceOf.fr}</dd>
+      <dt>{T.pages}</dt>
+      <dd>
+        {officiel?.depot && <a href={`https://huggingface.co/${officiel.depot}`} rel="noopener">{T.card}</a>}
+        {officiel?.depot && f.licenceOf.url && " · "}
+        {f.licenceOf.url && <a href={f.licenceOf.url} rel="noopener">{T.text}</a>}
+      </dd>
+    </dl>
+    <p class="src">{T.src} {day}.</p>
+  </section>
+)}
+
+<style>
+  .fiche {
+    max-width: var(--measure);
+  }
+
+  .fiche p {
+    margin: 0 0 0.8rem;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.3rem 1rem;
+    margin: 0 0 0.8rem;
+    font-size: 0.95rem;
+  }
+
+  dt {
+    color: var(--text-muted);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .fiche .src {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 480px) {
+    dl {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+
+    dd {
+      margin-bottom: 0.5rem;
+    }
+  }
+</style>

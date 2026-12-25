@@ -1,0 +1,32 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import BancFournisseurs from "../../../components/BancFournisseurs.astro";
+---
+
+<BaseLayout
+  title="Qui fait les modèles — Banc d'essai du labo de Ludo"
+  description="Les sociétés et les projets derrière chaque famille de modèles que le banc du labo mesure, avec leurs pages officielles."
+>
+  <a class="back" href="/banc/">&larr; le banc d'essai</a>
+  <h1>Qui fait les modèles</h1>
+  <p class="lede">Chaque famille de modèles du banc, et la société ou le projet qui la publie.</p>
+  <BancFournisseurs lang="fr" />
+</BaseLayout>
+
+<style>
+  .back {
+    display: inline-block;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+  }
+
+  h1 {
+    margin: 0 0 0.6rem;
+  }
+
+  .lede {
+    max-width: var(--measure);
+    margin: 0 0 1.6rem;
+    color: var(--text-muted);
+  }
+</style>

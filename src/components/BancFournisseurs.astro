@@ -1,0 +1,82 @@
+---
+/**
+ * /banc/fournisseurs/: who makes each model family of the bench
+ * (src/data/banc-fiches.json), with the official pages and the models the
+ * bench measured. One section per provider, anchored by its id.
+ */
+import { PROVIDERS, READ, familiesOf } from "../lib/banc-fiches";
+import { benchFamilies } from "../lib/banc";
+
+interface Props {
+  lang?: "fr" | "en";
+}
+const { lang = "fr" } = Astro.props;
+const en = lang === "en";
+const home = en ? "/en/banc/" : "/banc/";
+const T = en
+  ? { hf: "Hugging Face page", site: "official site", models: "On the bench: ", src: "Written by Claude from the authors' Hugging Face cards, read on" }
+  : { hf: "page Hugging Face", site: "site officiel", models: "Sur le banc : ", src: "Rédigé par Claude à partir des cartes des auteurs sur Hugging Face, lues le" };
+const day = new Date(`${READ}T12:00:00Z`).toLocaleDateString(en ? "en-CA" : "fr-CA", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+// A family links to the page of its lightest quantization the bench published.
+const pages = new Map<string, string>();
+for (const f of (await benchFamilies()).values()) if (!pages.has(f.name)) pages.set(f.name, f.variants[0].id);
+const providers = Object.entries(PROVIDERS)
+  .map(([id, p]) => ({ id, p, models: familiesOf(id).filter((m) => pages.has(m)) }))
+  .filter((x) => x.models.length)
+  .sort((a, b) => a.p.nom.localeCompare(b.p.nom));
+---
+
+<div class="fournisseurs">
+  {providers.map(({ id, p, models }) => (
+    <section id={id}>
+      <h2>{p.nom} <span class="famille">{p.famille}</span></h2>
+      <p>{en ? p.en : p.fr}</p>
+      <p class="liens">
+        <a href={p.hf} rel="noopener">{T.hf}</a>
+        {p.site && " · "}
+        {p.site && <a href={p.site} rel="noopener">{T.site}</a>}
+      </p>
+      <p class="modeles">
+        {T.models}
+        {models.map((m, i) => (
+          <>{i > 0 && ", "}<a href={`${home}${encodeURIComponent(pages.get(m)!)}/`}>{m}</a></>
+        ))}
+      </p>
+    </section>
+  ))}
+  <p class="src">{T.src} {day}.</p>
+</div>
+
+<style>
+  .fournisseurs {
+    max-width: var(--measure);
+  }
+
+  section {
+    margin: 0 0 1.8rem;
+    scroll-margin-top: 4rem;
+  }
+
+  h2 {
+    margin: 0 0 0.4rem;
+    font-size: 1.15rem;
+  }
+
+  .famille {
+    font-weight: 400;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  p {
+    margin: 0 0 0.5rem;
+  }
+
+  .liens,
+  .modeles,
+  .src {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+</style>

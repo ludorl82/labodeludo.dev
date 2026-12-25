@@ -280,6 +280,7 @@ export const GET: APIRoute = async () => {
     // and per recent item: derived, like the roles below.
     ["/banc/", "Le banc d'essai — ce que chaque modèle donne sur les cartes du labo, mesuré ici"],
     ["/banc/comparer/", "Comparer des modèles — deux à quatre modèles du banc côte à côte, au choix du visiteur"],
+    ["/banc/fournisseurs/", "Qui fait les modèles — la société ou le projet derrière chaque famille du banc, sa licence, ses pages officielles"],
     ...benchPages,
     ["/nouvelles/", "Le fil de Bob — chaque semaine, ce que les nouvelles versions changent au labo"],
     ...newsPages,
@@ -292,6 +293,7 @@ export const GET: APIRoute = async () => {
     // English was handed French pages.
     ["/en/banc/", "The bench — what each model does on the lab's cards, measured here"],
     ["/en/banc/comparer/", "Compare models — two to four of the bench's models side by side, the visitor picks"],
+    ["/en/banc/fournisseurs/", "Who makes the models — the company or project behind each family of the bench, its licence, its official pages"],
     ...benchPagesEn,
     ["/en/nouvelles/", "Bob's feed — each week, what the new releases change in the lab"],
     ["/auteurs/", "Qui écrit ici"],

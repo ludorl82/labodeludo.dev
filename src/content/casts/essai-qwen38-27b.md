@@ -7,7 +7,7 @@ poster: "npt:0:12"
 caption: "Cinq scènes, toujours les mêmes d'un essai à l'autre : ce qu'on essaie, la mémoire vidéo, une réponse à la vitesse mesurée, les chiffres du banc, le verdict."
 session: "aucune"
 type: "mesure"
-disclaimer: "⚠ Ceci n'est pas une capture de la console : c'est une mesure rejouée. La réponse du modèle est réelle, mot pour mot, et chaque morceau s'affiche à l'instant où il est arrivé pendant le banc du 22 décembre 2026. Les chiffres sont recopiés du fichier public des résultats. Les titres, les barres et les pauses entre les scènes sont ajoutés. La deuxième barre de la scène 3 n'est pas une réponse rejouée : elle avance à la cadence médiane que le banc a mesurée pour Qwen4-35B-A3B."
+disclaimer: "⚠ Ceci n'est pas une capture de la console : c'est une mesure rejouée. La réponse du modèle est réelle, mot pour mot, et chaque morceau s'affiche à l'instant où il est arrivé pendant le banc du 22 décembre 2026. Les chiffres sont recopiés du fichier public des résultats. Les titres, les barres et les pauses entre les scènes sont ajoutés. La deuxième barre de la scène 3 n'est pas une réponse rejouée : elle avance à la cadence médiane que le banc a mesurée pour qwen4-35b-a3b."
 ---
 
 Cet essai est produit sans retouche à partir du [banc d'essai](/banc/) : le
@@ -21,6 +21,7 @@ cette page n'est écrite par un modèle.
 | | |
 |---|---|
 | Modèle | qwen38-27b, UD-Q4_K_XL |
+| Nom officiel | Qwen3.8-27B |
 | Moteur | llama.cpp b13409, contexte de 8k (le réglage du banc) |
 | Matériel | trois RTX 3060 de 12 Go |
 | Mémoire vidéo au pic | 5 411 + 5 923 + 6 649 = 17 983 Mio |
@@ -36,7 +37,7 @@ Aux trois suites de tests : 7/7 (base), 4/4 (outils) et
 6/8 (québécois).
 
 La cadence de comparaison, 67,2 jetons par seconde, est celle de
-Qwen4-35B-A3B, le modèle qui répond dans le chat du site, au banc du
+qwen4-35b-a3b, le modèle qui répond dans le chat du site, au banc du
 22 décembre 2026, sous llama.cpp et sur trois cartes. qwen38-27b écrit à 0,3 fois cette
 vitesse.
 

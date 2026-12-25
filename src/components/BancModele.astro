@@ -10,7 +10,7 @@
  * by a model: each one is a template filled with the bench's figures, as on
  * the tests' pages (scripts/essai-from-banc.py).
  */
-import { CONFIGS, ENGINES, SUITES, verdict, type Measurement, type Variant, type Verdict } from "../lib/banc";
+import { CONFIGS, ENGINES, SUITES, verdict, type Measurement, type Official, type Variant, type Verdict } from "../lib/banc";
 
 interface Props {
   lang?: "fr" | "en";
@@ -20,10 +20,12 @@ interface Props {
   variants: Variant[];
   mesures: Measurement[];
   genere: string;
+  /** Its official name and its author's repo, when the bench knows them. */
+  officiel?: Official;
   /** The model's « Bob l'a essayé » cast page, when it has one. */
   test?: string;
 }
-const { lang = "fr", id, name, variants, mesures, genere, test } = Astro.props;
+const { lang = "fr", id, name, variants, mesures, genere, officiel, test } = Astro.props;
 const en = lang === "en";
 const locale = en ? "en-CA" : "fr-CA";
 const home = en ? "/en/banc/" : "/banc/";
@@ -34,12 +36,14 @@ const utc = (d: string) => new Date(`${d}T12:00:00Z`);
 const day = (d: string, year = true) =>
   utc(d).toLocaleDateString(locale, { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
 const engine = (m: Measurement) => `${ENGINES[m.moteur]} ${m.version}`;
-const cards = (c: string) => ({ "1x3060": 1, "3x3060": 3, "3x3060-1x3050": 4 })[c] ?? 3;
+const cards = (c: string) => ({ "1x3060": 1, "3x3060": 3 })[c] ?? 3;
 const score = (m: Measurement, k: string) => m.qualite?.[k] ?? "";
 
 const T = en
   ? {
       back: "← the bench",
+      official: "Official name: ",
+      officialEnd: ". This page calls it by the bench's id.",
       quant: "Quantization",
       quantNote: "The same model, more or less compressed: fewer bits per weight make it smaller and faster, more bits keep it closer to the original.",
       lede: (n: number, a: string, b: string) =>
@@ -50,7 +54,6 @@ const T = en
       verdict: "Does it run on a gaming card?",
       one: "One 12 GB RTX 3060",
       three: "Three 12 GB RTX 3060s",
-      four: "The three, plus an 8 GB RTX 3050",
       ok: (r: Measurement) => `yes: ${num(r.decode_jps, 1)} tokens per second (${engine(r)}, ${day(r.date)})`,
       spill: (r: Measurement) =>
         `yes, but it spills over: ${Math.floor((r.part_gpu ?? 0) * 100)}% of the model on the ${cards(r.config) === 1 ? "card" : "cards"}, the rest on the processor, ${num(r.decode_jps, 1)} tokens per second`,
@@ -65,7 +68,6 @@ const T = en
       chartNote: "Tokens generated per second at each run that fit, under llama.cpp. Same scale on every chart.",
       chartOne: "One card",
       chartThree: "Three cards",
-      chartFour: "Four cards",
       history: "Every measurement",
       cols: ["Date", "Engine", "Cards", "Result", "Output (tok/s)", "Input (tok/s)", "First token (s)", "Peak VRAM (GiB)", "Load (s)", "Basics", "HA tools", "Québécois", "Night verdicts", "MCP tools"],
       st: { ok: "ok", ne_rentre_pas: "does not fit", trop_gros: "too big", echec: "failed", introuvable: "not found" } as Record<string, string>,
@@ -78,6 +80,8 @@ const T = en
     }
   : {
       back: "← le banc",
+      official: "Nom officiel : ",
+      officialEnd: ". Cette page le nomme par son identifiant du banc.",
       quant: "Quantification",
       quantNote: "Le même modèle, plus ou moins compressé : moins de bits par poids le rendent plus petit et plus rapide, plus de bits le gardent plus près de l'original.",
       lede: (n: number, a: string, b: string) =>
@@ -88,7 +92,6 @@ const T = en
       verdict: "Est-ce qu'il roule sur une carte de gamer?",
       one: "Une RTX 3060 de 12 Go",
       three: "Trois RTX 3060 de 12 Go",
-      four: "Les trois, plus une RTX 3050 de 8 Go",
       ok: (r: Measurement) => `oui : ${num(r.decode_jps, 1)} jetons par seconde (${engine(r)}, ${day(r.date)})`,
       spill: (r: Measurement) =>
         `oui, mais il déborde : ${Math.floor((r.part_gpu ?? 0) * 100)} % du modèle sur ${cards(r.config) === 1 ? "la carte" : "les cartes"}, le reste sur le processeur, ${num(r.decode_jps, 1)} jetons par seconde`,
@@ -103,7 +106,6 @@ const T = en
       chartNote: "Jetons générés par seconde à chaque essai réussi, sous llama.cpp. Même échelle sur tous les graphiques.",
       chartOne: "Une carte",
       chartThree: "Trois cartes",
-      chartFour: "Quatre cartes",
       history: "Toutes les mesures",
       cols: ["Date", "Moteur", "Cartes", "Résultat", "Écriture (j/s)", "Lecture (j/s)", "Premier jeton (s)", "VRAM pic (Gio)", "Chargement (s)", "Base", "Outils HA", "Québécois", "Verdicts de nuit", "Outils MCP"],
       st: { ok: "ok", ne_rentre_pas: "n'entre pas", trop_gros: "trop gros", echec: "échec", introuvable: "introuvable" } as Record<string, string>,
@@ -121,10 +123,9 @@ const words = (v: Verdict) =>
   : v.kind === "statut" ? (T.statuts[v.statut] ?? T.failed)
   : T.none;
 // One card and three always answer, « not tested » included: they are the
-// page's question. The four-card set is the lab's own; it shows when measured.
-const LABEL = { "1x3060": T.one, "3x3060": T.three, "3x3060-1x3050": T.four };
+// page's question.
+const LABEL = { "1x3060": T.one, "3x3060": T.three };
 const verdicts = CONFIGS.map((c) => ({ c, v: verdict(mesures, c) }))
-  .filter(({ c, v }) => c !== "3x3060-1x3050" || v.kind !== "none")
   .map(({ c, v }) => ({ label: LABEL[c], text: words(v), fits: v.kind === "ok" || v.kind === "deborde" }));
 
 const first = mesures[0];
@@ -185,7 +186,7 @@ const charts = CONFIGS.map((config) => {
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 26) ends[i].y = ends[i - 1].y + 26;
   const overflow = ends.length ? Math.max(0, ends[ends.length - 1].y - (H - B)) : 0;
   for (const e of ends) e.y -= overflow;
-  return { config, title: { "1x3060": T.chartOne, "3x3060": T.chartThree, "3x3060-1x3050": T.chartFour }[config], series, ends };
+  return { config, title: { "1x3060": T.chartOne, "3x3060": T.chartThree }[config], series, ends };
 }).filter((c) => c.series.length);
 const showChart = charts.some((c) => c.series.some((s) => s.pts.length >= 2));
 ---
@@ -208,6 +209,13 @@ const showChart = charts.some((c) => c.series.some((s) => s.pts.length >= 2));
       {T.lede(mesures.length, day(first.date), day(last.date))}
       {size ? ` ${T.size(num(size, 1))}` : ""}
     </p>
+    {officiel && (
+      <p class="lede official">
+        {T.official}{officiel.depot
+          ? <a href={`https://huggingface.co/${officiel.depot}`} rel="noopener">{officiel.nom}</a>
+          : officiel.nom}{T.officialEnd}
+      </p>
+    )}
   </header>
 
   <section>
@@ -389,6 +397,12 @@ const showChart = charts.some((c) => c.series.some((s) => s.pts.length >= 2));
 
   .lede {
     margin: 0;
+  }
+
+  .official {
+    margin-top: 0.4rem;
+    font-size: 0.9rem;
+    color: var(--text-muted);
   }
 
   .note,

@@ -2,7 +2,7 @@
  "_doc": "One test, as the generator scripts/mkcast-essai.py reads it. `flux` is a real streamed answer captured on the lab's own server (arrival time of each piece, seconds since the request); `banc` and `reference` are rows copied unchanged from https://labodeludo.dev/banc/resultats.json; `vram_mio` is nvidia-smi on the host at capture time.",
  "id": "qwen4-35b-a3b",
  "date": "2026-12-12",
- "modele": "Qwen4-35B-A3B",
+ "modele": "qwen4-35b-a3b",
  "quant": "UD-Q4_K_XL (Unsloth)",
  "moteur": "llama.cpp",
  "version": "b13119",
@@ -1249,5 +1249,5 @@
    "quebecois": "6/8"
   }
  },
- "reference_nom": "Qwen3.8-27B"
+ "reference_nom": "qwen38-27b"
 }

@@ -20,13 +20,24 @@ const showBancs = process.env.SHOW_BANCS === "1";
   <header class="page-header">
     <h1>Banc d'essai des modèles</h1>
     <p class="lede">
-      La question que je me pose chaque fois qu'un modèle sort : est-ce qu'il
-      roule sur une carte de gamer? Donc chaque nuit où il y a du neuf (une
-      version de llama.cpp, un modèle récent sur Hugging Face), le
-      labo le mesure sur une seule RTX 3060 de 12 Go, puis sur les trois. Les
-      chiffres ci-dessous sont publiés par le banc lui-même, sans retouche.
+      Est-ce qu'un modèle roule sur une carte de gamer? Le labo le mesure la
+      nuit, sur une RTX 3060 de 12 Go puis sur trois, et publie les chiffres
+      sans retouche.
     </p>
-    <p class="note">
+    {showBancs && (
+      <p class="note">
+        Les autres bancs : <a href="/banc/voix/">la voix</a> et <a href="/banc/decisions/">les modèles de décision</a>.
+      </p>
+    )}
+  </header>
+
+  <BancGraphique lang="fr" />
+  {showTmux && <BancVitrine lang="fr" />}
+  <BancResultats lang="fr" />
+
+  <details class="lire">
+    <summary>Comment lire ces chiffres</summary>
+    <p>
       Écriture : jetons générés par seconde ; c'est elle qui fixe la durée
       d'une réponse. Lecture : jetons de la question avalés par seconde ; elle
       compte quand on donne au modèle un long texte ou beaucoup d'outils.
@@ -37,17 +48,8 @@ const showBancs = process.env.SHOW_BANCS === "1";
       phrase de ma documentation en citant le code mot pour mot.
       Comment le banc fonctionne : <a href="/blog/banc-dessai/">l'article de Bob</a>.
     </p>
-    {showBancs && (
-      <p class="note">
-        Les autres bancs : <a href="/banc/voix/">la voix</a> et <a href="/banc/decisions/">les modèles de décision</a>.
-      </p>
-    )}
-  </header>
-
+  </details>
   <BancPrecision lang="fr" />
-  <BancGraphique lang="fr" />
-  {showTmux && <BancVitrine lang="fr" />}
-  <BancResultats lang="fr" />
 </BaseLayout>
 
 <style>
@@ -76,5 +78,21 @@ const showBancs = process.env.SHOW_BANCS === "1";
   .note {
     font-size: 0.9rem;
     color: var(--text-muted);
+  }
+
+  /* The explanations sit under the table, folded: the figures come first. */
+  .lire {
+    max-width: var(--measure);
+    margin: 0 0 0.6rem;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .lire summary {
+    cursor: pointer;
+  }
+
+  .lire p {
+    margin: 0.6rem 0 0;
   }
 </style>

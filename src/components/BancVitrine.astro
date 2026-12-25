@@ -60,10 +60,10 @@ const t = en
     const pages = new Set<string>(JSON.parse(root.dataset.pages || "[]"));
     const list = root.querySelector<HTMLElement>("[data-list]")!;
     const S = EN
-      ? { qc: "Québécois", base: "basics", tools: "tools", one: "one card", three: "three cards", four: "four cards", reads: "reads", writes: "writes", unit: "tok/s",
+      ? { qc: "Québécois", base: "basics", tools: "tools", one: "one card", three: "three cards", reads: "reads", writes: "writes", unit: "tok/s",
           no: "does not fit", none: "not measured", watch: "watch the test", locale: "en-CA",
           statuts: { ne_rentre_pas: "does not fit", trop_gros: "too big", echec: "failed", introuvable: "not found" } as Record<string, string> }
-      : { qc: "québécois", base: "base", tools: "outils", one: "une carte", three: "trois cartes", four: "quatre cartes", reads: "lit", writes: "écrit", unit: "j/s",
+      : { qc: "québécois", base: "base", tools: "outils", one: "une carte", three: "trois cartes", reads: "lit", writes: "écrit", unit: "j/s",
           no: "n'entre pas", none: "pas mesuré", watch: "voir l'essai", locale: "fr-CA",
           statuts: { ne_rentre_pas: "n'entre pas", trop_gros: "trop gros", echec: "échec", introuvable: "introuvable" } as Record<string, string> };
 
@@ -137,10 +137,8 @@ const t = en
           head.append(strong, el("span", `${S.qc} ${x.q!.quebecois}`, "qc"));
           const sub = el("div", "", "sub");
           sub.append(el("span", `${S.base} ${x.q!.base ?? ""} · ${S.tools} ${x.q!["outils-ha"] ?? ""}`));
-          for (const [config, label] of [["1x3060", S.one], ["3x3060", S.three], ["3x3060-1x3050", S.four]] as const) {
+          for (const [config, label] of [["1x3060", S.one], ["3x3060", S.three]] as const) {
             const r = x.runs[config];
-            // Few models go on four cards: no « not measured » for the others.
-            if (!r && config === "3x3060-1x3050") continue;
             const text = !r ? S.none : r.statut === "ok" && r.decode_jps ? speeds(r) : S.statuts[r.statut] ?? r.statut;
             sub.append(el("span", `${label} : ${text}`, r && r.statut === "ok" ? "fits" : "nofit"));
           }

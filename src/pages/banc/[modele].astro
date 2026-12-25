@@ -2,7 +2,7 @@
 import { getCollection } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import BancModele from "../../components/BancModele.astro";
-import { benchFamilies, benchModels, loadBench, verdict, type Measurement, type Variant } from "../../lib/banc";
+import { benchFamilies, benchModels, loadBench, verdict, type Measurement, type Official, type Variant } from "../../lib/banc";
 
 // One page per model the bench has published (src/lib/banc.ts reads the
 // list at build time). A model measured tonight gets its page at the next
@@ -10,13 +10,13 @@ import { benchFamilies, benchModels, loadBench, verdict, type Measurement, type 
 export async function getStaticPaths() {
   const { genere } = await loadBench();
   const families = await benchFamilies();
-  return (await benchModels()).map((m) => ({ params: { modele: m.id }, props: { mesures: m.mesures, genere, ...families.get(m.id)! } }));
+  return (await benchModels()).map((m) => ({ params: { modele: m.id }, props: { mesures: m.mesures, genere, officiel: m.officiel, ...families.get(m.id)! } }));
 }
 
 const { modele } = Astro.params;
 // One page per quantization, and one name: « qwen4-35b-a3b-q6 » is the Q6 of
 // qwen4-35b-a3b, and the page's buttons lead to the others.
-const { mesures, genere, name, variants } = Astro.props as { mesures: Measurement[]; genere: string; name: string; variants: Variant[] };
+const { mesures, genere, officiel, name, variants } = Astro.props as { mesures: Measurement[]; genere: string; officiel?: Official; name: string; variants: Variant[] };
 const bits = variants.find((x) => x.id === modele)?.bits ?? "";
 const full = variants.length > 1 && bits ? `${name} ${bits}` : name;
 const test = (await getCollection("casts")).find((c) => c.data.type === "mesure" && c.id === `essai-${modele}`);
@@ -37,5 +37,5 @@ const answer =
   description={`${full} roule-t-il sur une carte de gamer? ${where} : ${answer}. Vitesse, mémoire vidéo et cinq tests de qualité, mesurés la nuit par le banc du labo, sur une carte et sur trois.`}
   translations={{ fr: `/banc/${modele}/`, en: `/en/banc/${modele}/` }}
 >
-  <BancModele lang="fr" id={modele!} name={name} variants={variants} mesures={mesures} genere={genere} test={test && `/casts/${test.id}/`} />
+  <BancModele lang="fr" id={modele!} name={name} variants={variants} mesures={mesures} genere={genere} officiel={officiel} test={test && `/casts/${test.id}/`} />
 </BaseLayout>

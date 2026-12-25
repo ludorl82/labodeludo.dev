@@ -304,6 +304,12 @@
           "model": "GTX 1660",
           "passthrough": true,
           "vram": "6 Go"
+        },
+        {
+          "die": "GA107",
+          "model": "RTX 3050",
+          "passthrough": false,
+          "vram": "6 Go"
         }
       ],
       "iacDeclared": true,
@@ -314,7 +320,7 @@
       "power": "ups-03",
       "rackOrder": 2,
       "role": "agent k3s (non taint) ; hôte de jeu (libvirt) pour les deux arcades",
-      "spec": "GTX 1650 (TU116, 4 Go, vfio) + GTX 1660 (TU116, 6 Go, vfio)"
+      "spec": "GTX 1650 (TU116, 4 Go, vfio) + GTX 1660 (TU116, 6 Go, vfio) + RTX 3050 (GA107, 6 Go)"
     },
     {
       "class": "server",
@@ -340,10 +346,10 @@
       "class": "server",
       "gpus": [
         {
-          "die": "GA107",
+          "die": "GA106",
           "model": "RTX 3050",
           "passthrough": false,
-          "vram": "6 Go"
+          "vram": "8 Go"
         }
       ],
       "iacDeclared": true,
@@ -354,7 +360,7 @@
       "power": "ups-03",
       "rackOrder": 4,
       "role": "agent k3s, hôte libvirt, stockage (RAID5 + deux disques de 8 To) — deux graveurs Blu-ray présents, outillage de ripping non rétabli depuis le passage à NixOS",
-      "spec": "RTX 3050 (GA107, 6 Go)"
+      "spec": "RTX 3050 (GA106, 8 Go)"
     },
     {
       "class": "switch",
@@ -450,7 +456,7 @@
     {
       "class": "vm",
       "gpu": false,
-      "hostedBy": "bob",
+      "hostedBy": "vega",
       "iacDeclared": true,
       "movable": true,
       "name": "coquille",
@@ -490,7 +496,7 @@
     {
       "class": "vm",
       "gpu": false,
-      "hostedBy": "luna",
+      "hostedBy": "stella",
       "iacDeclared": true,
       "movable": true,
       "name": "worker5",
@@ -500,7 +506,7 @@
     {
       "class": "vm",
       "gpu": false,
-      "hostedBy": "luna",
+      "hostedBy": "stella",
       "iacDeclared": true,
       "movable": true,
       "name": "robin",
@@ -509,7 +515,7 @@
     }
   ],
   "fleetVersion": 1,
-  "generated": "2026-12-20T01:34:41Z",
+  "generated": "2026-12-25T10:29:21Z",
   "racks": {
     "rolling-rack": {
       "kind": "sur roulettes, 2 montants",

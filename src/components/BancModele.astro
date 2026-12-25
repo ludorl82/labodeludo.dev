@@ -11,6 +11,7 @@
  * the tests' pages (scripts/essai-from-banc.py).
  */
 import BancFiche from "./BancFiche.astro";
+import BancCartes from "./BancCartes.astro";
 import { CONFIGS, ENGINES, SUITES, verdict, type Measurement, type Official, type Variant, type Verdict } from "../lib/banc";
 
 interface Props {
@@ -254,6 +255,8 @@ const showChart = charts.some((c) => c.series.some((s) => s.pts.length >= 2));
       </table>
     </div>
   </section>
+
+  <BancCartes lang={lang} mesures={mesures} />
 
   {showChart && (
     <section>

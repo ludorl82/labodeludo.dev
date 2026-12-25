@@ -33,6 +33,10 @@ export type Measurement = {
   ttft_court_s?: number;
   chargement_s?: number;
   vram_pic_total_mio?: number;
+  /** Peak video memory of each card of the run, in card order: [peak, size]
+   *  in MiB. The bench samples it per card (k3s-iac banc-modeles/banc.py,
+   *  `vram.pic_mio` and `vram.total_mio`); a row without it shows no split. */
+  vram_cartes_mio?: [number, number][];
   qualite?: Record<string, string>;
 };
 /** A run with the context nearly full (k3s-iac banc-modeles, « Context
@@ -48,6 +52,8 @@ export type ContextRun = Measurement & {
  *  lab's RTX 3050, is not shown. */
 export const CONFIGS = ["1x3060", "2x3060", "3x3060"] as const;
 export type Config = (typeof CONFIGS)[number];
+/** How many cards a set has. */
+export const CARDS: Record<Config, number> = { "1x3060": 1, "2x3060": 2, "3x3060": 3 };
 /** A model's official name, as its author publishes it, and the author's
  *  Hugging Face repo. The site shows the bench's id everywhere a figure is
  *  compared; the official name says once, on the model's page, what it is. */
@@ -70,6 +76,23 @@ const REPO = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}\/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$
 const NUMBERS = ["taille_go", "part_gpu", "decode_jps", "prefill_jps", "ttft_court_s", "chargement_s", "vram_pic_total_mio"] as const;
 export const SUITES = ["base", "outils-ha", "quebecois", "nuit-verdicts", "outils-mcp"] as const;
 
+/** One [peak, size] pair per card of the set, nothing else: a list of another
+ *  length (the idle cards of a one-card run, say) is dropped whole, because
+ *  nothing in it says which cards ran the model. */
+function cleanCards(raw: unknown, config: Config): [number, number][] | undefined {
+  if (!Array.isArray(raw) || raw.length !== CARDS[config]) return undefined;
+  const out: [number, number][] = [];
+  for (const pair of raw) {
+    if (!Array.isArray(pair) || pair.length !== 2) return undefined;
+    const [peak, size] = pair as unknown[];
+    if (!Number.isInteger(peak) || !Number.isInteger(size)) return undefined;
+    if ((size as number) < 1024 || (size as number) > 2 ** 20) return undefined;
+    if ((peak as number) < 0 || (peak as number) > (size as number)) return undefined;
+    out.push([peak as number, size as number]);
+  }
+  return out;
+}
+
 function clean(raw: unknown): Measurement | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
@@ -88,6 +111,8 @@ function clean(raw: unknown): Measurement | null {
     const v = r[k];
     if (typeof v === "number" && Number.isFinite(v) && v >= 0) m[k] = v;
   }
+  const split = cleanCards(r.vram_cartes_mio, m.config);
+  if (split) m.vram_cartes_mio = split;
   if (r.qualite && typeof r.qualite === "object") {
     const q: Record<string, string> = {};
     for (const k of SUITES) {

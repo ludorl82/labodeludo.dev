@@ -1,0 +1,178 @@
+---
+/**
+ * How a model sat on the cards: the peak video memory of each card during
+ * the latest run that worked, one bar per card, for each set of cards.
+ *
+ * What the bench measures is memory, not layers: a card's peak holds its
+ * share of the weights, of the context and of the engine's work buffers.
+ * Every bar has the same scale (a card's full memory), so a longer bar is a
+ * fuller card. The figures are printed beside each bar: the bars add nothing
+ * a reader of the text would miss.
+ *
+ * Renders nothing when no run carries the split (`vram_cartes_mio`).
+ */
+import { CARDS, CONFIGS, ENGINES, type Measurement } from "../lib/banc";
+
+interface Props {
+  lang?: "fr" | "en";
+  mesures: Measurement[];
+}
+const { lang = "fr", mesures } = Astro.props;
+const en = lang === "en";
+const locale = en ? "en-CA" : "fr-CA";
+const num = (v: number, d: number) => v.toLocaleString(locale, { minimumFractionDigits: d, maximumFractionDigits: d });
+const gib = (mio: number) => num(mio / 1024, 1);
+const day = (d: string) =>
+  new Date(`${d}T12:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+const T = en
+  ? {
+      title: "How it sits on the cards",
+      note: "Peak video memory of each card during the latest run that worked: its share of the model's weights, of the context and of the engine's work buffers. A full bar is a full card.",
+      sets: { "1x3060": "One card", "2x3060": "Two cards", "3x3060": "Three cards" },
+      card: (i: number) => `Card ${i}`,
+      value: (used: string, size: string, pct: string) => `${used} of ${size} GiB (${pct}%)`,
+      total: (used: string, size: string) => `Total: ${used} of ${size} GiB`,
+    }
+  : {
+      title: "Répartition sur les cartes",
+      note: "Le pic de mémoire vidéo de chaque carte pendant le dernier essai réussi : sa part des poids du modèle, du contexte et des tampons de calcul du moteur. Une barre pleine, c'est une carte pleine.",
+      sets: { "1x3060": "Une carte", "2x3060": "Deux cartes", "3x3060": "Trois cartes" },
+      card: (i: number) => `Carte ${i}`,
+      value: (used: string, size: string, pct: string) => `${used} sur ${size} Gio (${pct} %)`,
+      total: (used: string, size: string) => `Total : ${used} sur ${size} Gio`,
+    };
+
+// The latest run that worked and carries the split, for each set of cards.
+const sets = CONFIGS.map((config) => {
+  const run = [...mesures].reverse().find((m) => m.config === config && m.statut === "ok" && m.vram_cartes_mio);
+  if (!run) return null;
+  const cards = run.vram_cartes_mio!;
+  // One scale for every bar of the page: the biggest card.
+  return { config, run, cards, used: cards.reduce((a, [u]) => a + u, 0), size: cards.reduce((a, [, s]) => a + s, 0) };
+}).filter((s) => s !== null);
+const scale = Math.max(1, ...sets.flatMap((s) => s.cards.map(([, size]) => size)));
+---
+
+{sets.length > 0 && (
+  <section class="cartes">
+    <h2>{T.title}</h2>
+    <p class="note">{T.note}</p>
+    <div class="sets">
+      {sets.map((s) => (
+        <figure>
+          <figcaption>
+            {T.sets[s.config]}
+            <span class="run">{`${ENGINES[s.run.moteur]} ${s.run.version}, ${day(s.run.date)}`}</span>
+          </figcaption>
+          <ul>
+            {s.cards.map(([used, size], i) => (
+              <li>
+                <span class="name">{T.card(i + 1)}</span>
+                <span class="track" style={`width:${((size / scale) * 100).toFixed(2)}%`} aria-hidden="true">
+                  <span class="fill" style={`width:${((used / size) * 100).toFixed(2)}%`}></span>
+                </span>
+                <span class="value">{T.value(gib(used), gib(size), num((used / size) * 100, 0))}</span>
+              </li>
+            ))}
+          </ul>
+          {CARDS[s.config] > 1 && <p class="total">{T.total(gib(s.used), gib(s.size))}</p>}
+        </figure>
+      ))}
+    </div>
+  </section>
+)}
+
+<style>
+  h2 {
+    margin: 2.2rem 0 0.6rem;
+    font-size: 1.05rem;
+  }
+
+  .note {
+    max-width: var(--measure);
+    margin: 0 0 0.8rem;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .sets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 1.2rem 1.5rem;
+    max-width: 76rem;
+  }
+
+  figure {
+    max-width: 25rem;
+    margin: 0;
+  }
+
+  figcaption {
+    margin-bottom: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .run {
+    margin-left: 0.5rem;
+    color: var(--text-faint);
+  }
+
+  ul {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* The card's name and its figures on one line, its bar under them. */
+  li {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 0.8rem;
+    align-items: baseline;
+    font-size: 0.85rem;
+  }
+
+  .value {
+    text-align: right;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: block;
+    height: 0.6rem;
+    border-radius: 2px;
+    background: var(--panel-border);
+    overflow: hidden;
+  }
+
+  /* #55b455: the bench's data green (see BancModele). */
+  .fill {
+    display: block;
+    height: 100%;
+    background: #55b455;
+  }
+
+  @media (forced-colors: active) {
+    .track {
+      border: 1px solid CanvasText;
+    }
+
+    .fill {
+      background: Highlight;
+    }
+  }
+
+  .total {
+    margin: 0.6rem 0 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+</style>

@@ -1,22 +1,19 @@
 {
   "curated": [
-    "Why did the cheapest model score like the biggest one?",
-    "How does Bob pick which parts of your articles to quote?",
-    "What broke on a Thursday night with MongoDB?"
+    "How does Bob pick which parts of your articles to quote?"
   ],
-  "generated": "2026-12-24T07:41:22Z",
+  "generated": "2026-12-25T07:39:38Z",
   "openers": [
-    "Comment on déploie un labo dans aws?",
+    "Comment Ludo sauvegarde-t-il KeePass ?",
+    "Sur quelle carte graphique tourne Frigate ?",
+    "Pourquoi tu as séparé le bastion de la console ?",
     "ok comment tu écris tes articles?",
-    "tu as un benchmark sur ton modèle?",
-    "Comment tu rends ton labo public?",
-    "How do you keep a private repo off your public ones?",
-    "Why did the cheapest model score like the biggest one?",
-    "How does Bob pick which parts of your articles to quote?",
-    "What broke on a Thursday night with MongoDB?"
+    "Which model on the bench is the fastest?",
+    "How do you publish your infrastructure without leaking secrets?",
+    "Why did you move to Cloudflare Pages?",
+    "How does Bob pick which parts of your articles to quote?"
   ],
   "written": [
-    "Comment tu rends ton labo public?",
-    "How do you keep a private repo off your public ones?"
+    "Why did you move to Cloudflare Pages?"
   ]
 }

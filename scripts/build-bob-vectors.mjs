@@ -82,6 +82,7 @@ const COLLECTIONS = [
   { dir: "src/content/casts-en", kind: "cast", lang: "en", url: (slug) => `/en/casts/${slug}/` },
   { dir: "src/content/pages", kind: "page", lang: "fr", url: (slug) => `/${slug}/` },
 ];
+// The bench's notes are not a collection of files: see fiches() below.
 
 /** Frontmatter, for the four fields this needs. Deliberately not a YAML
  *  dependency: the shapes here are `key: "quoted"`, `key: bare` and
@@ -232,6 +233,80 @@ for (const col of COLLECTIONS) {
       if (!known.has(h)) pending.push({ entry, embedded });
     });
   }
+}
+
+/**
+ * The bench's notes (src/data/banc-fiches.json): what each model is, who makes
+ * it, under which licence. Added 2026-12-25. The grounding gives Bob the
+ * bench's figures and a link to every model's page, and nothing of this: asked
+ * « c'est qui qui fait Qwen ? » or « sous quelle licence ? » he could point at
+ * /banc/fournisseurs/ and say no more.
+ *
+ * One passage per model family and one per provider, in both languages, built
+ * from the same fields the pages show (BancModele, BancFournisseurs). They are
+ * data, so there is no prose to cut: each is one chunk, written as sentences
+ * because that is what both the embedding and the model read best.
+ *
+ * Read from the committed files, never from the live bench: the notes exist
+ * only here, and the names are the build's fallback copy, which is enough for
+ * a title. The date is the day the cards were read (`lu`).
+ */
+async function fiches() {
+  const data = JSON.parse(await readFile("src/data/banc-fiches.json", "utf8"));
+  const names = JSON.parse(await readFile("src/data/banc-modeles.json", "utf8"));
+  const out = [];
+  const families = (provider) =>
+    Object.entries(data.modeles).filter(([, f]) => f.fournisseur === provider).map(([id]) => id).sort();
+  for (const lang of ["fr", "en"]) {
+    const en = lang === "en";
+    const base = en ? "/en/banc/" : "/banc/";
+    for (const [id, f] of Object.entries(data.modeles)) {
+      const p = data.fournisseurs[f.fournisseur];
+      const l = data.licences[f.licence];
+      const official = names[id]?.nom;
+      const lines = [
+        en ? f.en : f.fr,
+        official && (en
+          ? `Official name: ${official}, published on Hugging Face as ${names[id].depot}.`
+          : `Nom officiel : ${official}, publié sur Hugging Face sous ${names[id].depot}.`),
+        p && (en ? `Made by ${p.nom} (${p.famille} family).` : `Fait par ${p.nom} (famille ${p.famille}).`),
+        l && (en ? `Licence: ${l.nom_en ?? l.nom}. ${l.en}` : `Licence : ${l.nom}. ${l.fr}`),
+      ];
+      out.push({
+        slug: `banc:${id}`,
+        lang,
+        title: en ? `${id} on the bench: what this model is` : `${id} au banc d'essai : ce qu'est ce modèle`,
+        url: `${base}${id}/`,
+        text: lines.filter(Boolean).join("\n\n"),
+      });
+    }
+    for (const [id, p] of Object.entries(data.fournisseurs)) {
+      const models = families(id);
+      const lines = [
+        en ? p.en : p.fr,
+        models.length && (en ? `Its models in the bench's notes: ${models.join(", ")}.` : `Ses modèles dans les fiches du banc : ${models.join(", ")}.`),
+        en
+          ? `Official pages: ${[p.site, p.hf].filter(Boolean).join(" and ")}.`
+          : `Pages officielles : ${[p.site, p.hf].filter(Boolean).join(" et ")}.`,
+      ];
+      out.push({
+        slug: `fournisseur:${id}`,
+        lang,
+        title: en ? `${p.nom}, who makes ${p.famille}` : `${p.nom}, qui fait ${p.famille}`,
+        url: `${base}fournisseurs/`,
+        text: lines.filter(Boolean).join("\n\n"),
+      });
+    }
+  }
+  return out.map((e) => ({ ...e, date: data.lu }));
+}
+
+for (const f of await fiches()) {
+  const embedded = `${f.title}\n\n${f.text}`;
+  const h = hash(embedded);
+  const entry = { h, slug: f.slug, lang: f.lang, title: f.title, url: f.url, date: f.date, i: 0, text: f.text };
+  chunks.push(entry);
+  if (!known.has(h)) pending.push({ entry, embedded });
 }
 
 console.log(`${chunks.length} chunks, ${pending.length} to embed`);

@@ -726,7 +726,7 @@ const dnsGroups = GROUPS.map(([key, note]) => ({
         apply(new Set(ids));
         say.innerHTML = `<strong>${ids.length}</strong> éléments de ce groupe,
           allumés tels quels — c'est un regroupement, pas un chemin.`;
-        const title = (el.querySelector("text")?.textContent ?? "").trim().replace(/\s+/g, " ");
+        const title = (el.querySelector("text, .la-name")?.textContent ?? "").trim().replace(/\s+/g, " ");
         showGroup(ids, title || "Groupe");
       }
     }

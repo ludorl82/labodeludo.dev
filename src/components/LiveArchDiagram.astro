@@ -19,6 +19,8 @@
 // Canvas: the site column is narrow (~830px), so the flow is VERTICAL
 // (edge → cluster → hardware, same order as the bands below) and the figure
 // breaks out full-bleed on desktop. Keep the viewBox portrait-ish.
+// On a phone the SVG is replaced by its HTML twin (.la-stack, after the SVG):
+// same values, same data-node contract. Keep the two in step.
 // Two seeds: architecture.json is what the four IaC repos DECLARE,
 // fleet.json is what is physically plugged in — including everything no
 // repo names. The gap between the two is drawn, not hidden.
@@ -1038,6 +1040,141 @@ const ariaLabel =
       )}
     </svg>
   </div>
+
+  <!-- ============ the narrow-screen twin ============
+       Below 44rem the SVG above cannot be read without scrolling sideways
+       (its text needs ~620px), so it is hidden and this stack is shown
+       instead: the SAME boxes in the SAME order, as HTML that wraps. Same
+       frontmatter values, same data-node / data-nodes contract, so the
+       page's click-highlight lights both. Any box, count or label changed
+       in the SVG is changed here too. It sits AFTER the SVG on purpose:
+       check-diagram-lint reads the first drawing of the figure. -->
+  <div class="la-stack">
+    <div class="la-box la-plain">
+      <span class="la-name">visiteurs</span>
+      <span class="la-sub">HTTPS</span>
+    </div>
+    <div class="la-link" aria-hidden="true">↓</div>
+
+    <a class="la-box la-node" data-node={tunnel?.id} href={tunnel && src(tunnel)} title="l'edge Cloudflare — le tunnel et ses noms publics">
+      <span class="la-name la-strong">Cloudflare edge</span>
+      <span class="la-sub">{dnsCount} noms publics · {accessCount} apps Access · 0 port ouvert vers la maison</span>
+      <span class="la-sub">{toBucket.length ? `${toBucket.length} vers S3 · ` : `0 vers S3 — le blog vit sur Pages · `}{servedAtEdge.length} servis à l'edge · {toTunnel.length} par le tunnel</span>
+      {gateGap.length > 0 && (
+        <span class="la-sub">Access : {accessCount} dans la graine · la porte de {gateGap.map((g) => g.n.label).join(", ")} est déclarée dans {gateGap.map((g) => g.where).join(", ")}</span>
+      )}
+    </a>
+    <div class="la-link la-live"><span aria-hidden="true">↑</span> tunnel cloudflared — sortant, initié du cluster</div>
+
+    <section class="la-frame la-cluster">
+      <h3>cluster k3s — un seul cluster, deux sites</h3>
+      <a class="la-box la-node" data-node={traefik?.id} href={traefik && src(traefik)} title="traefik — l'ingress du cluster">
+        <span class="la-name">traefik (ingress)</span>
+        <span class="la-sub">{viaIngress.length} noms publics · TLS interne</span>
+      </a>
+      <div class="la-link" aria-hidden="true">↓</div>
+      <button type="button" class="la-box la-node" data-nodes={appIds} title="les applications du cluster — cliquer pour les allumer toutes">
+        <span class="la-name la-strong">{appCount} applications</span>
+        <span class="la-sub">{pinCount} workloads épinglés à leur machine</span>
+      </button>
+      {directToService.length > 0 && (
+        <p class="la-note la-live">
+          <span aria-hidden="true">↳</span> {directToService.length} noms visent le Service direct, sans l'ingress{sharedPath.length > 0 && ` · +${sharedPath.length} pour un chemin`}
+        </p>
+      )}
+      <div class="la-link" aria-hidden="true">↑</div>
+      <div class="la-pair">
+        <button type="button" class="la-box la-node" data-nodes={agentIds} title="les agents k3s de la maison">
+          <span class="la-name la-strong">{k3sAgents} agents k3s</span>
+          <span class="la-sub">serveurs · Pi · VMs</span>
+          <span class="la-sub">VLAN serveurs, maison</span>
+        </button>
+        <a class="la-box la-node" data-node={cloudHost?.id} href={cloudHost && src(cloudHost)} title="aws — cliquer pour allumer les chemins qui passent par lui">
+          <span class="la-name la-strong">{cloudHost?.label ?? "aws"}</span>
+          <span class="la-sub">EC2 — UNIQUE control-plane</span>
+          <span class="la-sub">etcd · taint dédiée · site AWS</span>
+          <span class="la-sub">connecteur tunnel résident</span>
+        </a>
+      </div>
+      <p class="la-note la-live">
+        <span aria-hidden="true">⇢</span> WireGuard — la maison compose vers le hub {cloudHost?.label ?? "aws"}. Côté maison : le pare-feu, hors IaC · aucun port ouvert
+      </p>
+    </section>
+
+    <section class="la-frame">
+      <h3>maison — {homeHosts.length} machines NixOS</h3>
+      <div class="la-grid">
+        {homeHosts.map((h) => {
+          const guest = fleetIsGuest(h);
+          return (
+            <a class="la-chip la-node" data-node={h.id} href={src(h)} title={`${h.label} — ${guest ? `invitée libvirt sur ${guest}` : h.meta.class} · ${inK3s(h) ? "nœud du cluster" : "gérée par l'IaC, hors cluster"} · cliquer pour allumer les chemins qui y aboutissent`}>
+              <span class="la-name">{h.label}</span>
+              <span class="la-sub">{guest ? `vm · ${guest}` : h.meta.class}{inK3s(h) ? " · k3s" : ""}</span>
+            </a>
+          );
+        })}
+      </div>
+      {toLanOrigin.length > 0 && extOrigins.length > 0 && (
+        <p class="la-note la-live">
+          <span aria-hidden="true">↓</span> {toLanOrigin.length} noms publics → {extOrigins.length} origines hors cluster, atteintes en LAN par le connecteur
+        </p>
+      )}
+      <div class="la-grid">
+        {extBoxes.map(({ n, note, onHost, origin }) => (
+          <a class:list={["la-chip", "la-node", "la-dashed", { "la-origin": origin }]} data-node={n.id} href={src(n)} title={`${n.label} — ${onHost ? "origine de tunnel : un service que l'IaC déclare sur une machine déclarée, pas une machine en soi" : "matériel qu'aucun repo ne déclare"}, ${note}${n.meta.via ? ` · ${n.meta.via}` : ""} · cliquer pour allumer les chemins qui y aboutissent`}>
+            <span class="la-name">{n.label}</span>
+            <span class="la-sub">{note}</span>
+          </a>
+        ))}
+      </div>
+      {homeOutside.length > 0 && (
+        <p class="la-note">« · k3s » : dans le cluster — {homeMembers.length} des {homeHosts.length} ; les autres : NixOS, zéro pod</p>
+      )}
+      <p class="la-note">pointillés : matériel non déclaré, mais que l'IaC nomme — donc cliquable</p>
+      {hostedOrigins.length > 0 && (
+        <p class="la-note">{`sauf ${hostedOrigins.map((b) => `${b.n.label} : un service déclaré sur ${b.onHost}`).join(", ")} — pas une machine`}</p>
+      )}
+    </section>
+
+    <section class="la-frame">
+      <h3>AWS ca-central</h3>
+      <a class="la-chip la-node" data-node={cloudHost?.id} href={cloudHost && src(cloudHost)} title="aws, côté matériel">
+        <span class="la-name">{cloudHost?.label ?? "aws"} (EC2)</span>
+      </a>
+      <div class="la-grid">
+        <button type="button" class="la-chip la-node" data-nodes={lambdaIds} title="les fonctions Lambda">
+          <span class="la-name">λ {lambdaCount} fonctions Lambda</span>
+        </button>
+        <button type="button" class="la-chip la-node" data-nodes={bucketIds} title="les buckets S3">
+          <span class="la-name">s3 {bucketCount} buckets</span>
+        </button>
+      </div>
+      <p class="la-note">sauvegardes · pipelines · scans — le blog, lui, vit sur Pages</p>
+    </section>
+
+    {fleetExtras.length > 0 && (
+      <section class="la-frame la-dashed">
+        <h3>le reste du parc — {fleetUnits} appareils, zéro nœud déclaré</h3>
+        <p class="la-note">{fleetSubtitle}</p>
+        {fleetBands.map((band) => (
+          <div class="la-band">
+            <h4>{band.label} — {band.items.length}</h4>
+            <div class="la-grid">
+              {band.items.map(({ d }) => (
+                <span class="la-chip la-dashed" title={`${d.name} — ${d.role ?? d.class}${RETIRED[d.name] ? ` · retiré le ${RETIRED[d.name]} (nixos-iac-public) — le parc le compte encore` : ""}`}>
+                  <span class="la-name">{d.count && d.count > 1 ? `${d.name} ×${d.count}` : d.name}</span>
+                  <span class="la-sub">{CLASS_FR[d.class] ?? d.class}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+        {fleetNotes.map((note) => (
+          <p class="la-note la-live">{note}</p>
+        ))}
+      </section>
+    )}
+  </div>
   <figcaption>
     La forme du système — générée des mêmes données que l'inventaire
     ci-dessous. Une boîte allume le chemin qu'elle emprunte : d'un nom public
@@ -1117,6 +1254,150 @@ const ariaLabel =
     fill: var(--accent-live);
   }
   .svg-node.dimmed {
+    opacity: 0.25;
+  }
+  /* ---- the narrow-screen twin (see the markup) ---- */
+  .la-stack {
+    display: none;
+  }
+  @media (max-width: 44rem) {
+    .diagram-wrap {
+      display: none;
+    }
+    .la-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+    }
+  }
+  .la-box,
+  .la-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+    box-sizing: border-box;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .la-box {
+    padding: 0.6rem 0.7rem;
+    border-width: 1.5px;
+  }
+  .la-plain {
+    align-self: center;
+    padding-inline: 2rem;
+    border-radius: 999px;
+  }
+  .la-chip {
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.3rem 0.4rem;
+    border-radius: 4px;
+  }
+  .la-dashed {
+    border-style: dashed;
+    border-color: var(--text-faint);
+    background: none;
+    color: var(--text-faint);
+  }
+  .la-origin {
+    border-color: var(--accent-live);
+  }
+  .la-name {
+    font-size: 0.8125rem;
+  }
+  .la-strong {
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .la-sub {
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--text-faint);
+  }
+  .la-link {
+    text-align: center;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: var(--text-faint);
+  }
+  .la-live {
+    color: var(--accent-live);
+  }
+  .la-frame {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    padding: 0.7rem;
+    border: 1.2px solid var(--panel-border);
+    border-radius: 8px;
+  }
+  .la-frame.la-dashed {
+    border-style: dashed;
+    border-color: var(--panel-border);
+  }
+  .la-cluster {
+    margin-top: 0;
+    border: 1.2px dotted var(--accent-live);
+  }
+  .la-cluster h3 {
+    color: var(--accent-live);
+  }
+  .la-frame h3,
+  .la-band h4 {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: normal;
+    color: var(--text-faint);
+  }
+  .la-band {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .la-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .la-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+    gap: 0.4rem;
+  }
+  .la-note {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--text-faint);
+  }
+  .la-note.la-live {
+    color: var(--accent-live);
+  }
+  .la-node {
+    cursor: pointer;
+    transition:
+      opacity 0.15s,
+      border-color 0.15s;
+  }
+  .la-node.lit {
+    border-color: var(--accent-live);
+  }
+  .la-node.lit .la-name,
+  .la-node.lit .la-sub {
+    color: var(--accent-live);
+  }
+  .la-node.dimmed {
     opacity: 0.25;
   }
   figcaption {

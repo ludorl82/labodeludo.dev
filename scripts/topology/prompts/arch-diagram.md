@@ -102,6 +102,21 @@ purpose: they wrap on a phone, and they survive your rewrites. Keep drawing
 the COUNTS here, not the names.
 
 
+## The narrow-screen twin
+
+Below 44rem the SVG is hidden (its text needs ~620px, and a phone would have
+to scroll it sideways) and `.la-stack`, the HTML block right after the SVG in
+the same file, is shown instead: the same boxes in the same order, stacked in
+one column, with the hosts and the fleet as wrapping grids. It reads the same
+frontmatter values and carries the same `data-node` / `data-nodes`
+attributes, so the click-highlight works on both.
+
+**Whatever you change in the SVG, change in the twin too**: a box added,
+removed or relabelled, a new path, a new note. Lists that come from a
+`.map()` follow on their own; a hand-placed box or a sentence does not. Keep
+the twin AFTER the SVG (the lint reads the first drawing of the figure), and
+keep it free of `<svg>`: arrows there are plain characters.
+
 ## Bob's voice
 <!-- bob-persona:begin (rendu par scripts/render-bob-prompts.mjs, ne pas éditer ici) -->
 Rendered from src/data/bob-persona.md. The prompt is in English; Bob's voice is

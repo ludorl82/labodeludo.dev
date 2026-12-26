@@ -115,7 +115,8 @@ attributes, so the click-highlight works on both.
 removed or relabelled, a new path, a new note. Lists that come from a
 `.map()` follow on their own; a hand-placed box or a sentence does not. Keep
 the twin AFTER the SVG (the lint reads the first drawing of the figure), and
-keep it free of `<svg>`: arrows there are plain characters.
+keep it free of `<svg>`: arrows there are plain characters. The fleet band
+is a `<details>`, folded by default — leave it folded.
 
 ## Bob's voice
 <!-- bob-persona:begin (rendu par scripts/render-bob-prompts.mjs, ne pas éditer ici) -->

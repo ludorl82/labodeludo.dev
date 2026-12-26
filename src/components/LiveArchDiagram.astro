@@ -1152,9 +1152,10 @@ const ariaLabel =
       <p class="la-note">sauvegardes · pipelines · scans — le blog, lui, vit sur Pages</p>
     </section>
 
+    {/* folded by default: it is the longest band and nothing in it clicks */}
     {fleetExtras.length > 0 && (
-      <section class="la-frame la-dashed">
-        <h3>le reste du parc — {fleetUnits} appareils, zéro nœud déclaré</h3>
+      <details class="la-frame la-dashed la-fold">
+        <summary>le reste du parc — {fleetUnits} appareils, zéro nœud déclaré</summary>
         <p class="la-note">{fleetSubtitle}</p>
         {fleetBands.map((band) => (
           <div class="la-band">
@@ -1172,7 +1173,7 @@ const ariaLabel =
         {fleetNotes.map((note) => (
           <p class="la-note la-live">{note}</p>
         ))}
-      </section>
+      </details>
     )}
   </div>
   <figcaption>
@@ -1359,6 +1360,24 @@ const ariaLabel =
     font-size: 0.8125rem;
     font-weight: normal;
     color: var(--text-faint);
+  }
+  /* a <details> does not lay its content out as a flex column: the gaps
+     come from margins instead */
+  .la-fold {
+    display: block;
+  }
+  .la-fold > summary {
+    min-height: 1.75rem;
+    font-size: 0.8125rem;
+    line-height: 1.75rem;
+    color: var(--text-faint);
+    cursor: pointer;
+  }
+  .la-fold > summary::marker {
+    color: var(--accent-live);
+  }
+  .la-fold > :not(summary) {
+    margin-top: 0.5rem;
   }
   .la-band {
     display: flex;

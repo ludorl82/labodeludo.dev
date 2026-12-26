@@ -125,7 +125,7 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
     // also rewrote the `ups-master` module name before emit-topology read it,
     // so no host was seen holding a UPS. The rule went on 2026-12-19 and the
     // nodes are back.
-    nodes: ["external:ups-bob", "external:ups-worker1", "external:ups-worker2"],
+    nodes: ["external:ups-stella", "external:ups-worker1", "external:ups-worker2"],
   },
   "pare-feu": {
     name: "Pare-feu domicile",

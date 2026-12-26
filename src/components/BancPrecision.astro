@@ -1,17 +1,15 @@
 ---
 /**
- * How far a bench figure can be trusted, and the card that was held at 130 W.
+ * How far a bench figure can be trusted.
  *
  * The margin comes from the bench itself (/banc/resultats.json, 2026-12-24):
  * the seven runs made twice under the same build, b13409, on December 18 and
  * 22. Output: 0.5 % apart as a median, 2.9 % at worst; input 1.3 % at worst;
  * first token 25 % at worst; the Québécois score moved by 2 points twice.
  *
- * The 130 W: nixos-iac hosts/bob, gpu-fan-cap.service. Under a constant load
- * on the three cards, input went from 2,759 to 2,620 tok/s, output stayed at
- * 36.9. The card went back to 170 W on 2026-12-26 (it moved to another slot)
- * and the three-card tests are being redone: remove the second paragraph once
- * no three-card row from December 24 to 26 is left in /banc/resultats.json.
+ * A card was held at 130 W from 2026-12-24 to 26: the three-card rows of those
+ * days were taken out of /banc/resultats.json and measured again at 170 W, so
+ * the page no longer carries a note about it (Ludo, 2026-12-26).
  */
 interface Props {
   lang?: "fr" | "en";
@@ -20,7 +18,7 @@ const { lang = "fr" } = Astro.props;
 ---
 
 <details class="precision">
-  <summary>{lang === "en" ? "Margin of error, and the card that was held back" : "Marge d'erreur, et la carte qui était bridée"}</summary>
+  <summary>{lang === "en" ? "Margin of error" : "Marge d'erreur"}</summary>
   {lang === "en" ? (
     <>
       <p>
@@ -29,14 +27,6 @@ const { lang = "fr" } = Astro.props;
         input speed, by 1.3% at worst. So when two models are less than 3% apart, I call it a tie.
         The first token is less steady (up to 25%), because it is counted in hundredths of a
         second. As for the scores, only Québécois moved: by two points, in two tests out of seven.
-      </p>
-      <p>
-        <strong>One card was held back for two days.</strong> From December 24 to 26, 2026, one
-        of the three RTX 3060s was limited to 130 W instead of 170, because it ran too hot. It is
-        back at 170 W, and I am redoing the tests on three cards. Until a three-card test is
-        redone, its figure dates from the limit: output speed did not move when I checked, but
-        input speed can lose about 5%. The tests on one or two cards use the other cards, so they
-        do not change.
       </p>
     </>
   ) : (
@@ -48,14 +38,6 @@ const { lang = "fr" } = Astro.props;
         3 % l'un de l'autre, pour moi c'est une égalité. Le premier jeton est moins stable (jusqu'à
         25 %), parce qu'il se compte en centièmes de seconde. Quant aux scores, seul le québécois a
         changé : de deux points, dans deux essais sur sept.
-      </p>
-      <p>
-        <strong>Une des cartes a été bridée pendant deux jours.</strong> Du 24 au 26 décembre
-        2026, une des trois RTX 3060 était limitée à 130 W au lieu de 170, parce qu'elle chauffait
-        trop. Elle est revenue à 170 W, et je refais les essais sur trois cartes. Tant qu'un essai
-        sur trois cartes n'est pas refait, son chiffre date de la limite : l'écriture n'avait pas
-        bougé quand j'ai vérifié, mais la lecture peut y perdre environ 5 %. Les essais sur une ou
-        deux cartes utilisent les autres cartes, donc rien ne change pour eux.
       </p>
     </>
   )}

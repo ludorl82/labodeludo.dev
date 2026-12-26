@@ -1,19 +1,19 @@
 {
   "curated": [
-    "How does Bob pick which parts of your articles to quote?"
+    "What broke on a Thursday night with MongoDB?"
   ],
-  "generated": "2026-12-25T07:39:38Z",
+  "generated": "2026-12-26T17:02:06Z",
   "openers": [
-    "Comment Ludo sauvegarde-t-il KeePass ?",
-    "Sur quelle carte graphique tourne Frigate ?",
     "Pourquoi tu as séparé le bastion de la console ?",
-    "ok comment tu écris tes articles?",
-    "Which model on the bench is the fastest?",
+    "Que fait articles.labodeludo.dev ?",
+    "Sur quelle carte graphique tourne Frigate ?",
+    "as-tu un article sur Frigate ?",
     "How do you publish your infrastructure without leaking secrets?",
-    "Why did you move to Cloudflare Pages?",
-    "How does Bob pick which parts of your articles to quote?"
+    "Which model on the bench is the fastest?",
+    "Why did you move your site away from S3?",
+    "What broke on a Thursday night with MongoDB?"
   ],
   "written": [
-    "Why did you move to Cloudflare Pages?"
+    "Why did you move your site away from S3?"
   ]
 }

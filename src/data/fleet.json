@@ -255,10 +255,10 @@
           "vram": "12 Go"
         },
         {
-          "die": "GA107",
+          "die": "GA106",
           "model": "RTX 3050",
           "passthrough": false,
-          "vram": "6 Go"
+          "vram": "8 Go"
         }
       ],
       "iacDeclared": true,
@@ -268,7 +268,7 @@
       "network": "vlan10",
       "rackOrder": 1,
       "role": "agent k3s (GPU, non taint)",
-      "spec": "3x RTX 3060 (GA106, 12 Go) + RTX 3050 (GA107, 6 Go)"
+      "spec": "3x RTX 3060 (GA106, 12 Go) + RTX 3050 (GA106, 8 Go)"
     },
     {
       "class": "server",
@@ -305,8 +305,8 @@
           "vram": "6 Go"
         },
         {
-          "die": "GA106M",
-          "model": "RTX 3060 Laptop",
+          "die": "GA107",
+          "model": "RTX 3050",
           "passthrough": false,
           "vram": "6 Go"
         }
@@ -318,17 +318,17 @@
       "network": "vlan10",
       "power": "ups-03",
       "rackOrder": 2,
-      "role": "agent k3s (non taint) ; Frigate et bge-m3 sur sa RTX 3060 Laptop ; hôte de jeu (libvirt) pour les deux arcades",
-      "spec": "GTX 1650 (TU116, 4 Go, vfio) + GTX 1660 (TU116, 6 Go, vfio) + RTX 3060 Laptop (GA106M, 6 Go)"
+      "role": "agent k3s (non taint) ; Frigate et bge-m3 sur sa RTX 3050 ; hôte de jeu (libvirt) pour les deux arcades",
+      "spec": "GTX 1650 (TU116, 4 Go, vfio) + GTX 1660 (TU116, 6 Go, vfio) + RTX 3050 (GA107, 6 Go)"
     },
     {
       "class": "server",
       "gpus": [
         {
-          "die": "GA106",
-          "model": "RTX 3050",
+          "die": "GA106M",
+          "model": "RTX 3060 Laptop",
           "passthrough": false,
-          "vram": "8 Go"
+          "vram": "6 Go"
         }
       ],
       "iacDeclared": true,
@@ -339,7 +339,7 @@
       "power": "ups-03",
       "rackOrder": 3,
       "role": "agent k3s (GPU, non taint)",
-      "spec": "RTX 3050 (GA106, 8 Go)"
+      "spec": "RTX 3060 Laptop (GA106M, 6 Go)"
     },
     {
       "class": "server",
@@ -465,8 +465,9 @@
     {
       "class": "vm",
       "gpu": false,
-      "hostedBy": "luna",
+      "hostedBy": "stella",
       "iacDeclared": false,
+      "movable": true,
       "name": "win11",
       "network": "vlan10",
       "role": "VM de bureau Windows 11 Pro, à la demande, sans carte graphique ; pas un nœud k3s"
@@ -484,7 +485,7 @@
     {
       "class": "vm",
       "gpu": false,
-      "hostedBy": "stella",
+      "hostedBy": "luna",
       "iacDeclared": true,
       "movable": true,
       "name": "worker4",
@@ -494,7 +495,7 @@
     {
       "class": "vm",
       "gpu": false,
-      "hostedBy": "stella",
+      "hostedBy": "luna",
       "iacDeclared": true,
       "movable": true,
       "name": "worker5",
@@ -504,7 +505,7 @@
     {
       "class": "vm",
       "gpu": false,
-      "hostedBy": "stella",
+      "hostedBy": "luna",
       "iacDeclared": true,
       "movable": true,
       "name": "robin",
@@ -513,7 +514,7 @@
     }
   ],
   "fleetVersion": 1,
-  "generated": "2026-12-26T14:33:06Z",
+  "generated": "2026-12-26T16:42:16Z",
   "racks": {
     "rolling-rack": {
       "kind": "sur roulettes, 2 montants",

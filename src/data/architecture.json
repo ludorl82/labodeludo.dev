@@ -466,11 +466,6 @@
       "to": "cluster:k3s"
     },
     {
-      "from": "host:bob",
-      "kind": "powered-by",
-      "to": "external:ups-bob"
-    },
-    {
       "from": "host:luna",
       "kind": "member-of",
       "to": "cluster:k3s"
@@ -484,6 +479,11 @@
       "from": "host:stella",
       "kind": "uses",
       "to": "external:nas"
+    },
+    {
+      "from": "host:stella",
+      "kind": "powered-by",
+      "to": "external:ups-stella"
     },
     {
       "from": "host:vega",
@@ -746,11 +746,6 @@
       "to": "app:bge-m3"
     },
     {
-      "from": "workload:bge-m3/bge-m3",
-      "kind": "pinned-to",
-      "to": "host:vega"
-    },
-    {
       "from": "workload:cloudflared/cloudflared",
       "kind": "part-of",
       "to": "app:cloudflared"
@@ -782,6 +777,11 @@
     },
     {
       "from": "workload:frigate/recording-watchdog",
+      "kind": "part-of",
+      "to": "app:frigate"
+    },
+    {
+      "from": "workload:frigate/return-to-luna",
       "kind": "part-of",
       "to": "app:frigate"
     },
@@ -961,7 +961,7 @@
       "to": "host:vega"
     }
   ],
-  "generated": "2026-12-25T10:34:46+00:00",
+  "generated": "2026-12-26T16:59:00+00:00",
   "nodes": [
     {
       "id": "access:cronicle",
@@ -1835,15 +1835,15 @@
       "source": "live/terraform.tfvars.example"
     },
     {
-      "id": "external:ups-bob",
+      "id": "external:ups-stella",
       "kind": "external",
-      "label": "ups (bob)",
+      "label": "ups (stella)",
       "layer": "external",
       "meta": {
         "via": "ups-master"
       },
       "repo": "nixos-iac-public",
-      "source": "hosts/bob/configuration.nix"
+      "source": "hosts/stella/configuration.nix"
     },
     {
       "id": "external:ups-worker1",
@@ -1944,8 +1944,6 @@
           "mots-eveil-repas-host",
           "nvidia-driver",
           "private-ca",
-          "rack-wake",
-          "ups-master",
           "vm-host"
         ],
         "networks": [
@@ -2010,6 +2008,7 @@
           "decision-retour",
           "drift-check",
           "dual-homed-routing",
+          "frigate-host",
           "k3s-agent",
           "kiosk-capture",
           "labo-gpus",
@@ -2085,7 +2084,7 @@
           "k3s-agent",
           "nvidia-driver",
           "private-ca",
-          "ups-client",
+          "ups-rolling-rack",
           "vm-host"
         ],
         "networks": [
@@ -2700,6 +2699,17 @@
       "source": "frigate/watchdogs.yaml"
     },
     {
+      "id": "workload:frigate/return-to-luna",
+      "kind": "workload",
+      "label": "return-to-luna",
+      "layer": "cluster",
+      "meta": {
+        "kind": "CronJob"
+      },
+      "repo": "k3s-iac-public",
+      "source": "frigate/return-to-luna.yaml"
+    },
+    {
       "id": "workload:iac-gate/iac-gate",
       "kind": "workload",
       "label": "iac-gate",
@@ -2973,16 +2983,16 @@
       "date": "2026-12-21T11:08:45-05:00"
     },
     "cloudflare-iac-public": {
-      "commit": "c44b141",
-      "date": "2026-12-24T16:26:57-05:00"
+      "commit": "6a12c8d",
+      "date": "2026-12-25T07:51:10-05:00"
     },
     "k3s-iac-public": {
-      "commit": "af10463",
-      "date": "2026-12-24T22:06:17-05:00"
+      "commit": "3c99913",
+      "date": "2026-12-26T09:21:51-05:00"
     },
     "nixos-iac-public": {
-      "commit": "eb08e20",
-      "date": "2026-12-24T22:14:52-05:00"
+      "commit": "3a9ffd9",
+      "date": "2026-12-26T11:25:58-05:00"
     }
   },
   "topologyVersion": 1

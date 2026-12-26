@@ -1,5 +1,6 @@
 {
   "_doc": "The official name of each model of the bench, and the Hugging Face repo of its author: `nom` is written as the author publishes it, `depot` is where. The bench looks both up (k3s-iac banc-modeles/veille.py, model_names) and publishes them in /banc/resultats.json under `modeles`; this copy is the build's fallback and what scripts/essai-from-banc.py writes into the tests' pages, which refreshes it from the bench. Keys are the bench's ids, the only spelling the site shows in bars, cards and casts. Not src/data/modeles.json, which lists the models that WRITE articles.",
+  "clef-2": {"nom": "clef-2", "depot": "Cloudflare/clef-2"},
   "eurollm-22b": {"nom": "EuroLLM-22B-Instruct-2512", "depot": "utter-project/EuroLLM-22B-Instruct-2512"},
   "flint": {"nom": "flint", "depot": "RecursiveSI/flint"},
   "flint-v1.1": {"nom": "flint-v1.1", "depot": "RecursiveSI/flint-v1.1"},
@@ -11,6 +12,7 @@
   "glm-4.7-flash": {"nom": "GLM-4.7-Flash", "depot": "zai-org/GLM-4.7-Flash"},
   "gpt-oss-20b": {"nom": "gpt-oss-20b", "depot": "openai/gpt-oss-20b"},
   "gpt-oss-20b-q8": {"nom": "gpt-oss-20b", "depot": "openai/gpt-oss-20b"},
+  "granite-vision-5.0-4b": {"nom": "granite-vision-5.0-4b", "depot": "ibm-granite/granite-vision-5.0-4b"},
   "granite4.2-8b": {"nom": "granite-4.2-8b", "depot": "ibm-granite/granite-4.2-8b"},
   "inkling-2-mini": {"nom": "Inkling-2-Mini", "depot": "thinkingmachines/Inkling-2-Mini"},
   "inkling-2-mini-q4": {"nom": "Inkling-2-Mini", "depot": "thinkingmachines/Inkling-2-Mini"},

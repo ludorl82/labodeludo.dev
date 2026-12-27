@@ -142,8 +142,11 @@ const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : 
 
 function describeDevice(d: Device): string {
   const parts = [d.role ? `${cap(d.role)}.` : ""];
-  const hw = [d.model, d.gpus?.length ? "" : d.spec].filter(Boolean).join(", ");
-  if (hw) parts.push(`${hw}.`);
+  // The model is labelled: a role and a model that start with the same words
+  // ("Home Assistant, domotique. Home Assistant Green.") read as a repetition.
+  const spec = d.gpus?.length ? "" : d.spec;
+  if (d.model) parts.push(`Modèle : ${d.model}${spec ? ` (${spec})` : ""}.`);
+  else if (spec) parts.push(`${cap(spec)}.`);
   if (d.gpus?.length) {
     const cards = new Map<string, number>();
     for (const g of d.gpus) {

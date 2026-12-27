@@ -187,7 +187,8 @@
       "name": "automatron",
       "network": "vlan10",
       "rackOrder": 5,
-      "role": "Home Assistant, domotique"
+      "role": "Home Assistant, domotique",
+      "spec": "arm64, RK3566 4 cœurs, 4 Go, 32 Go eMMC"
     },
     {
       "class": "sbc",

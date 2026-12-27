@@ -1,0 +1,823 @@
+{
+ "_doc": "One test, built from the bench by scripts/essai-from-banc.py. `flux` is the answer the bench captured during the run (arrival time of each piece, seconds since the request); `banc` and `reference` are the rows the public bench file shows.",
+ "id": "flint-q8",
+ "source": "banc",
+ "date": "2026-12-23",
+ "modele": "flint-q8",
+ "quant": "Q8_0",
+ "moteur": "llama.cpp",
+ "version": "b13409",
+ "contexte": "8k",
+ "materiel": "3 × RTX 3060 12 Go + 1 × RTX 3050 8 Go",
+ "materiel_en": "3 × RTX 3060 12 GB + 1 × RTX 3050 8 GB",
+ "vram_mio": [
+  [
+   11511,
+   12288
+  ],
+  [
+   11363,
+   12288
+  ],
+  [
+   7401,
+   8192
+  ],
+  [
+   11363,
+   12288
+  ]
+ ],
+ "capture": {
+  "temperature": 0,
+  "essais_par_langue": 2,
+  "garde": "le deuxième des deux",
+  "sans_raisonnement_demande": true
+ },
+ "verdict": {
+  "1x3060": null,
+  "3x3060": null,
+  "3x3060-1x3050": "ok"
+ },
+ "flux": {
+  "fr": {
+   "question": "En trois phrases, c'est quoi un homelab, pis pourquoi quelqu'un en voudrait un dans son sous-sol?",
+   "events": [
+    [
+     7.9743,
+     "Un"
+    ],
+    [
+     7.9877,
+     " hom"
+    ],
+    [
+     8.0009,
+     "elab"
+    ],
+    [
+     8.0142,
+     " est"
+    ],
+    [
+     8.0275,
+     " un"
+    ],
+    [
+     8.0408,
+     " petit"
+    ],
+    [
+     8.054,
+     " datacenter"
+    ],
+    [
+     8.0675,
+     " personnel"
+    ],
+    [
+     8.0806,
+     " install"
+    ],
+    [
+     8.0939,
+     "é"
+    ],
+    [
+     8.1073,
+     " chez"
+    ],
+    [
+     8.1206,
+     " so"
+    ],
+    [
+     8.134,
+     "i"
+    ],
+    [
+     8.1476,
+     " pour"
+    ],
+    [
+     8.1612,
+     " hé"
+    ],
+    [
+     8.1742,
+     "berger"
+    ],
+    [
+     8.1875,
+     " des"
+    ],
+    [
+     8.2008,
+     " services"
+    ],
+    [
+     8.2143,
+     " maison"
+    ],
+    [
+     8.2275,
+     " ("
+    ],
+    [
+     8.241,
+     "com"
+    ],
+    [
+     8.2542,
+     "me"
+    ],
+    [
+     8.2674,
+     " un"
+    ],
+    [
+     8.2808,
+     " NAS"
+    ],
+    [
+     8.2941,
+     ","
+    ],
+    [
+     8.3072,
+     " un"
+    ],
+    [
+     8.3205,
+     " serveur"
+    ],
+    [
+     8.3339,
+     " de"
+    ],
+    [
+     8.3473,
+     " méd"
+    ],
+    [
+     8.3608,
+     "ias"
+    ],
+    [
+     8.3738,
+     " ou"
+    ],
+    [
+     8.3873,
+     " un"
+    ],
+    [
+     8.4005,
+     " cloud"
+    ],
+    [
+     8.414,
+     " priv"
+    ],
+    [
+     8.4272,
+     "é"
+    ],
+    [
+     8.4405,
+     ")."
+    ],
+    [
+     8.4538,
+     " C"
+    ],
+    [
+     8.4671,
+     "'est"
+    ],
+    [
+     8.4806,
+     " un"
+    ],
+    [
+     8.4937,
+     " terrain"
+    ],
+    [
+     8.5071,
+     " d"
+    ],
+    [
+     8.5203,
+     "'"
+    ],
+    [
+     8.5336,
+     "exp"
+    ],
+    [
+     8.5468,
+     "ér"
+    ],
+    [
+     8.5603,
+     "imentation"
+    ],
+    [
+     8.5734,
+     " pour"
+    ],
+    [
+     8.5867,
+     " app"
+    ],
+    [
+     8.6002,
+     "rendre"
+    ],
+    [
+     8.6132,
+     " le"
+    ],
+    [
+     8.6266,
+     " réseau"
+    ],
+    [
+     8.6401,
+     ","
+    ],
+    [
+     8.6533,
+     " la"
+    ],
+    [
+     8.6665,
+     " virtual"
+    ],
+    [
+     8.6797,
+     "isation"
+    ],
+    [
+     8.693,
+     " ou"
+    ],
+    [
+     8.7066,
+     " le"
+    ],
+    [
+     8.7202,
+     " stock"
+    ],
+    [
+     8.7333,
+     "age"
+    ],
+    [
+     8.7466,
+     " sans"
+    ],
+    [
+     8.7602,
+     " les"
+    ],
+    [
+     8.7734,
+     " l"
+    ],
+    [
+     8.7868,
+     "our"
+    ],
+    [
+     8.8,
+     "de"
+    ],
+    [
+     8.8132,
+     "urs"
+    ],
+    [
+     8.8263,
+     " d"
+    ],
+    [
+     8.8396,
+     "'un"
+    ],
+    [
+     8.853,
+     " data"
+    ],
+    [
+     8.866,
+     " center"
+    ],
+    [
+     8.8794,
+     "."
+    ],
+    [
+     8.8926,
+     " Plac"
+    ],
+    [
+     8.9058,
+     "é"
+    ],
+    [
+     8.9192,
+     " dans"
+    ],
+    [
+     8.9325,
+     " le"
+    ],
+    [
+     8.9459,
+     " sous"
+    ],
+    [
+     8.9592,
+     "-sol"
+    ],
+    [
+     8.9725,
+     ","
+    ],
+    [
+     8.9859,
+     " il"
+    ],
+    [
+     8.9995,
+     " prof"
+    ],
+    [
+     9.0127,
+     "ite"
+    ],
+    [
+     9.0259,
+     " d"
+    ],
+    [
+     9.0392,
+     "'un"
+    ],
+    [
+     9.0525,
+     " es"
+    ],
+    [
+     9.0658,
+     "pace"
+    ],
+    [
+     9.0791,
+     " cal"
+    ],
+    [
+     9.0924,
+     "me"
+    ],
+    [
+     9.106,
+     " et"
+    ],
+    [
+     9.1196,
+     " isol"
+    ],
+    [
+     9.1329,
+     "é"
+    ],
+    [
+     9.1463,
+     " pour"
+    ],
+    [
+     9.1596,
+     " les"
+    ],
+    [
+     9.1726,
+     " machines"
+    ],
+    [
+     9.1859,
+     " parfois"
+    ],
+    [
+     9.1999,
+     " br"
+    ],
+    [
+     9.2127,
+     "uy"
+    ],
+    [
+     9.2262,
+     "antes"
+    ],
+    [
+     9.2395,
+     ","
+    ],
+    [
+     9.2528,
+     " tout"
+    ],
+    [
+     9.2658,
+     " en"
+    ],
+    [
+     9.2793,
+     " of"
+    ],
+    [
+     9.2926,
+     "frant"
+    ],
+    [
+     9.3058,
+     " un"
+    ],
+    [
+     9.3192,
+     " contrôle"
+    ],
+    [
+     9.3324,
+     " total"
+    ],
+    [
+     9.3456,
+     " sur"
+    ],
+    [
+     9.3588,
+     " ses"
+    ],
+    [
+     9.3723,
+     " données"
+    ],
+    [
+     9.3853,
+     "."
+    ]
+   ],
+   "jetons": 107,
+   "jps_serveur": 75.1,
+   "reflexion_s": 7.95
+  },
+  "en": {
+   "question": "In three sentences, what is a homelab, and why would anyone want one in their basement?",
+   "events": [
+    [
+     7.1084,
+     "A"
+    ],
+    [
+     7.1217,
+     " hom"
+    ],
+    [
+     7.1349,
+     "elab"
+    ],
+    [
+     7.1482,
+     " is"
+    ],
+    [
+     7.1614,
+     " a"
+    ],
+    [
+     7.1746,
+     " personal"
+    ],
+    [
+     7.1878,
+     " server"
+    ],
+    [
+     7.2011,
+     " cluster"
+    ],
+    [
+     7.2143,
+     " built"
+    ],
+    [
+     7.2275,
+     " in"
+    ],
+    [
+     7.2407,
+     " your"
+    ],
+    [
+     7.254,
+     " home"
+    ],
+    [
+     7.2673,
+     " to"
+    ],
+    [
+     7.2805,
+     " host"
+    ],
+    [
+     7.2938,
+     " custom"
+    ],
+    [
+     7.307,
+     " services"
+    ],
+    [
+     7.3206,
+     " like"
+    ],
+    [
+     7.3337,
+     " media"
+    ],
+    [
+     7.3468,
+     ","
+    ],
+    [
+     7.3601,
+     " backups"
+    ],
+    [
+     7.3733,
+     ","
+    ],
+    [
+     7.3866,
+     " or"
+    ],
+    [
+     7.3999,
+     " home"
+    ],
+    [
+     7.4132,
+     " automation"
+    ],
+    [
+     7.4266,
+     "."
+    ],
+    [
+     7.4396,
+     " People"
+    ],
+    [
+     7.4531,
+     " often"
+    ],
+    [
+     7.4662,
+     " house"
+    ],
+    [
+     7.4794,
+     " them"
+    ],
+    [
+     7.4927,
+     " in"
+    ],
+    [
+     7.506,
+     " the"
+    ],
+    [
+     7.5193,
+     " basement"
+    ],
+    [
+     7.5331,
+     " to"
+    ],
+    [
+     7.5461,
+     " keep"
+    ],
+    [
+     7.5594,
+     " the"
+    ],
+    [
+     7.5724,
+     " gear"
+    ],
+    [
+     7.5857,
+     " out"
+    ],
+    [
+     7.5988,
+     " of"
+    ],
+    [
+     7.6122,
+     " the"
+    ],
+    [
+     7.6257,
+     " living"
+    ],
+    [
+     7.6392,
+     " space"
+    ],
+    [
+     7.6524,
+     " while"
+    ],
+    [
+     7.6659,
+     " retaining"
+    ],
+    [
+     7.6793,
+     " easy"
+    ],
+    [
+     7.6928,
+     " access"
+    ],
+    [
+     7.7062,
+     " for"
+    ],
+    [
+     7.7197,
+     " tinkering"
+    ],
+    [
+     7.7333,
+     "."
+    ],
+    [
+     7.7465,
+     " Ultimately"
+    ],
+    [
+     7.7599,
+     ","
+    ],
+    [
+     7.7732,
+     " they"
+    ],
+    [
+     7.7866,
+     " want"
+    ],
+    [
+     7.7999,
+     " one"
+    ],
+    [
+     7.8135,
+     " to"
+    ],
+    [
+     7.8274,
+     " enjoy"
+    ],
+    [
+     7.8405,
+     " total"
+    ],
+    [
+     7.8538,
+     " control"
+    ],
+    [
+     7.8671,
+     ","
+    ],
+    [
+     7.8806,
+     " privacy"
+    ],
+    [
+     7.894,
+     ","
+    ],
+    [
+     7.9077,
+     " and"
+    ],
+    [
+     7.9207,
+     " a"
+    ],
+    [
+     7.934,
+     " hands"
+    ],
+    [
+     7.9476,
+     "-on"
+    ],
+    [
+     7.9608,
+     " learning"
+    ],
+    [
+     7.9742,
+     " environment"
+    ],
+    [
+     7.9877,
+     " without"
+    ],
+    [
+     8.001,
+     " depending"
+    ],
+    [
+     8.0143,
+     " on"
+    ],
+    [
+     8.0274,
+     " commercial"
+    ],
+    [
+     8.0412,
+     " cloud"
+    ],
+    [
+     8.0539,
+     " providers"
+    ],
+    [
+     8.0674,
+     "."
+    ]
+   ],
+   "jetons": 73,
+   "jps_serveur": 75.1,
+   "reflexion_s": 7.08
+  }
+ },
+ "banc": {
+  "date": "2026-12-23",
+  "moteur": "llamacpp",
+  "version": "b13409",
+  "modele": "flint-q8",
+  "config": "3x3060-1x3050",
+  "statut": "ok",
+  "quant": "Q8_0",
+  "taille_go": 42.4,
+  "part_gpu": 1.0,
+  "decode_jps": 75.9,
+  "prefill_jps": 3644.9,
+  "ttft_court_s": 0.195,
+  "chargement_s": 56.2,
+  "vram_pic_total_mio": 41638,
+  "qualite": {
+   "base": "7/7",
+   "outils-ha": "4/4",
+   "quebecois": "6/8"
+  }
+ },
+ "reference": {
+  "date": "2026-12-26",
+  "moteur": "llamacpp",
+  "version": "v1.2.0",
+  "modele": "qwen4-35b-a3b",
+  "config": "3x3060",
+  "statut": "ok",
+  "quant": "UD-Q4_K_XL",
+  "taille_go": 36.2,
+  "part_gpu": 1.0,
+  "decode_jps": 68.4,
+  "prefill_jps": 1891.6,
+  "ttft_court_s": 0.275,
+  "chargement_s": 22.6,
+  "vram_pic_total_mio": 24074,
+  "qualite": {
+   "base": "7/7",
+   "outils-ha": "4/4",
+   "quebecois": "7/8"
+  }
+ },
+ "reference_nom": "qwen4-35b-a3b"
+}

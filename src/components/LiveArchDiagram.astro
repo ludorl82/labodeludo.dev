@@ -162,6 +162,8 @@ const GATED_ELSEWHERE: Record<string, string> = {
   "dns:ollama.pub.example.com": "live/access-ollama.tf",
   // Le même nom une fois les domaines du labo publiés tels quels (2026-12-19).
   "dns:ollama.tptpt.net": "live/access-ollama.tf",
+  // Le nom qui le remplace ; les deux coexistent le temps de la bascule.
+  "dns:cerveau.tptpt.net": "live/access-cerveau.tf",
 };
 const gateGap = ungated
   .filter((n) => GATED_ELSEWHERE[n.id])

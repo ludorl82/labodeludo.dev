@@ -162,6 +162,8 @@ const GATED_ELSEWHERE: Record<string, string> = {
   "dns:ollama.pub.example.com": "live/access-ollama.tf",
   // Le même nom une fois les domaines du labo publiés tels quels (2026-12-19).
   "dns:ollama.tptpt.net": "live/access-ollama.tf",
+  // Le nom qui le remplace ; les deux coexistent le temps de la bascule.
+  "dns:cerveau.tptpt.net": "live/access-cerveau.tf",
 };
 const gateGap = ungated
   .filter((n) => GATED_ELSEWHERE[n.id])
@@ -207,6 +209,10 @@ const originIds = new Set(
 // si l'origine disparaît ou change de bécane, diagram-delta le signalera.
 const originOnHost: Record<string, string> = {
   "external:ollama": "host:bob",
+  // Le nom qui le remplace : il n'y a plus d'Ollama derrière (llama-server sur
+  // bob), et le nœud prend le nom du nom public, cerveau.tptpt.net. Les deux
+  // coexistent le temps que l'émetteur de cloudflare-iac change l'identifiant.
+  "external:cerveau": "host:bob",
 };
 // Les origines de tunnel passent EN TÊTE de la rangée. Le rail vert part de
 // la gauche et descend à 16 px au-dessus de sa rangée : pour une origine de

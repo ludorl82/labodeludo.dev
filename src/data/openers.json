@@ -1,19 +1,19 @@
 {
   "curated": [
-    "How does Bob pick which parts of your articles to quote?"
+    "Why is renumbering a k3s cluster harder than it looks?"
   ],
-  "generated": "2026-12-25T07:39:38Z",
+  "generated": "2026-12-27T07:40:20Z",
   "openers": [
     "Comment Ludo sauvegarde-t-il KeePass ?",
-    "Sur quelle carte graphique tourne Frigate ?",
-    "Pourquoi tu as séparé le bastion de la console ?",
-    "ok comment tu écris tes articles?",
+    "pourquoi le modèle s'appelle medgemma?",
+    "Que fait articles.labodeludo.dev ?",
+    "Quand es-tu passé à Qwen4?",
     "Which model on the bench is the fastest?",
     "How do you publish your infrastructure without leaking secrets?",
-    "Why did you move to Cloudflare Pages?",
-    "How does Bob pick which parts of your articles to quote?"
+    "Why did you leave S3 for your site?",
+    "Why is renumbering a k3s cluster harder than it looks?"
   ],
   "written": [
-    "Why did you move to Cloudflare Pages?"
+    "Why did you leave S3 for your site?"
   ]
 }

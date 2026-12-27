@@ -122,15 +122,24 @@ ne pas mélanger les deux.
    `<g class="row" tabindex="0">` with `data-name`, `data-power`,
    `data-title` and `data-sheet`, each chip in `<g class="chip">` with
    `data-name`, `data-host`, `data-title` and `data-sheet`, each power rail
-   in `<g class="rail" data-ups>`, the drawn legend in `<g class="legend">`
-   with its worded twin `ul.legend-m`, and `stackStyle` on the figure. All
+   in `<g class="rail" data-ups>`, the legend as the worded list `ul.legend-m` under the drawing (it is
+   not drawn in the SVG: one drawn line was wider than both bays), and
+   `stackStyle` on the figure. All
    of it is derived from the data, like the rest; a new row or chip gets the
    same marks.
 8. The caption is one sentence, then the reading guide folded in
    `<details><summary>Comment lire ce dessin</summary>…</details>`, then the
    signature. Keep that shape: on a phone the unfolded guide ran to three
    screens. New explanations go inside the `<details>`.
-9. Do not commit; the driver gates and commits.
+9. The drawing is read on a phone first, and it was once too small to
+   read there. Keep the geometry block's sizes: a bay stays narrow
+   (`RACK_W` under 300) and no text goes under 9 user units, 7.5 for the
+   flag on a chip. Text on a row is `var(--text)` or `var(--text-muted)`,
+   never `var(--text-faint)`, which is too dim at that size. The hardware
+   sits on its own line under the name. A long description wraps and is
+   cut after `DETAIL_LINES`; never widen a bay or shrink the type to fit
+   more words, the full text is in the row's sheet.
+10. Do not commit; the driver gates and commits.
 
 Report at the end, in one short paragraph: what changed in the fleet, what
 you redrew, and anything in the data that looked wrong rather than merely

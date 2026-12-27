@@ -60,7 +60,8 @@ pushed to a second row gets a rail drawn straight through the boxes of the
 first one. Keep that ordering when you touch this row.
 
 Not every dashed box in that row is hardware: an origin listed in
-`originOnHost` (today `external:ollama`) is a service declared on a machine
+`originOnHost` (today `external:ollama`, about to be renamed
+`external:cerveau`) is a service declared on a machine
 already drawn in the host grid. The legend under the row says « pointillés :
 matériel non déclaré… », so it carries a third line, derived from
 `hostedOrigins`, naming those boxes as the exception (« sauf … : un service

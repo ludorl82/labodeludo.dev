@@ -136,29 +136,46 @@ const RACK_TITLE: Record<string, string> = {
 };
 
 // geometry
-const TOP = 20;
-const RACK_W = 350;
-const RACK_GAP = 20;
-const HEAD = 54; // header band inside the frame, above the first row
+//
+// LEGIBILITY: the drawing is read on a phone first. Stacked, one bay spans the
+// screen, so a user unit is worth (screen width / STACK_W) CSS pixels — about
+// 1.25 on a 390 px phone with the numbers below. That is why a bay is NARROW
+// and its type is large: the smallest text (a chip, a rail label) lands near
+// 11 CSS px and a description near 12. Widening a bay or shrinking a font size
+// to fit more words on a line undoes it; a long description wraps instead, and
+// the full text is one touch away in the row's sheet.
+const TOP = 16;
+const RACK_W = 276;
+const RACK_GAP = 16;
+const HEAD = 68; // header band inside the frame, above the first row
 const PAD_B = 14;
-const ROW_GAP = 5;
-const RAIL = 9;
-const BOX_X = 8 + RAIL + 4; // left edge of a row box, relative to the rack
-const GUT_W = 34; // power gutter, between the row boxes and the right rail
-const BOX_R = RACK_W - 8 - RAIL - 4 - GUT_W; // right edge of a row box
+const ROW_GAP = 6;
+const RAIL = 7;
+const BOX_X = 6 + RAIL + 4; // left edge of a row box, relative to the rack
+const GUT_W = 32; // power gutter, between the row boxes and the right rail
+const BOX_R = RACK_W - 6 - RAIL - 4 - GUT_W; // right edge of a row box
 const BOX_W = BOX_R - BOX_X;
-const TEXT_X = BOX_X + 14;
-const CHIP_W = 70;
-const CHIP_STEP = 74;
-const CHIP_H = 14;
-const CHIPS_PER_LINE = Math.max(1, Math.floor((BOX_W - 14) / CHIP_STEP));
-const DETAIL_CH = Math.floor((BOX_R - 8 - TEXT_X) / 4.8); // 8px monospace
-const CHIP_CH = Math.floor((CHIP_W - 8) / 4.5); // 7.5px monospace
-const DETAIL_LINES = 3;
+const TEXT_X = BOX_X + 12;
+// type sizes, in user units; a monospace glyph is 0.6 em wide
+const MONO = 0.6;
+const NAME_FS = 12.5;
+const HW_FS = 9.5;
+const DETAIL_FS = 9.5;
+const CHIP_FS = 9;
+const TAG_FS = 7.5;
+const LINE = 12.5; // line height of the hardware and detail lines
+const CHIP_W = 90;
+const CHIP_STEP = CHIP_W + 5;
+const CHIP_H = 18;
+const CHIP_LINE = CHIP_H + 4;
+const CHIPS_PER_LINE = Math.max(1, Math.floor((BOX_R - 6 - TEXT_X + 5) / CHIP_STEP));
+const DETAIL_CH = Math.floor((BOX_R - 8 - TEXT_X) / (DETAIL_FS * MONO));
+const CHIP_CH = Math.floor((CHIP_W - 18) / (CHIP_FS * MONO)); // room kept for the movable mark
+const DETAIL_LINES = 4;
 // a tagged chip spends its right end on the flag, so the name gives room back
 const GPU_TAG = "GPU";
-const GPU_TAG_W = GPU_TAG.length * 4.5 + 8; // the flag and the room before it
-const GPU_NAME_CH = Math.max(6, Math.floor((CHIP_W - 8 - GPU_TAG_W) / 4.5));
+const GPU_TAG_W = GPU_TAG.length * TAG_FS * MONO + 6; // the flag and the room before it
+const GPU_NAME_CH = Math.max(6, Math.floor((CHIP_W - 18 - GPU_TAG_W) / (CHIP_FS * MONO)));
 
 const wrap = (text: string, maxChars: number, maxLines: number) => {
   const out: string[] = [];
@@ -273,14 +290,16 @@ const detailOf = (d: Device) =>
 const detailLines = (d: Device) =>
   wrap(detailOf(d), DETAIL_CH, DETAIL_LINES + (cardsNote(d) ? 1 : 0));
 
+// the hardware line sits under the name, on a line of its own: side by side
+// they only fit in a bay too wide to read on a phone
+const hardwareLines = (d: Device) => wrap(hardware(d), DETAIL_CH, 2);
 const chipLines = (d: Device) =>
   Math.ceil(hostedOn(d.name).length / CHIPS_PER_LINE);
+// where the text of a row ends, measured from the top of its box
+const textBottom = (d: Device) =>
+  18 + (hardwareLines(d).length + detailLines(d).length) * LINE;
 const rowHeight = (d: Device) =>
-  20 +
-  detailLines(d).length * 10 +
-  6 +
-  chipLines(d) * (CHIP_H + 3) +
-  (chipLines(d) ? 2 : 0);
+  textBottom(d) + 5 + (chipLines(d) ? 2 + chipLines(d) * CHIP_LINE : 0);
 
 const rowsFor = (key: string) => inRack(key);
 
@@ -402,17 +421,6 @@ const legend = [
     ? [{ tone: "var(--text-faint)", text: "puce « déplaçable » : change d'hôte sans s'éteindre", power: false, gpu: false, movable: true }]
     : []),
 ];
-let legendX = TOP;
-const legendItems = legend.map((item) => {
-  const at = legendX;
-  // the swatch and the rail glyph fit in the 10px before their words; a drawn
-  // mini-chip with a flag written on it does not, so it gets a wider sample.
-  // the movable sample is a mini-chip too: the mark lives on the chips.
-  const sample = item.gpu || item.movable ? 30 : 10;
-  legendX += sample + 6 + item.text.length * 5.2;
-  return { ...item, x: at, labelX: at + sample };
-});
-
 // hosted gear the seed places in no rack at all — neither its own location
 // nor its host's. Zero tonight; drawn if that ever stops being true, because
 // a machine falling out of both racks must not fall out of the picture.
@@ -424,11 +432,9 @@ const unplaced = devices.filter(
 );
 
 const width = TOP * 2 + RACKS.length * RACK_W + Math.max(0, RACKS.length - 1) * RACK_GAP;
-const LEGEND_H = 30;
-const FOOT_H = unplaced.length ? 14 : 0;
+const FOOT_H = unplaced.length ? 30 : 0;
 const height =
-  TOP + Math.max(...RACKS.map((r) => frameHeight(r.key)), 120) + LEGEND_H + FOOT_H;
-const legendY = height - FOOT_H - 10;
+  TOP + Math.max(...RACKS.map((r) => frameHeight(r.key)), 120) + TOP + FOOT_H;
 
 // On a narrow screen the bays stand one under the other instead of side by
 // side. The drawing stays ONE svg (one viewBox, one spoken label): each bay is a
@@ -532,32 +538,30 @@ const ariaLabel = hasRacks
                     and the data does not know U positions. */}
                 <rect x={x} y={TOP} width={RACK_W} height={fh} rx="4"
                       fill="none" stroke="var(--panel-border)" stroke-width="1.5" />
-                <rect x={x + 8} y={TOP + HEAD - 8} width={RAIL} height={fh - HEAD}
+                <rect x={x + 6} y={TOP + HEAD - 6} width={RAIL} height={fh - HEAD}
                       fill="var(--panel)" stroke="var(--panel-border)" stroke-width="0.75" />
-                <rect x={x + RACK_W - 8 - RAIL} y={TOP + HEAD - 8} width={RAIL} height={fh - HEAD}
+                <rect x={x + RACK_W - 6 - RAIL} y={TOP + HEAD - 6} width={RAIL} height={fh - HEAD}
                       fill="var(--panel)" stroke="var(--panel-border)" stroke-width="0.75" />
 
-                <text x={x + 16} y={TOP + 22} font-family="var(--font-mono)" font-size="11.5" fill="var(--text-muted)">
+                <text x={x + 12} y={TOP + 22} font-family="var(--font-mono)" font-size="14" fill="var(--text)">
                   {title}
                 </text>
-                <text x={x + 16} y={TOP + 38} font-family="var(--font-mono)" font-size="9" fill="var(--text-faint)">
+                <text x={x + 12} y={TOP + 37} font-family="var(--font-mono)" font-size={HW_FS} fill="var(--text-muted)">
                   {meta.units ? `châssis ${meta.units}U` : "châssis"}
-                  {meta.kind ? ` · ${meta.kind}` : ""} · {rows.length} équipements
+                  {meta.kind ? ` · ${meta.kind}` : ""}
                 </text>
                 {/* the count of cards the boxes of this bay actually hold —
                     rows only, because a borrowed card lives in one box */}
-                {inBay > 0 && (
-                  <text x={x + RACK_W - 16} y={TOP + 22} text-anchor="end"
-                        font-family="var(--font-mono)" font-size="9" fill="var(--text-faint)">
-                    {`${inBay} carte${inBay > 1 ? "s" : ""} ${GPU_TAG}`}
-                  </text>
-                )}
+                <text x={x + 12} y={TOP + 37 + LINE} font-family="var(--font-mono)" font-size={HW_FS} fill="var(--text-muted)">
+                  {rows.length} équipements
+                  {inBay > 0 ? ` · ${inBay} carte${inBay > 1 ? "s" : ""} ${GPU_TAG}` : ""}
+                </text>
 
                 {/* power rails: one per onduleur named by a `power` field,
                     ticked into every row it holds up and closed on the
                     onduleur's own row when that row is in this rack. */}
                 {feeds.map((f, fi) => {
-                  const railX = x + BOX_R + 10 + fi * 11;
+                  const railX = x + BOX_R + 7 + fi * 13;
                   const tied = laid.filter(
                     (l) => l.d.power === f.name || l.d.name === f.name,
                   );
@@ -577,9 +581,9 @@ const ariaLabel = hasRacks
                         <rect x={railX - 3} y={srcY + 9} width="6" height="6"
                               fill="var(--text-faint)" />
                       )}
-                      <text x={railX + 8} y={(y1 + y2) / 2} text-anchor="middle"
-                            transform={`rotate(-90 ${railX + 8} ${(y1 + y2) / 2})`}
-                            font-family="var(--font-mono)" font-size="7.5" fill="var(--text-faint)">
+                      <text x={railX + 10} y={(y1 + y2) / 2} text-anchor="middle"
+                            transform={`rotate(-90 ${railX + 10} ${(y1 + y2) / 2})`}
+                            font-family="var(--font-mono)" font-size={CHIP_FS} fill="var(--text-muted)">
                         {f.name}
                       </text>
                     </g>
@@ -588,8 +592,9 @@ const ariaLabel = hasRacks
 
                 {laid.map(({ d, top, h }) => {
                   const hosted = hostedOn(d.name);
+                  const hw = hardwareLines(d);
                   const lines = detailLines(d);
-                  const chipTop = top + 20 + lines.length * 10 + 4;
+                  const chipTop = top + textBottom(d) + 3;
                   return (
                     <g class="row" tabindex="0" data-name={d.name} data-power={d.power}
                        data-title={label(d)} data-sheet={sheetOf(d, hosted)}>
@@ -599,38 +604,40 @@ const ariaLabel = hasRacks
                       {/* network tone: a bar, not a fill — readable without
                           asking the reader to decode a background shade */}
                       <rect x={x + BOX_X} y={top} width="3" height={h} fill={tone(d)} />
-                      <text x={x + TEXT_X} y={top + 14} font-family="var(--font-mono)" font-size="10.5" fill="var(--text)">
+                      <text x={x + TEXT_X} y={top + 16} font-family="var(--font-mono)" font-size={NAME_FS} fill="var(--text)">
                         {label(d)}
                       </text>
-                      <text x={x + BOX_R - 8} y={top + 14} text-anchor="end"
-                            font-family="var(--font-mono)" font-size="8.5" fill="var(--text-muted)">
-                        {hardware(d)}
-                      </text>
+                      {hw.map((line, li) => (
+                        <text x={x + TEXT_X} y={top + 16 + (li + 1) * LINE}
+                              font-family="var(--font-mono)" font-size={HW_FS} fill="var(--text)">
+                          {line}
+                        </text>
+                      ))}
                       {lines.map((line, li) => (
-                        <text x={x + TEXT_X} y={top + 26 + li * 10}
-                              font-family="var(--font-mono)" font-size="8" fill="var(--text-faint)">
+                        <text x={x + TEXT_X} y={top + 16 + (hw.length + li + 1) * LINE}
+                              font-family="var(--font-mono)" font-size={DETAIL_FS} fill="var(--text-muted)">
                           {line}
                         </text>
                       ))}
                       {hosted.map((hd, hi) => {
                         const cx = x + TEXT_X + (hi % CHIPS_PER_LINE) * CHIP_STEP;
-                        const cy = chipTop + Math.floor(hi / CHIPS_PER_LINE) * (CHIP_H + 3);
+                        const cy = chipTop + Math.floor(hi / CHIPS_PER_LINE) * CHIP_LINE;
                         return (
                           <g class="chip" tabindex="0" data-name={hd.name} data-host={d.name}
                              data-title={hd.name} data-sheet={sheetOf(hd)}>
                             <rect x={cx} y={cy} width={CHIP_W} height={CHIP_H} rx="2"
                                   fill="none" stroke="var(--panel-border)" stroke-dasharray="2 2" />
                             <rect x={cx} y={cy} width="2" height={CHIP_H} fill={tone(hd)} />
-                            <text x={cx + 6} y={cy + 10} font-family="var(--font-mono)"
-                                  font-size="7.5" fill="var(--text-faint)">
+                            <text x={cx + 7} y={cy + 12.5} font-family="var(--font-mono)"
+                                  font-size={CHIP_FS} fill="var(--text-muted)">
                               {clip(hd.name, gpuOn(hd) ? GPU_NAME_CH : CHIP_CH)}
                             </text>
                             {/* the card the seed handed this box, written on the
                                 chip because nothing else on a chip has room */}
                             {gpuOn(hd) && (
-                              <text x={cx + CHIP_W - 4} y={cy + 10} text-anchor="end"
-                                    font-family="var(--font-mono)" font-size="6.5"
-                                    fill="var(--text-muted)">
+                              <text x={cx + CHIP_W - 12} y={cy + 12} text-anchor="end"
+                                    font-family="var(--font-mono)" font-size={TAG_FS}
+                                    fill="var(--text)">
                                 {GPU_TAG}
                               </text>
                             )}
@@ -639,8 +646,8 @@ const ariaLabel = hasRacks
                                 line — the dashed border says "lives in this
                                 box", not "stays in this box" */}
                             {hd.movable === true && (
-                              <rect x={cx + CHIP_W - 6} y={cy + 2} width="4" height="4"
-                                    fill="var(--text-faint)" />
+                              <rect x={cx + CHIP_W - 8} y={cy + 3} width="5" height="5"
+                                    fill="var(--text-muted)" />
                             )}
                           </g>
                         );
@@ -650,7 +657,7 @@ const ariaLabel = hasRacks
                 })}
 
                 {orphans.length > 0 && (
-                  <text x={x + TEXT_X} y={bodyBottom(key) + 12} font-family="var(--font-mono)" font-size="8" fill="var(--text-faint)">
+                  <text x={x + TEXT_X} y={bodyBottom(key) + 12} font-family="var(--font-mono)" font-size={DETAIL_FS} fill="var(--text-muted)">
                     + {orphans.length} hébergé{orphans.length > 1 ? "s" : ""} dans cette baie sans rangée hôte : {orphans.map(hostedWord).join(", ")}
                   </text>
                 )}
@@ -658,51 +665,22 @@ const ariaLabel = hasRacks
             );
           })}
 
-          {/* legend, built from what is actually drawn */}
+          {/* the legend is not drawn: it is the list under the drawing, in
+              real text that wraps and scales with the page */}
           <g class="legend">
-          {legendItems.map((item) => (
-            <Fragment>
-              {item.gpu ? (
-                <Fragment>
-                  <rect x={item.x} y={legendY - 10} width="24" height="12" rx="2"
-                        fill="none" stroke="var(--panel-border)" stroke-dasharray="2 2" />
-                  <text x={item.x + 21} y={legendY} text-anchor="end"
-                        font-family="var(--font-mono)" font-size="6.5" fill="var(--text-muted)">
-                    {GPU_TAG}
-                  </text>
-                </Fragment>
-              ) : item.movable ? (
-                <Fragment>
-                  <rect x={item.x} y={legendY - 10} width="24" height="12" rx="2"
-                        fill="none" stroke="var(--panel-border)" stroke-dasharray="2 2" />
-                  <rect x={item.x + 18} y={legendY - 8} width="4" height="4"
-                        fill="var(--text-faint)" />
-                </Fragment>
-              ) : item.power ? (
-                <Fragment>
-                  <line x1={item.x + 1} y1={legendY - 10} x2={item.x + 1} y2={legendY}
-                        stroke="var(--text-faint)" stroke-width="1" />
-                  <rect x={item.x - 2} y={legendY - 6} width="6" height="6" fill="var(--text-faint)" />
-                </Fragment>
-              ) : (
-                <rect x={item.x} y={legendY - 9} width="3" height="10" fill={item.tone} />
-              )}
-              <text x={item.labelX} y={legendY} font-family="var(--font-mono)" font-size="8.5" fill="var(--text-faint)">
-                {item.text}
-              </text>
-            </Fragment>
-          ))}
-
           {unplaced.length > 0 && (
-            <text x={TOP} y={height - 4} font-family="var(--font-mono)" font-size="8" fill="var(--text-faint)">
-              {unplaced.length} machine{unplaced.length > 1 ? "s" : ""} hébergée{unplaced.length > 1 ? "s" : ""} dont l'hôte n'est dans aucune baie : {unplaced.map(hostedWord).join(", ")}
+            <text font-family="var(--font-mono)" font-size={DETAIL_FS} fill="var(--text-muted)">
+              {wrap(
+                `${unplaced.length} machine${unplaced.length > 1 ? "s" : ""} hébergée${unplaced.length > 1 ? "s" : ""} dont l'hôte n'est dans aucune baie : ${unplaced.map(hostedWord).join(", ")}`,
+                Math.floor((width - TOP * 2) / (DETAIL_FS * MONO)),
+                2,
+              ).map((line, li) => <tspan x={TOP} y={height - FOOT_H + 10 + li * LINE}>{line}</tspan>)}
             </text>
           )}
           </g>
         </svg>
       </div>
-      {/* the same legend in words, for the stacked layout: the drawn one is
-          a single line as wide as both bays */}
+      {/* the legend, in words, at every width */}
       <ul class="legend-m">
         {legend.map((item) => <li><span style={`background:${item.tone}`}></span>{item.text}</li>)}
       </ul>
@@ -774,9 +752,9 @@ const ariaLabel = hasRacks
   }
   .diagram-wrap svg {
     display: block;
-    min-width: 700px;
+    min-width: 560px;
     width: 100%;
-    max-width: 900px;
+    max-width: 760px;
     height: auto;
     margin-inline: auto;
   }
@@ -791,7 +769,23 @@ const ariaLabel = hasRacks
     stroke: var(--accent-live);
   }
   .legend-m {
-    display: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.3rem 1rem;
+    margin: 0.6rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+  .legend-m span {
+    display: inline-block;
+    width: 3px;
+    height: 0.8em;
+    margin-right: 0.4em;
+    vertical-align: -1px;
   }
 
   /* Narrow screens: one bay under the other, each as wide as the screen. */
@@ -810,26 +804,8 @@ const ariaLabel = hasRacks
     .rack {
       transform: translate(var(--dx), var(--dy));
     }
-    .legend {
-      display: none;
-    }
     .legend-m {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.3rem 1rem;
-      margin: 0.6rem 0 0;
-      padding: 0;
-      list-style: none;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--text-faint);
-    }
-    .legend-m span {
-      display: inline-block;
-      width: 3px;
-      height: 0.8em;
-      margin-right: 0.4em;
-      vertical-align: -1px;
+      justify-content: flex-start;
     }
   }
 

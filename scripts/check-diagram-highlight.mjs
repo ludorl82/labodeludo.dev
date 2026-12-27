@@ -152,9 +152,20 @@ const UNCLAIMED_CEILING = 0;
 const { INVENTORY, roleForNode } = await import("../src/lib/inventory.ts");
 const GAP_KINDS = ["app", "host", "external", "instance", "cluster", "tunnel"];
 
+// A node being RENAMED is claimed under both ids while the emitter of its
+// repo switches, and only one of the two is in the topology at any time: the
+// site cannot ship after the emitter (unclaimed node) nor before it (ghost)
+// otherwise. Each pair is here for the time of one switch; empty it after.
+//   external:ollama -> external:cerveau (2026-12-27): no Ollama behind the
+//   name any more, the node takes the name of cerveau.tptpt.net.
+const RENAMES = [["external:ollama", "external:cerveau"]];
+const renaming = new Set(
+  RENAMES.filter((pair) => pair.some((id) => known.has(id))).flat(),
+);
+
 const ghosts = Object.entries(INVENTORY).flatMap(([role, item]) =>
   (item.nodes ?? [])
-    .filter((id) => !known.has(id))
+    .filter((id) => !known.has(id) && !renaming.has(id))
     .map((id) => `${role} claims ${id}, which is not in the topology`),
 );
 problems.push(...ghosts);

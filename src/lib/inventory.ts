@@ -243,6 +243,9 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       "host:bob",
       "host:stella",
       "external:ollama",
+      // Same node under the name that replaces it (cerveau.tptpt.net, no
+      // Ollama behind it any more); both are claimed during the switch.
+      "external:cerveau",
       // The nightly model bench (one 3060, then all three) and the embedding
       // service the site's chatbot and the night chain use since 2026-12: both
       // are local inference, the work this role names.

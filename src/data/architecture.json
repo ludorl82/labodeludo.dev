@@ -306,6 +306,16 @@
       "to": "tunnel:k3s"
     },
     {
+      "from": "dns:cerveau.tptpt.net",
+      "kind": "routes-to",
+      "to": "external:ollama"
+    },
+    {
+      "from": "dns:cerveau.tptpt.net",
+      "kind": "routes-to",
+      "to": "tunnel:k3s"
+    },
+    {
       "from": "dns:cronicle.tptpt.net",
       "kind": "routes-to",
       "to": "app:traefik"
@@ -402,16 +412,6 @@
     },
     {
       "from": "dns:ntfy.tptpt.net",
-      "kind": "routes-to",
-      "to": "tunnel:k3s"
-    },
-    {
-      "from": "dns:ollama.tptpt.net",
-      "kind": "routes-to",
-      "to": "external:ollama"
-    },
-    {
-      "from": "dns:ollama.tptpt.net",
       "kind": "routes-to",
       "to": "tunnel:k3s"
     },
@@ -961,7 +961,7 @@
       "to": "host:vega"
     }
   ],
-  "generated": "2026-12-26T16:59:00+00:00",
+  "generated": "2026-12-27T02:57:27+00:00",
   "nodes": [
     {
       "id": "access:cronicle",
@@ -1604,6 +1604,17 @@
       "source": "live/tunnels.tf"
     },
     {
+      "id": "dns:cerveau.tptpt.net",
+      "kind": "dns",
+      "label": "cerveau.tptpt.net",
+      "layer": "edge",
+      "meta": {
+        "origin": "http://172.16.10.129:11434"
+      },
+      "repo": "cloudflare-iac-public",
+      "source": "live/tunnels.tf"
+    },
+    {
       "id": "dns:cronicle.tptpt.net",
       "kind": "dns",
       "label": "cronicle.tptpt.net",
@@ -1727,17 +1738,6 @@
       "layer": "edge",
       "meta": {
         "origin": "http://ntfy.ntfy.svc.cluster.local:80"
-      },
-      "repo": "cloudflare-iac-public",
-      "source": "live/tunnels.tf"
-    },
-    {
-      "id": "dns:ollama.tptpt.net",
-      "kind": "dns",
-      "label": "ollama.tptpt.net",
-      "layer": "edge",
-      "meta": {
-        "origin": "http://172.16.10.129:11434"
       },
       "repo": "cloudflare-iac-public",
       "source": "live/tunnels.tf"
@@ -2983,12 +2983,12 @@
       "date": "2026-12-21T11:08:45-05:00"
     },
     "cloudflare-iac-public": {
-      "commit": "6a12c8d",
-      "date": "2026-12-25T07:51:10-05:00"
+      "commit": "527c474",
+      "date": "2026-12-26T19:53:26-05:00"
     },
     "k3s-iac-public": {
-      "commit": "3c99913",
-      "date": "2026-12-26T09:21:51-05:00"
+      "commit": "04cee22",
+      "date": "2026-12-26T20:21:30-05:00"
     },
     "nixos-iac-public": {
       "commit": "3a9ffd9",

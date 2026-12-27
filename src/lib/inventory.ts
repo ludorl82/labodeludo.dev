@@ -285,13 +285,11 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
     // 2026-09-28, dropped it from the topology and turned the nightly chain
     // red on this very line. It came back once more on 2026-10-08, CPU-only,
     // and is listed again as worker5 since the machines publish under their
-    // real names (2026-10-19).
+    // real names (2026-10-19). worker3, worker4 and worker5 were all retired
+    // on 2026-12-27.
     nodes: [
       "cluster:k3s",
       "host:worker1",
-      "host:worker3",
-      "host:worker4",
-      "host:worker5",
       "app:argocd",
       // The gate that reverts a red commit and blocks the branch for thirty
       // days. Same family as ArgoCD and it belongs beside it: both are the

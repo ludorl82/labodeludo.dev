@@ -56,8 +56,11 @@ export type Config = (typeof CONFIGS)[number];
 export const CARDS: Record<Config, number> = { "1x3060": 1, "2x3060": 2, "3x3060": 3 };
 /** A model's official name, as its author publishes it, and the author's
  *  Hugging Face repo. The site shows the bench's id everywhere a figure is
- *  compared; the official name says once, on the model's page, what it is. */
-export type Official = { nom: string; depot?: string };
+ *  compared; the official name says once, on the model's page, what it is.
+ *  `sortie`: the day (UTC) that repo was created on Hugging Face, which the
+ *  bench looks up with the name (k3s-iac banc-modeles/veille.py,
+ *  release_days). The repo's day, not the announcement's. */
+export type Official = { nom: string; depot?: string; sortie?: string };
 export type Bench = {
   genere: string; mesures: Measurement[]; contextes: ContextRun[]; modeles: Record<string, Official>;
   source: "live" | "snapshot";
@@ -73,6 +76,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const STATUS = /^[a-z_]{1,30}$/;
 const OFFICIAL = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,80}$/;
 const REPO = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}\/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const NUMBERS = ["taille_go", "part_gpu", "decode_jps", "prefill_jps", "ttft_court_s", "chargement_s", "vram_pic_total_mio"] as const;
 export const SUITES = ["base", "outils-ha", "quebecois", "nuit-verdicts", "outils-mcp"] as const;
 
@@ -145,9 +149,11 @@ function cleanNames(raw: unknown): Record<string, Official> {
   if (!raw || typeof raw !== "object") return out;
   for (const [id, v] of Object.entries(raw as Record<string, unknown>)) {
     if (!NAME.test(id) || !v || typeof v !== "object") continue;
-    const { nom, depot } = v as Record<string, unknown>;
+    const { nom, depot, sortie } = v as Record<string, unknown>;
     if (typeof nom !== "string" || !OFFICIAL.test(nom)) continue;
     out[id] = typeof depot === "string" && REPO.test(depot) ? { nom, depot } : { nom };
+    // The day belongs to the repo: no repo, no day.
+    if (out[id].depot && typeof sortie === "string" && DAY.test(sortie) && !Number.isNaN(Date.parse(sortie))) out[id].sortie = sortie;
   }
   return out;
 }

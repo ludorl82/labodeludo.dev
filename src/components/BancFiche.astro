@@ -2,7 +2,8 @@
 /**
  * On a model's page: what the model is, who makes it, its licence, and the
  * official pages (src/data/banc-fiches.json). Nothing when the model has no
- * entry.
+ * entry. The day its repo appeared on Hugging Face comes from the bench, with
+ * the official name (`officiel.sortie`), not from that file.
  */
 import { ficheOf, READ } from "../lib/banc-fiches";
 import type { Official } from "../lib/banc";
@@ -16,11 +17,12 @@ const { lang = "fr", famille, officiel } = Astro.props;
 const en = lang === "en";
 const f = ficheOf(famille);
 const T = en
-  ? { title: "The model", provider: "Provider", licence: "Licence", pages: "Official pages", card: "model card on Hugging Face", text: "licence text",
+  ? { title: "The model", provider: "Provider", licence: "Licence", since: "On Hugging Face since", pages: "Official pages", card: "model card on Hugging Face", text: "licence text",
       src: "Written by Claude from the author's Hugging Face card, read on", base: "/en/banc/fournisseurs/" }
-  : { title: "Le modèle", provider: "Fournisseur", licence: "Licence", pages: "Pages officielles", card: "carte du modèle sur Hugging Face", text: "texte de la licence",
+  : { title: "Le modèle", provider: "Fournisseur", licence: "Licence", since: "Sur Hugging Face depuis le", pages: "Pages officielles", card: "carte du modèle sur Hugging Face", text: "texte de la licence",
       src: "Rédigé par Claude à partir de la carte de l'auteur sur Hugging Face, lue le", base: "/banc/fournisseurs/" };
-const day = new Date(`${READ}T12:00:00Z`).toLocaleDateString(en ? "en-CA" : "fr-CA", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const long = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(en ? "en-CA" : "fr-CA", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const day = long(READ);
 ---
 
 {f && f.provider && f.licenceOf && (
@@ -32,6 +34,12 @@ const day = new Date(`${READ}T12:00:00Z`).toLocaleDateString(en ? "en-CA" : "fr-
       <dd><a href={`${T.base}#${f.fournisseur}`}>{f.provider.nom}</a></dd>
       <dt>{T.licence}</dt>
       <dd>{(en && f.licenceOf.nom_en) || f.licenceOf.nom}. {en ? f.licenceOf.en : f.licenceOf.fr}</dd>
+      {officiel?.sortie && (
+        <>
+          <dt>{T.since}</dt>
+          <dd><time datetime={officiel.sortie}>{long(officiel.sortie)}</time></dd>
+        </>
+      )}
       <dt>{T.pages}</dt>
       <dd>
         {officiel?.depot && <a href={`https://huggingface.co/${officiel.depot}`} rel="noopener">{T.card}</a>}

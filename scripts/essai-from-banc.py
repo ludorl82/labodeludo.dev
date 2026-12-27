@@ -76,6 +76,7 @@ NUMBERS = ("taille_go", "part_gpu", "decode_jps", "prefill_jps", "ttft_court_s",
 REGISTRY = os.path.join(ROOT, "src", "data", "banc-modeles.json")
 OFFICIAL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,80}$")
 REPO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
+DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def read_registry():
@@ -99,6 +100,8 @@ def sync_registry(src):
         if not NAME.match(model) or not isinstance(v, dict) or not OFFICIAL.match(str(v.get("nom", ""))):
             continue
         registry[model] = {"nom": v["nom"], **({"depot": v["depot"]} if REPO.match(str(v.get("depot", ""))) else {})}
+        if "depot" in registry[model] and DAY.match(str(v.get("sortie", ""))):
+            registry[model]["sortie"] = v["sortie"]
     if json.dumps(registry, sort_keys=True) == before:
         return
     doc = registry.pop("_doc", None)

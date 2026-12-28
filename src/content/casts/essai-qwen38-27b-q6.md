@@ -1,6 +1,7 @@
 ---
 title: "Essai : qwen38-27b-q6 sur trois RTX 3060 de 12 Go"
 pubDate: 2026-12-22
+addedAt: 2026-12-23T14:54:19Z
 description: "qwen38-27b-q6 essayé par le banc du labo sur trois RTX 3060 de 12 Go : la mémoire vidéo au pic, une vraie réponse rejouée à sa vitesse mesurée (15,3 jetons par seconde), les chiffres du banc et le verdict par jeu de cartes."
 cast: "/casts/essai-qwen38-27b-q6.cast"
 poster: "npt:0:12"

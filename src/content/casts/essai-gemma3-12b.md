@@ -1,6 +1,7 @@
 ---
 title: "Essai : gemma3-12b sur trois RTX 3060 de 12 Go"
 pubDate: 2026-12-18
+addedAt: 2026-12-17T07:38:58Z
 description: "gemma3-12b essayé par le banc du labo sur trois RTX 3060 de 12 Go : la mémoire vidéo au pic, une vraie réponse rejouée à sa vitesse mesurée (39,5 jetons par seconde), les chiffres du banc et le verdict par jeu de cartes."
 cast: "/casts/essai-gemma3-12b.cast"
 poster: "npt:0:12"

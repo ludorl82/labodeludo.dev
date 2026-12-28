@@ -1,6 +1,7 @@
 ---
 title: "Test: qwen4-35b-a3b on three RTX 3060s"
 pubDate: 2026-12-12
+addedAt: 2026-12-14T21:26:42Z
 description: "The model behind the site's chat, tested on the lab's three cards: the video memory it takes with a 256k context, a real answer replayed at its measured speed (about 68 tokens per second), the bench figures and the verdict."
 cast: "/casts/essai-qwen4-35b-a3b-en.cast"
 poster: "npt:0:17"

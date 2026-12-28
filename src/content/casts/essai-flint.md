@@ -1,6 +1,7 @@
 ---
 title: "Essai : flint sur trois RTX 3060 de 12 Go"
 pubDate: 2026-12-26
+addedAt: 2026-12-26T16:58:44Z
 description: "flint essayé par le banc du labo sur trois RTX 3060 de 12 Go : la mémoire vidéo au pic, une vraie réponse rejouée à sa vitesse mesurée (93,1 jetons par seconde), les chiffres du banc et le verdict par jeu de cartes."
 cast: "/casts/essai-flint.cast"
 poster: "npt:0:12"

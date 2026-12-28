@@ -276,7 +276,7 @@ const cardsNote = (d: Device) => {
   return extra.length ? `cartes GPU : ${extra.join(", ")}` : "";
 };
 
-// right of the name line: the real hardware, and only when the seed names
+// under the name: the real hardware, and only when the seed names
 // it. `class` is a bucket, not a model — printing it there would dress a
 // taxonomy up as a nameplate, so a box the seed never modelled stays blank.
 const hardware = (d: Device) =>
@@ -404,21 +404,25 @@ const shownMovable = RACKS.some((r) =>
   rowsFor(r.key).some((d) => hostedOn(d.name).some((hd) => hd.movable === true)),
 );
 
-const legend = [
+// Each entry shows the mark as it is DRAWN: a bar only for a network, because
+// the network tones are the same grays as the text tokens and a bar in front
+// of anything else reads as one more network. The GPU flag is a word, and its
+// entry opens with that word, so it carries no mark at all.
+type LegendItem = { text: string; mark?: "bar" | "rail" | "square"; tone?: string };
+const legend: LegendItem[] = [
   ...shownNetworks.map((n) => ({
+    mark: "bar" as const,
     tone: NETWORK_TONE[n],
     text: NETWORK_LABEL[n],
-    power: false,
-    gpu: false,
   })),
   ...(anyPower
-    ? [{ tone: "var(--text-faint)", text: "rail d'alimentation", power: true, gpu: false }]
+    ? [{ mark: "rail" as const, tone: "var(--text-faint)", text: "rail d'alimentation" }]
     : []),
   ...(shownGpu
-    ? [{ tone: "var(--text-muted)", text: `${GPU_TAG} dans cette machine, ×N le nombre de cartes`, power: false, gpu: true }]
+    ? [{ text: `${GPU_TAG} dans cette machine, ×N le nombre de cartes` }]
     : []),
   ...(shownMovable
-    ? [{ tone: "var(--text-faint)", text: "puce « déplaçable » : change d'hôte sans s'éteindre", power: false, gpu: false, movable: true }]
+    ? [{ mark: "square" as const, tone: "var(--text-muted)", text: "sur une puce : change d'hôte sans s'éteindre" }]
     : []),
 ];
 // hosted gear the seed places in no rack at all — neither its own location
@@ -682,7 +686,7 @@ const ariaLabel = hasRacks
       </div>
       {/* the legend, in words, at every width */}
       <ul class="legend-m">
-        {legend.map((item) => <li><span style={`background:${item.tone}`}></span>{item.text}</li>)}
+        {legend.map((item) => <li>{item.mark && <span class={`mark-${item.mark}`} style={`color:${item.tone}`}></span>}{item.text}</li>)}
       </ul>
       <figcaption>
         {RACKS.length > 1
@@ -701,7 +705,7 @@ const ariaLabel = hasRacks
         que la boîte est logée dans celle qui la porte. La barre de gauche donne
         le réseau, les puces sont les machines virtuelles et les contrôleurs qui
         vivent <em>dans</em> la machine au-dessus d'elles, et le modèle réel est
-        écrit à droite de chaque rangée.
+        écrit sous le nom de chaque rangée.
         {shownGpu && (
           <> Le drapeau GPU écrit à côté d'un nom vient de l'inventaire : une
           carte logée dans cette machine, rien de plus — le dessin ne devine pas
@@ -782,10 +786,27 @@ const ariaLabel = hasRacks
   }
   .legend-m span {
     display: inline-block;
-    width: 3px;
-    height: 0.8em;
+    box-sizing: border-box;
     margin-right: 0.4em;
     vertical-align: -1px;
+  }
+  /* the network bar, the power rail with its tick, the movable square */
+  .legend-m .mark-bar {
+    width: 3px;
+    height: 0.8em;
+    background: currentColor;
+  }
+  .legend-m .mark-rail {
+    width: 8px;
+    height: 0.8em;
+    border-top: 1px solid currentColor;
+    border-right: 1px solid currentColor;
+  }
+  .legend-m .mark-square {
+    width: 6px;
+    height: 6px;
+    background: currentColor;
+    vertical-align: 2px;
   }
 
   /* Narrow screens: one bay under the other, each as wide as the screen. */

@@ -196,6 +196,11 @@
       "to": "external:nas"
     },
     {
+      "from": "app:nfs-provisioner",
+      "kind": "part-of",
+      "to": "cluster:k3s"
+    },
+    {
       "from": "app:ntfy",
       "kind": "uses",
       "to": "bucket:homelab-backups-telepitpit-com"
@@ -308,7 +313,7 @@
     {
       "from": "dns:cerveau.tptpt.net",
       "kind": "routes-to",
-      "to": "external:ollama"
+      "to": "external:cerveau"
     },
     {
       "from": "dns:cerveau.tptpt.net",
@@ -456,6 +461,16 @@
       "to": "tunnel:k3s"
     },
     {
+      "from": "host:arcade1",
+      "kind": "member-of",
+      "to": "cluster:k3s"
+    },
+    {
+      "from": "host:arcade2",
+      "kind": "member-of",
+      "to": "cluster:k3s"
+    },
+    {
       "from": "host:aws",
       "kind": "member-of",
       "to": "cluster:k3s"
@@ -514,21 +529,6 @@
       "from": "host:worker2",
       "kind": "powered-by",
       "to": "external:ups-worker2"
-    },
-    {
-      "from": "host:worker3",
-      "kind": "member-of",
-      "to": "cluster:k3s"
-    },
-    {
-      "from": "host:worker4",
-      "kind": "member-of",
-      "to": "cluster:k3s"
-    },
-    {
-      "from": "host:worker5",
-      "kind": "member-of",
-      "to": "cluster:k3s"
     },
     {
       "from": "instance:aws_node",
@@ -781,11 +781,6 @@
       "to": "app:frigate"
     },
     {
-      "from": "workload:frigate/return-to-luna",
-      "kind": "part-of",
-      "to": "app:frigate"
-    },
-    {
       "from": "workload:iac-gate/iac-gate",
       "kind": "part-of",
       "to": "app:iac-gate"
@@ -891,6 +886,11 @@
       "to": "host:bob"
     },
     {
+      "from": "workload:nfs-provisioner/nfs-subdir-provisioner-nfs-subdir-external-provisioner",
+      "kind": "part-of",
+      "to": "app:nfs-provisioner"
+    },
+    {
       "from": "workload:ntfy/ntfy",
       "kind": "part-of",
       "to": "app:ntfy"
@@ -946,22 +946,12 @@
       "to": "app:voix"
     },
     {
-      "from": "workload:voix/stt",
-      "kind": "pinned-to",
-      "to": "host:stella"
-    },
-    {
       "from": "workload:voix/voix",
       "kind": "part-of",
       "to": "app:voix"
-    },
-    {
-      "from": "workload:voix/voix",
-      "kind": "pinned-to",
-      "to": "host:vega"
     }
   ],
-  "generated": "2026-12-27T07:38:10+00:00",
+  "generated": "2026-12-28T12:02:57+00:00",
   "nodes": [
     {
       "id": "access:cronicle",
@@ -1329,6 +1319,18 @@
       },
       "repo": "k3s-iac-public",
       "source": "argocd/apps/mots-eveil.yaml"
+    },
+    {
+      "id": "app:nfs-provisioner",
+      "kind": "app",
+      "label": "nfs-provisioner",
+      "layer": "cluster",
+      "meta": {
+        "namespace": "nfs-provisioner",
+        "path": "nfs-provisioner"
+      },
+      "repo": "k3s-iac-public",
+      "source": "argocd/apps/nfs-provisioner.yaml"
     },
     {
       "id": "app:ntfy",
@@ -1798,6 +1800,17 @@
       "source": "live/tunnels.tf"
     },
     {
+      "id": "external:cerveau",
+      "kind": "external",
+      "label": "cerveau",
+      "layer": "external",
+      "meta": {
+        "origin": "http://172.16.10.129:11434"
+      },
+      "repo": "cloudflare-iac-public",
+      "source": "live/tunnels.tf"
+    },
+    {
       "id": "external:nas",
       "kind": "external",
       "label": "nas",
@@ -1811,17 +1824,6 @@
       },
       "repo": "nixos-iac-public",
       "source": "modules/nas-wake.nix"
-    },
-    {
-      "id": "external:ollama",
-      "kind": "external",
-      "label": "ollama",
-      "layer": "external",
-      "meta": {
-        "origin": "http://172.16.10.129:11434"
-      },
-      "repo": "cloudflare-iac-public",
-      "source": "live/tunnels.tf"
     },
     {
       "id": "external:router",
@@ -1875,8 +1877,10 @@
       "meta": {
         "arch": "x86_64-linux",
         "class": "server",
+        "k3sRole": "agent",
         "modules": [
           "arcade-desktop",
+          "arcade-node",
           "nvidia-driver",
           "private-ca"
         ],
@@ -1893,8 +1897,10 @@
       "meta": {
         "arch": "x86_64-linux",
         "class": "server",
+        "k3sRole": "agent",
         "modules": [
           "arcade-desktop",
+          "arcade-node",
           "nvidia-driver",
           "private-ca"
         ],
@@ -2006,13 +2012,10 @@
           "bob-livekit-host",
           "caps-ctrl",
           "decision-retour",
-          "drift-check",
           "dual-homed-routing",
-          "frigate-host",
           "k3s-agent",
           "kiosk-capture",
           "labo-gpus",
-          "nvidia-driver",
           "private-ca",
           "ups-client",
           "vm-host"
@@ -2106,12 +2109,11 @@
         "modules": [
           "bob-livekit-host",
           "caps-ctrl",
+          "comin",
           "decision-retour",
           "direct-link",
           "dual-homed-routing",
-          "frigate-host",
           "k3s-agent",
-          "nvidia-driver",
           "private-ca",
           "ups-client",
           "vm-host"
@@ -2174,68 +2176,6 @@
       },
       "repo": "nixos-iac-public",
       "source": "hosts/worker2/configuration.nix"
-    },
-    {
-      "id": "host:worker3",
-      "kind": "host",
-      "label": "worker3",
-      "layer": "hardware",
-      "meta": {
-        "arch": "x86_64-linux",
-        "class": "vm",
-        "k3sRole": "agent",
-        "modules": [
-          "comin",
-          "dual-homed-routing",
-          "k3s-agent",
-          "private-ca",
-          "vm-guest"
-        ],
-        "networks": []
-      },
-      "repo": "nixos-iac-public",
-      "source": "hosts/worker3/configuration.nix"
-    },
-    {
-      "id": "host:worker4",
-      "kind": "host",
-      "label": "worker4",
-      "layer": "hardware",
-      "meta": {
-        "arch": "x86_64-linux",
-        "class": "vm",
-        "k3sRole": "agent",
-        "modules": [
-          "comin",
-          "dual-homed-routing",
-          "k3s-agent",
-          "private-ca",
-          "vm-guest"
-        ],
-        "networks": []
-      },
-      "repo": "nixos-iac-public",
-      "source": "hosts/worker4/configuration.nix"
-    },
-    {
-      "id": "host:worker5",
-      "kind": "host",
-      "label": "worker5",
-      "layer": "hardware",
-      "meta": {
-        "arch": "x86_64-linux",
-        "class": "vm",
-        "k3sRole": "agent",
-        "modules": [
-          "k3s-agent",
-          "private-ca",
-          "vm-guest",
-          "vm-host"
-        ],
-        "networks": []
-      },
-      "repo": "nixos-iac-public",
-      "source": "hosts/worker5/configuration.nix"
     },
     {
       "id": "instance:aws_node",
@@ -2699,17 +2639,6 @@
       "source": "frigate/watchdogs.yaml"
     },
     {
-      "id": "workload:frigate/return-to-luna",
-      "kind": "workload",
-      "label": "return-to-luna",
-      "layer": "cluster",
-      "meta": {
-        "kind": "CronJob"
-      },
-      "repo": "k3s-iac-public",
-      "source": "frigate/return-to-luna.yaml"
-    },
-    {
       "id": "workload:iac-gate/iac-gate",
       "kind": "workload",
       "label": "iac-gate",
@@ -2876,6 +2805,17 @@
       "source": "mots-eveil/repas.yaml"
     },
     {
+      "id": "workload:nfs-provisioner/nfs-subdir-provisioner-nfs-subdir-external-provisioner",
+      "kind": "workload",
+      "label": "nfs-subdir-provisioner-nfs-subdir-external-provisioner",
+      "layer": "cluster",
+      "meta": {
+        "kind": "Deployment"
+      },
+      "repo": "k3s-iac-public",
+      "source": "nfs-provisioner/deployment.yaml"
+    },
+    {
       "id": "workload:ntfy/ntfy",
       "kind": "workload",
       "label": "ntfy",
@@ -2979,20 +2919,20 @@
   ],
   "sources": {
     "aws-iac-public": {
-      "commit": "fa8686e",
-      "date": "2026-12-21T11:08:45-05:00"
+      "commit": "c687bb5",
+      "date": "2026-12-27T22:34:56-05:00"
     },
     "cloudflare-iac-public": {
-      "commit": "527c474",
-      "date": "2026-12-26T19:53:26-05:00"
+      "commit": "51ee7e3",
+      "date": "2026-12-27T03:48:51-05:00"
     },
     "k3s-iac-public": {
-      "commit": "04cee22",
-      "date": "2026-12-26T20:21:30-05:00"
+      "commit": "73a426e",
+      "date": "2026-12-28T06:52:44-05:00"
     },
     "nixos-iac-public": {
-      "commit": "3a9ffd9",
-      "date": "2026-12-26T11:25:58-05:00"
+      "commit": "fbab018",
+      "date": "2026-12-27T22:34:51-05:00"
     }
   },
   "topologyVersion": 1

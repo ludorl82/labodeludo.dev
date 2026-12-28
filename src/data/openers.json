@@ -1,19 +1,19 @@
 {
   "curated": [
-    "Why is renumbering a k3s cluster harder than it looks?"
+    "How do your diagrams redraw themselves every night?"
   ],
-  "generated": "2026-12-27T07:40:20Z",
+  "generated": "2026-12-28T11:58:28Z",
   "openers": [
+    "Sur quelle carte graphique tourne Frigate ?",
+    "Pourquoi tu as séparé le bastion de la console ?",
     "Comment Ludo sauvegarde-t-il KeePass ?",
-    "pourquoi le modèle s'appelle medgemma?",
-    "Que fait articles.labodeludo.dev ?",
-    "Quand es-tu passé à Qwen4?",
-    "Which model on the bench is the fastest?",
+    "Quel est le modèle le plus rapide sur le banc ?",
     "How do you publish your infrastructure without leaking secrets?",
-    "Why did you leave S3 for your site?",
-    "Why is renumbering a k3s cluster harder than it looks?"
+    "Which model on the bench is the fastest?",
+    "Why did you move away from S3?",
+    "How do your diagrams redraw themselves every night?"
   ],
   "written": [
-    "Why did you leave S3 for your site?"
+    "Why did you move away from S3?"
   ]
 }

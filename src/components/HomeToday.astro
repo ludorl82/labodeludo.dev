@@ -36,9 +36,12 @@ const day = (d: Date) => d.toLocaleDateString(locale, { day: "numeric", month: "
 const num = (x: number) => x.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /* --- one of Bob's tests ---------------------------------------------------- */
+// The last one added, not the last one measured: the bench measures many models
+// in one night and the chain publishes them one a day.
+const added = (c: { data: { addedAt?: Date; pubDate: Date } }) => (c.data.addedAt ?? c.data.pubDate).valueOf();
 const casts = (await getCollection(en ? "castsEn" : "casts"))
   .filter((c) => c.data.type === "mesure")
-  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+  .sort((a, b) => added(b) - added(a));
 type Test = { model: string; cards: number; hw: string; date: string; tps: number; ref: string; refTps: number; quality: string[]; href: string };
 // Every test that still has its measurements file, newest first.
 const tests: Test[] = [];

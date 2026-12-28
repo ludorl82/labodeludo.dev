@@ -1,6 +1,7 @@
 ---
 title: "Test: gemma3-12b-q8 on three 12 GB RTX 3060s"
 pubDate: 2026-12-26
+addedAt: 2026-12-28T11:55:39Z
 description: "gemma3-12b-q8 tested by the lab's bench on three 12 GB RTX 3060s: peak video memory, a real answer replayed at its measured speed (24.7 tokens per second), the bench figures and the verdict for each set of cards."
 cast: "/casts/essai-gemma3-12b-q8-en.cast"
 poster: "npt:0:12"

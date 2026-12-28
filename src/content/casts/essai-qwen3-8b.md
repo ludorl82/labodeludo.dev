@@ -1,6 +1,7 @@
 ---
 title: "Essai : qwen3-8b sur trois RTX 3060 de 12 Go"
 pubDate: 2026-12-18
+addedAt: 2026-12-18T07:38:54Z
 description: "qwen3-8b essayé par le banc du labo sur trois RTX 3060 de 12 Go : la mémoire vidéo au pic, une vraie réponse rejouée à sa vitesse mesurée (62,4 jetons par seconde), les chiffres du banc et le verdict par jeu de cartes."
 cast: "/casts/essai-qwen3-8b.cast"
 poster: "npt:0:12"

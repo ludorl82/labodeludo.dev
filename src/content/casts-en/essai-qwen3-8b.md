@@ -1,6 +1,7 @@
 ---
 title: "Test: qwen3-8b on three 12 GB RTX 3060s"
 pubDate: 2026-12-18
+addedAt: 2026-12-18T07:38:54Z
 description: "qwen3-8b tested by the lab's bench on three 12 GB RTX 3060s: peak video memory, a real answer replayed at its measured speed (62.4 tokens per second), the bench figures and the verdict for each set of cards."
 cast: "/casts/essai-qwen3-8b-en.cast"
 poster: "npt:0:12"

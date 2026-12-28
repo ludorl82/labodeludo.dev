@@ -1,6 +1,7 @@
 ---
 title: "Test: flint on three 12 GB RTX 3060s"
 pubDate: 2026-12-26
+addedAt: 2026-12-26T16:58:44Z
 description: "flint tested by the lab's bench on three 12 GB RTX 3060s: peak video memory, a real answer replayed at its measured speed (92.9 tokens per second), the bench figures and the verdict for each set of cards."
 cast: "/casts/essai-flint-en.cast"
 poster: "npt:0:12"

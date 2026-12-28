@@ -1,6 +1,7 @@
 ---
 title: "Essai : flint-q8 sur quatre cartes (trois RTX 3060 de 12 Go et une RTX 3050 de 8 Go)"
 pubDate: 2026-12-23
+addedAt: 2026-12-27T02:57:15Z
 description: "flint-q8 essayé par le banc du labo sur quatre cartes (trois RTX 3060 de 12 Go et une RTX 3050 de 8 Go) : la mémoire vidéo au pic, une vraie réponse rejouée à sa vitesse mesurée (75,1 jetons par seconde), les chiffres du banc et le verdict par jeu de cartes."
 cast: "/casts/essai-flint-q8.cast"
 poster: "npt:0:12"

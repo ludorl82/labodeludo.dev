@@ -1,6 +1,7 @@
 ---
 title: "Test: gpt-oss-20b on three 12 GB RTX 3060s"
 pubDate: 2026-12-18
+addedAt: 2026-12-17T09:38:30Z
 description: "gpt-oss-20b tested by the lab's bench on three 12 GB RTX 3060s: peak video memory, a real answer replayed at its measured speed (103.0 tokens per second), the bench figures and the verdict for each set of cards."
 cast: "/casts/essai-gpt-oss-20b-en.cast"
 poster: "npt:0:12"

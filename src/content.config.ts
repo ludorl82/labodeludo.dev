@@ -109,6 +109,10 @@ const nouvellesEn = defineCollection({
 const castSchema = z.object({
   title: z.string(),
   pubDate: z.coerce.date(),
+  /* When a bench test joined the site; its pubDate is the night it was
+     measured. The home page shows the last one added (HomeToday.astro).
+     Written by scripts/essai-from-banc.py. */
+  addedAt: z.coerce.date().optional(),
   description: z.string().optional().default(""),
   cast: z.string(),
   poster: z.string().optional(),

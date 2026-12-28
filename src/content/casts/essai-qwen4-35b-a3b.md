@@ -1,6 +1,7 @@
 ---
 title: "Essai : qwen4-35b-a3b sur trois RTX 3060"
 pubDate: 2026-12-12
+addedAt: 2026-12-14T21:26:42Z
 description: "Le modèle qui répond dans le chat du site, essayé sur les trois cartes du labo : la mémoire vidéo qu'il occupe à 256k de contexte, une vraie réponse rejouée à sa vitesse mesurée (environ 68 jetons par seconde), les chiffres du banc et le verdict."
 cast: "/casts/essai-qwen4-35b-a3b.cast"
 poster: "npt:0:20"

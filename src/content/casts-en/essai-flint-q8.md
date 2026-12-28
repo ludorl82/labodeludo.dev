@@ -1,6 +1,7 @@
 ---
 title: "Test: flint-q8 on four cards (three 12 GB RTX 3060s and one 8 GB RTX 3050)"
 pubDate: 2026-12-23
+addedAt: 2026-12-27T02:57:15Z
 description: "flint-q8 tested by the lab's bench on four cards (three 12 GB RTX 3060s and one 8 GB RTX 3050): peak video memory, a real answer replayed at its measured speed (75.1 tokens per second), the bench figures and the verdict for each set of cards."
 cast: "/casts/essai-flint-q8-en.cast"
 poster: "npt:0:12"

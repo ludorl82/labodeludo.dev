@@ -391,7 +391,7 @@ def verdict_words(d, config, lang):
     return table.get(v, "essai raté" if lang == "fr" else "test failed")
 
 
-def page(d, lang):
+def page(d, lang, added):
     b, r, f = d["banc"], d["reference"], d["flux"][lang]
     q = b.get("qualite") or {}
     n = fr_num if lang == "fr" else en_num
@@ -515,6 +515,7 @@ night to the next, the same model's score can move by a point.
         "---",
         f"title: {json.dumps(head['title'], ensure_ascii=False)}",
         f"pubDate: {d['date']}",
+        f"addedAt: {added}",
         f"description: {json.dumps(head['description'], ensure_ascii=False)}",
         f"cast: \"/casts/essai-{d['id']}{suffix}.cast\"",
         "poster: \"npt:0:12\"",
@@ -526,6 +527,18 @@ night to the next, the same model's score can move by a point.
         "",
     ])
     return front + "\n" + body
+
+
+def added_at(id_):
+    """When the test joined the site: the home page shows the last one added.
+    The bench measures many models in one night and they come out one a day, so
+    the date of the run cannot order them. A page written again keeps its own."""
+    try:
+        with open(os.path.join(ROOT, "src", "content", "casts", f"essai-{id_}.md"), encoding="utf-8") as f:
+            known = re.search(r"^addedAt: (\S+)$", f.read().split("\n---\n", 1)[0], re.M)
+    except FileNotFoundError:
+        known = None
+    return known[1] if known else datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def eligible(src, index):
@@ -579,10 +592,11 @@ def main():
     print(f"{os.path.relpath(path, ROOT)}: {d['moteur']} {d['version']}, {d['banc']['config']}, "
           f"{d['banc']['decode_jps']} tok/s, verdict {d['verdict']}")
     subprocess.run([sys.executable, os.path.join(HERE, "mkcast-essai.py"), path], check=True, cwd=ROOT)
+    added = added_at(d["id"])
     for lang, folder in (("fr", "casts"), ("en", "casts-en")):
         out = os.path.join(ROOT, "src", "content", folder, f"essai-{d['id']}.md")
         with open(out, "w", encoding="utf-8") as f:
-            f.write(page(d, lang))
+            f.write(page(d, lang, added))
         print(os.path.relpath(out, ROOT))
 
 

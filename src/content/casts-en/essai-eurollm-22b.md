@@ -1,6 +1,7 @@
 ---
 title: "Test: eurollm-22b on three 12 GB RTX 3060s"
 pubDate: 2026-12-23
+addedAt: 2026-12-24T07:39:07Z
 description: "eurollm-22b tested by the lab's bench on three 12 GB RTX 3060s: peak video memory, a real answer replayed at its measured speed (23.6 tokens per second), the bench figures and the verdict for each set of cards."
 cast: "/casts/essai-eurollm-22b-en.cast"
 poster: "npt:0:12"

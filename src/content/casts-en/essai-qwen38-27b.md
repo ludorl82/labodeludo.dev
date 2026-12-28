@@ -1,6 +1,7 @@
 ---
 title: "Test: qwen38-27b on three 12 GB RTX 3060s"
 pubDate: 2026-12-22
+addedAt: 2026-12-19T07:38:48Z
 description: "qwen38-27b tested by the lab's bench on three 12 GB RTX 3060s: peak video memory, a real answer replayed at its measured speed (18.5 tokens per second), the bench figures and the verdict for each set of cards."
 cast: "/casts/essai-qwen38-27b-en.cast"
 poster: "npt:0:12"

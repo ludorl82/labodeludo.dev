@@ -296,6 +296,8 @@ export const INVENTORY: Record<InventoryKey, InventoryItem> = {
       // cluster's own GitOps machinery rather than a workload it hosts for
       // somebody else.
       "app:iac-gate",
+      // Provides the cluster's NFS volumes; in k3s-iac since 2026-12-27.
+      "app:nfs-provisioner",
       // app:qwen-readonly (the read-only service account for Qwen Code) left
       // k3s-iac, and the topology with it; check-diagram-highlight caught the
       // ghost claim on 2026-12-12.

@@ -127,6 +127,12 @@ ne pas mélanger les deux.
    `stackStyle` on the figure. All
    of it is derived from the data, like the rest; a new row or chip gets the
    same marks.
+   In that legend each entry shows its mark as it is drawn: a gray bar
+   (`mark-bar`) for a network and ONLY for a network, a thin line with its
+   tick (`mark-rail`) for the power rail, a small square (`mark-square`) for
+   a movable guest, and nothing in front of the GPU entry, which opens with
+   the flag's own word. The network tones are the same grays as the text
+   tokens, so a bar in front of anything else reads as one more network.
 8. The caption is one sentence, then the reading guide folded in
    `<details><summary>Comment lire ce dessin</summary>…</details>`, then the
    signature. Keep that shape: on a phone the unfolded guide ran to three

@@ -23,6 +23,7 @@
 import fs from "node:fs";
 import { getCollection } from "astro:content";
 import { byNewest, authorFromTags } from "../lib/author";
+import { benchModels } from "../lib/banc";
 import openers from "../data/openers.json";
 
 interface Props {
@@ -78,6 +79,10 @@ const others = [...older.slice(start), ...older.slice(0, start)]
   .sort((a, b) => b.tps - a.tps);
 // One scale for every bar in the pane, so any two of them compare.
 const scale = test ? Math.max(test.refTps, ...[test, ...others].map((x) => x.tps)) : 1;
+// A model's name leads to its bench page, when the bench has published one
+// (src/pages/banc/[modele].astro builds its pages from the same list).
+const published = new Set((await benchModels()).map((m) => m.id));
+const page = (model: string) => (published.has(model.toLowerCase()) ? `${en ? "/en" : ""}/banc/${encodeURIComponent(model.toLowerCase())}/` : undefined);
 const allTests = `${en ? "/en" : ""}/casts/?type=mesure#casts`;
 
 /* --- newest posts, the week's digest -------------------------------------- */
@@ -119,17 +124,17 @@ const t = en
         <p class="pane-name">0 · {t.today}</p>
         <div class="test">
           <h2># {t.tested} · {test.date}</h2>
-          <p class="what">{test.model} <span>· {test.hw}</span></p>
+          <p class="what">{page(test.model) ? <a href={page(test.model)}>{test.model}</a> : test.model} <span>· {test.hw}</span></p>
           <dl class="race">
             <div>
-              <dt>{test.model}</dt>
+              <dt>{page(test.model) ? <a href={page(test.model)}>{test.model}</a> : test.model}</dt>
               <dd>
                 <span class="track" aria-hidden="true"><span class="fill live" style={`width: ${(100 * test.tps) / scale}%`} /></span>
                 <span class="val">{num(test.tps)} {t.unit}</span>
               </dd>
             </div>
             <div class="ref">
-              <dt>{test.ref}</dt>
+              <dt>{page(test.ref) ? <a href={page(test.ref)}>{test.ref}</a> : test.ref}</dt>
               <dd>
                 <span class="track" aria-hidden="true"><span class="fill" style={`width: ${(100 * test.refTps) / scale}%`} /></span>
                 <span class="val">{num(test.refTps)} {t.unit}</span>
@@ -292,6 +297,21 @@ const t = en
     font-size: 0.9375rem;
     font-weight: 400;
     color: var(--text-muted);
+  }
+
+  /* The model's name is a link to its bench page: underlined, since a
+     phone has no hover to reveal it. */
+  .what a,
+  .race dt a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--text-faint);
+    text-underline-offset: 0.2em;
+  }
+
+  .what a:hover,
+  .race dt a:hover {
+    text-decoration-color: currentColor;
   }
 
   .race {

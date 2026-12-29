@@ -1,0 +1,898 @@
+{
+ "_doc": "One test, built from the bench by scripts/essai-from-banc.py. `flux` is the answer the bench captured during the run (arrival time of each piece, seconds since the request); `banc` and `reference` are the rows the public bench file shows.",
+ "id": "gemma4-12b",
+ "source": "banc",
+ "date": "2026-12-24",
+ "modele": "gemma4-12b",
+ "quant": "q4_0",
+ "moteur": "llama.cpp",
+ "version": "v1.2.0",
+ "contexte": "8k",
+ "materiel": "1 × RTX 3060 12 Go",
+ "materiel_en": "1 × RTX 3060 12 GB",
+ "vram_mio": [
+  [
+   8493,
+   12288
+  ]
+ ],
+ "capture": {
+  "temperature": 0,
+  "essais_par_langue": 2,
+  "garde": "le deuxième des deux",
+  "sans_raisonnement_demande": true
+ },
+ "verdict": {
+  "1x3060": "ok",
+  "3x3060": "ok"
+ },
+ "flux": {
+  "fr": {
+   "question": "En trois phrases, c'est quoi un homelab, pis pourquoi quelqu'un en voudrait un dans son sous-sol?",
+   "events": [
+    [
+     0.0728,
+     "Un"
+    ],
+    [
+     0.0991,
+     " hom"
+    ],
+    [
+     0.1237,
+     "elab"
+    ],
+    [
+     0.1475,
+     " est"
+    ],
+    [
+     0.1714,
+     " un"
+    ],
+    [
+     0.1952,
+     " laboratoire"
+    ],
+    [
+     0.219,
+     " informatique"
+    ],
+    [
+     0.243,
+     " personnel"
+    ],
+    [
+     0.267,
+     " composé"
+    ],
+    [
+     0.2907,
+     " de"
+    ],
+    [
+     0.3146,
+     " serve"
+    ],
+    [
+     0.3383,
+     "urs"
+    ],
+    [
+     0.3621,
+     ","
+    ],
+    [
+     0.3861,
+     " d"
+    ],
+    [
+     0.41,
+     "'"
+    ],
+    [
+     0.4338,
+     "ordinate"
+    ],
+    [
+     0.4576,
+     "urs"
+    ],
+    [
+     0.4815,
+     " et"
+    ],
+    [
+     0.5052,
+     " de"
+    ],
+    [
+     0.529,
+     " réseaux"
+    ],
+    [
+     0.5528,
+     " que"
+    ],
+    [
+     0.5766,
+     " l"
+    ],
+    [
+     0.6003,
+     "'"
+    ],
+    [
+     0.6241,
+     "on"
+    ],
+    [
+     0.6478,
+     " g"
+    ],
+    [
+     0.6717,
+     "ère"
+    ],
+    [
+     0.6955,
+     " soi"
+    ],
+    [
+     0.7192,
+     "-"
+    ],
+    [
+     0.743,
+     "même"
+    ],
+    [
+     0.7668,
+     " à"
+    ],
+    [
+     0.7906,
+     " la"
+    ],
+    [
+     0.8144,
+     " maison"
+    ],
+    [
+     0.8381,
+     " pour"
+    ],
+    [
+     0.8618,
+     " tester"
+    ],
+    [
+     0.8857,
+     " des"
+    ],
+    [
+     0.9096,
+     " technologies"
+    ],
+    [
+     0.9335,
+     "."
+    ],
+    [
+     0.9574,
+     "\n\n"
+    ],
+    [
+     0.9813,
+     "On"
+    ],
+    [
+     1.0051,
+     " en"
+    ],
+    [
+     1.029,
+     " veut"
+    ],
+    [
+     1.0528,
+     " un"
+    ],
+    [
+     1.0765,
+     " dans"
+    ],
+    [
+     1.1003,
+     " son"
+    ],
+    [
+     1.1241,
+     " sous"
+    ],
+    [
+     1.1478,
+     "-"
+    ],
+    [
+     1.1716,
+     "sol"
+    ],
+    [
+     1.1954,
+     " pour"
+    ],
+    [
+     1.2191,
+     " pouvoir"
+    ],
+    [
+     1.2428,
+     " hé"
+    ],
+    [
+     1.2665,
+     "berger"
+    ],
+    [
+     1.2905,
+     " ses"
+    ],
+    [
+     1.3143,
+     " propres"
+    ],
+    [
+     1.3382,
+     " services"
+    ],
+    [
+     1.3619,
+     " ("
+    ],
+    [
+     1.3857,
+     "comme"
+    ],
+    [
+     1.4095,
+     " un"
+    ],
+    [
+     1.4332,
+     " cloud"
+    ],
+    [
+     1.4569,
+     " privé"
+    ],
+    [
+     1.4808,
+     ","
+    ],
+    [
+     1.5045,
+     " un"
+    ],
+    [
+     1.5282,
+     " bloque"
+    ],
+    [
+     1.5521,
+     "ur"
+    ],
+    [
+     1.576,
+     " de"
+    ],
+    [
+     1.5998,
+     " publicités"
+    ],
+    [
+     1.6235,
+     " ou"
+    ],
+    [
+     1.6473,
+     " un"
+    ],
+    [
+     1.6711,
+     " serveur"
+    ],
+    [
+     1.6948,
+     " de"
+    ],
+    [
+     1.7186,
+     " films"
+    ],
+    [
+     1.7423,
+     ")"
+    ],
+    [
+     1.766,
+     " sans"
+    ],
+    [
+     1.7899,
+     " dépend"
+    ],
+    [
+     1.8136,
+     "re"
+    ],
+    [
+     1.8375,
+     " entièrement"
+    ],
+    [
+     1.8613,
+     " de"
+    ],
+    [
+     1.8851,
+     " fournisseurs"
+    ],
+    [
+     1.9089,
+     " externes"
+    ],
+    [
+     1.9327,
+     "."
+    ],
+    [
+     1.9565,
+     "\n\n"
+    ],
+    [
+     1.9803,
+     "C"
+    ],
+    [
+     2.0041,
+     "'"
+    ],
+    [
+     2.0279,
+     "est"
+    ],
+    [
+     2.0517,
+     " aussi"
+    ],
+    [
+     2.0755,
+     " un"
+    ],
+    [
+     2.0993,
+     " terrain"
+    ],
+    [
+     2.1231,
+     " de"
+    ],
+    [
+     2.1468,
+     " jeu"
+    ],
+    [
+     2.1705,
+     " idéal"
+    ],
+    [
+     2.1943,
+     " pour"
+    ],
+    [
+     2.2181,
+     " apprendre"
+    ],
+    [
+     2.2418,
+     " la"
+    ],
+    [
+     2.2656,
+     " cybers"
+    ],
+    [
+     2.2892,
+     "é"
+    ],
+    [
+     2.313,
+     "curité"
+    ],
+    [
+     2.337,
+     ","
+    ],
+    [
+     2.3607,
+     " l"
+    ],
+    [
+     2.3847,
+     "'"
+    ],
+    [
+     2.4085,
+     "administration"
+    ],
+    [
+     2.4322,
+     " système"
+    ],
+    [
+     2.4558,
+     " ou"
+    ],
+    [
+     2.4797,
+     " la"
+    ],
+    [
+     2.5034,
+     " virtual"
+    ],
+    [
+     2.527,
+     "isation"
+    ],
+    [
+     2.5508,
+     " en"
+    ],
+    [
+     2.5745,
+     " manip"
+    ],
+    [
+     2.5982,
+     "ulant"
+    ],
+    [
+     2.6219,
+     " du"
+    ],
+    [
+     2.6457,
+     " matériel"
+    ],
+    [
+     2.6695,
+     " réel"
+    ],
+    [
+     2.6932,
+     " dans"
+    ],
+    [
+     2.7169,
+     " un"
+    ],
+    [
+     2.7407,
+     " environnement"
+    ],
+    [
+     2.7644,
+     " contrô"
+    ],
+    [
+     2.7881,
+     "lé"
+    ],
+    [
+     2.8119,
+     " et"
+    ],
+    [
+     2.8357,
+     " privé"
+    ],
+    [
+     2.8594,
+     "."
+    ]
+   ],
+   "jetons": 118,
+   "jps_serveur": 42.0,
+   "reflexion_s": null
+  },
+  "en": {
+   "question": "In three sentences, what is a homelab, and why would anyone want one in their basement?",
+   "events": [
+    [
+     0.0688,
+     "A"
+    ],
+    [
+     0.0953,
+     " hom"
+    ],
+    [
+     0.1198,
+     "elab"
+    ],
+    [
+     0.1436,
+     " is"
+    ],
+    [
+     0.1675,
+     " a"
+    ],
+    [
+     0.1913,
+     " personal"
+    ],
+    [
+     0.2151,
+     " computing"
+    ],
+    [
+     0.2389,
+     " environment"
+    ],
+    [
+     0.2627,
+     " where"
+    ],
+    [
+     0.2864,
+     " an"
+    ],
+    [
+     0.3103,
+     " individual"
+    ],
+    [
+     0.334,
+     " sets"
+    ],
+    [
+     0.3578,
+     " up"
+    ],
+    [
+     0.3816,
+     " dedicated"
+    ],
+    [
+     0.4054,
+     " hardware"
+    ],
+    [
+     0.4292,
+     ","
+    ],
+    [
+     0.453,
+     " such"
+    ],
+    [
+     0.477,
+     " as"
+    ],
+    [
+     0.5009,
+     " servers"
+    ],
+    [
+     0.5248,
+     " or"
+    ],
+    [
+     0.5486,
+     " PCs"
+    ],
+    [
+     0.5725,
+     ","
+    ],
+    [
+     0.5963,
+     " to"
+    ],
+    [
+     0.6201,
+     " run"
+    ],
+    [
+     0.6439,
+     " private"
+    ],
+    [
+     0.6678,
+     " networks"
+    ],
+    [
+     0.6917,
+     " and"
+    ],
+    [
+     0.7155,
+     " software"
+    ],
+    [
+     0.7393,
+     " services"
+    ],
+    [
+     0.7632,
+     "."
+    ],
+    [
+     0.787,
+     " People"
+    ],
+    [
+     0.8108,
+     " often"
+    ],
+    [
+     0.8346,
+     " place"
+    ],
+    [
+     0.8585,
+     " them"
+    ],
+    [
+     0.8824,
+     " in"
+    ],
+    [
+     0.9064,
+     " bas"
+    ],
+    [
+     0.9303,
+     "ements"
+    ],
+    [
+     0.9542,
+     " because"
+    ],
+    [
+     0.9781,
+     " these"
+    ],
+    [
+     1.002,
+     " areas"
+    ],
+    [
+     1.0259,
+     " provide"
+    ],
+    [
+     1.0498,
+     " the"
+    ],
+    [
+     1.0736,
+     " necessary"
+    ],
+    [
+     1.0975,
+     " space"
+    ],
+    [
+     1.1213,
+     ","
+    ],
+    [
+     1.1451,
+     " cooling"
+    ],
+    [
+     1.1689,
+     ","
+    ],
+    [
+     1.1928,
+     " and"
+    ],
+    [
+     1.2166,
+     " power"
+    ],
+    [
+     1.2404,
+     " infrastructure"
+    ],
+    [
+     1.2641,
+     " required"
+    ],
+    [
+     1.2879,
+     " to"
+    ],
+    [
+     1.3117,
+     " house"
+    ],
+    [
+     1.3355,
+     " multiple"
+    ],
+    [
+     1.3593,
+     " machines"
+    ],
+    [
+     1.383,
+     "."
+    ],
+    [
+     1.4068,
+     " By"
+    ],
+    [
+     1.4306,
+     " hosting"
+    ],
+    [
+     1.4543,
+     " their"
+    ],
+    [
+     1.4781,
+     " own"
+    ],
+    [
+     1.5019,
+     " infrastructure"
+    ],
+    [
+     1.526,
+     ","
+    ],
+    [
+     1.5498,
+     " enthusiasts"
+    ],
+    [
+     1.5738,
+     " can"
+    ],
+    [
+     1.5976,
+     " learn"
+    ],
+    [
+     1.6214,
+     " complex"
+    ],
+    [
+     1.6452,
+     " IT"
+    ],
+    [
+     1.6691,
+     " skills"
+    ],
+    [
+     1.6929,
+     ","
+    ],
+    [
+     1.7167,
+     " host"
+    ],
+    [
+     1.7405,
+     " private"
+    ],
+    [
+     1.7643,
+     " clouds"
+    ],
+    [
+     1.7881,
+     ","
+    ],
+    [
+     1.8119,
+     " and"
+    ],
+    [
+     1.8358,
+     " gain"
+    ],
+    [
+     1.8596,
+     " complete"
+    ],
+    [
+     1.8834,
+     " control"
+    ],
+    [
+     1.9073,
+     " over"
+    ],
+    [
+     1.9311,
+     " their"
+    ],
+    [
+     1.9549,
+     " personal"
+    ],
+    [
+     1.9788,
+     " data"
+    ],
+    [
+     2.0026,
+     " and"
+    ],
+    [
+     2.0265,
+     " privacy"
+    ],
+    [
+     2.0503,
+     "."
+    ]
+   ],
+   "jetons": 84,
+   "jps_serveur": 41.9,
+   "reflexion_s": null
+  }
+ },
+ "banc": {
+  "date": "2026-12-24",
+  "moteur": "llamacpp",
+  "version": "v1.2.0",
+  "modele": "gemma4-12b",
+  "config": "1x3060",
+  "statut": "ok",
+  "quant": "q4_0",
+  "taille_go": 7.0,
+  "part_gpu": 1.0,
+  "decode_jps": 42.6,
+  "prefill_jps": 1199.1,
+  "ttft_court_s": 0.296,
+  "chargement_s": 6.5,
+  "vram_pic_total_mio": 8496,
+  "qualite": {
+   "base": "7/7",
+   "outils-ha": "4/4",
+   "quebecois": "8/8"
+  }
+ },
+ "reference": {
+  "date": "2026-12-26",
+  "moteur": "llamacpp",
+  "version": "v1.2.0",
+  "modele": "qwen4-35b-a3b",
+  "config": "3x3060",
+  "statut": "ok",
+  "quant": "UD-Q4_K_XL",
+  "taille_go": 36.2,
+  "part_gpu": 1.0,
+  "decode_jps": 68.4,
+  "prefill_jps": 1891.6,
+  "ttft_court_s": 0.275,
+  "chargement_s": 22.6,
+  "vram_pic_total_mio": 24074,
+  "qualite": {
+   "base": "7/7",
+   "outils-ha": "4/4",
+   "quebecois": "7/8"
+  }
+ },
+ "reference_nom": "qwen4-35b-a3b"
+}

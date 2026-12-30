@@ -62,6 +62,10 @@ def scan(value: str, where: str, extra_suffix: tuple = ()) -> None:
     for m in ANY_V6.finditer(value):
         s = m.group(0)
         groups = [g for g in s.split(":") if g]
+        # "::" with no digit around it is a CSS pseudo-element
+        # (summary::marker) or a scope operator: it names no address
+        if not groups:
+            continue
         # host:port and timestamps (11:26:13) also match the loose pattern —
         # only treat it as an address when it has ::, four-plus groups, or a
         # hex letter in some group (every real prefix here has one)

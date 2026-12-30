@@ -67,20 +67,22 @@ const pinCount = (arch.edges as any[]).filter(
   (e) => e.kind === "pinned-to",
 ).length;
 const externals = kind("external");
-// Les onduleurs ont déjà quitté cette liste une fois, et rien ne dit qu'ils
-// l'ont définitivement quittée. Vérifié ce soir contre nixos-iac-public : le
-// repo les pilote toujours (`ups-cp-1` est encore dans meta.modules de bob,
-// worker1 et worker2, donc dans la graine jointe) ET son scripts/emit-topology.py
-// en fabrique bel et bien un nœud `external:ups-<hôte>` par port USB, avec une
-// arête `powered-by`. Ce que la graine n'a pas, c'est le nœud : son
-// topology.json publié n'en porte aucun — il a été produit par un émetteur
-// antérieur à l'ajout de la passe `external:ups`. Ça s'écrit donc « le nœud
-// manque, la trace est là » — la nuance déjà tenue plus bas pour win11 — et
-// surtout pas « l'IaC a cessé de les nommer » : le module est là, l'émetteur
-// est là, c'est l'artefact publié qui a couru derrière.
+// Les onduleurs ont déjà quitté cette liste une fois ; ils sont revenus.
+// Vérifié ce soir contre nixos-iac-public et la graine jointe : le repo les
+// pilote toujours (ups-master côté worker1 et worker2, ups-rolling-rack côté
+// stella) ET son scripts/emit-topology.py en fabrique bel et bien un nœud
+// `external:ups-<hôte>` par port USB, avec une arête `powered-by` — la graine
+// du jour porte bien les trois. Le join d'hier n'en portait aucun, produit par
+// un émetteur antérieur à la passe `external:ups`, et l'écart s'était lu ici
+// « le nœud manque, la trace est là » — la nuance tenue plus bas pour win11.
+// La graine rattrapée, c'est réglé ; le commentaire reste pour la trace du
+// va-et-vient. Côté bob, la trace a changé de bord : son NUT est parti avec
+// l'onduleur (hosts/bob/configuration.nix, « No NUT here ») — pas « l'IaC a
+// cessé de les nommer », mais ce n'est plus l'artefact publié qui a couru
+// derrière, c'est bob qui est sorti du côté batterie.
 // upsCount reste le témoin du va-et-vient : il décide dans quelle bande ils
-// sont dessinés, et si les trois nœuds remontent ici au prochain join, seul ce
-// déplacement se produit — la bande du parc les lâche toute seule.
+// sont dessinés, et s'ils repartent un jour, seul ce déplacement se produit —
+// la bande du parc les lâche et la rangée les reprend toute seule.
 const upsNodes = externals.filter((n) => n.id.startsWith("external:ups"));
 const upsCount = upsNodes.length;
 const tunnel = kind("tunnel")[0];
@@ -723,7 +725,9 @@ const ariaLabel =
             `l'instantané déclare sa porte dans ${g.where}`,
         )
         .join(", ") +
-      `. L'émetteur du bord ne lit que son fichier d'Access à lui. Le nœud ` +
+      `. L'émetteur du bord ne fait qu'une lecture solitaire pour sa passe ` +
+      `Access — un glob pour les dns, une lecture seule pour les Access. Le ` +
+      `nœud ` +
       `manque, la porte est là : un visiteur qui demande l'un de ces noms ` +
       `passe par Access quand même, et rien ne l'allumera dans son chemin.`
     : "") +

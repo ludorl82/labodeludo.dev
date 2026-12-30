@@ -951,7 +951,7 @@
       "to": "app:voix"
     }
   ],
-  "generated": "2026-12-29T07:39:24+00:00",
+  "generated": "2026-12-30T07:39:33+00:00",
   "nodes": [
     {
       "id": "access:cronicle",
@@ -2011,6 +2011,7 @@
         "modules": [
           "bob-livekit-host",
           "caps-ctrl",
+          "comin",
           "decision-retour",
           "dual-homed-routing",
           "k3s-agent",
@@ -2109,11 +2110,12 @@
         "modules": [
           "bob-livekit-host",
           "caps-ctrl",
-          "comin",
           "decision-retour",
           "direct-link",
           "dual-homed-routing",
+          "frigate-host",
           "k3s-agent",
+          "nvidia-driver",
           "private-ca",
           "ups-client",
           "vm-host"
@@ -2927,12 +2929,12 @@
       "date": "2026-12-27T03:48:51-05:00"
     },
     "k3s-iac-public": {
-      "commit": "73a426e",
-      "date": "2026-12-28T06:52:44-05:00"
+      "commit": "17bc18b",
+      "date": "2026-12-29T12:51:33-05:00"
     },
     "nixos-iac-public": {
-      "commit": "40502da",
-      "date": "2026-12-28T22:13:30-05:00"
+      "commit": "fd0972a",
+      "date": "2026-12-29T12:49:10-05:00"
     }
   },
   "topologyVersion": 1

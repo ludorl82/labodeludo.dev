@@ -550,6 +550,16 @@ const CLASS_FR: Record<string, string> = {
   ups: "onduleur",
   vm: "machine virtuelle",
 };
+// The kinds of machine behind the agent box, read from the data: written by
+// hand, the line still said "VMs" after the last VM agent had left. It has to
+// sit below CLASS_FR, which it reads.
+const homeAgentClasses = [
+  ...new Set(
+    agents
+      .filter((h) => h.meta.class !== "cloud-vm")
+      .map((h) => CLASS_FR[h.meta.class] ?? h.meta.class),
+  ),
+];
 // dit à voix haute dans l'aria-label plutôt qu'énuméré à la main : la liste
 // suit le parc au lieu de vieillir avec lui
 const fleetClasses = [
@@ -931,7 +941,7 @@ const ariaLabel =
         <title>les agents k3s de la maison</title>
         <rect x="80" y="470" width="230" height="80" rx="6" fill="var(--panel)" stroke="var(--panel-border)" stroke-width="1.5" />
         <text x="195" y="494" text-anchor="middle" font-family="var(--font-display)" font-size="12" font-weight="600" fill="var(--text)">{k3sAgents} agents k3s</text>
-        <text x="195" y="511" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">serveurs · Pi · VMs</text>
+        <text x="195" y="511" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">{homeAgentClasses.join(" · ")}</text>
         <text x="195" y="526" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--text-faint)">VLAN serveurs, maison</text>
       </g>
       <path d="M310,455 L360,436" fill="none" stroke="var(--text-faint)" stroke-width="1.5" marker-end="url(#la-arrow)" />
@@ -1092,7 +1102,7 @@ const ariaLabel =
       <div class="la-pair">
         <button type="button" class="la-box la-node" data-nodes={agentIds} title="les agents k3s de la maison">
           <span class="la-name la-strong">{k3sAgents} agents k3s</span>
-          <span class="la-sub">serveurs · Pi · VMs</span>
+          <span class="la-sub">{homeAgentClasses.join(" · ")}</span>
           <span class="la-sub">VLAN serveurs, maison</span>
         </button>
         <a class="la-box la-node" data-node={cloudHost?.id} href={cloudHost && src(cloudHost)} title="aws — cliquer pour allumer les chemins qui passent par lui">

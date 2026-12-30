@@ -1,21 +1,19 @@
 {
   "curated": [
-    "What did you learn moving your NFS shares to an SSD?",
     "Why did you unplug the NAS on purpose?"
   ],
-  "generated": "2026-12-29T07:41:04Z",
+  "generated": "2026-12-30T07:41:28Z",
   "openers": [
-    "Comment on déploie un labo dans aws?",
-    "Quand es-tu passé à Qwen4?",
-    "as-tu un article sur Frigate ?",
+    "Sur quelle carte graphique tourne Frigate ?",
+    "Pourquoi tu as séparé le bastion de la console ?",
+    "Quel est le modèle le plus rapide sur le banc ?",
+    "Quelles cartes graphiques y a-t-il dans bob et dans stella ?",
+    "Which model on the bench is the fastest?",
     "How do you publish your infrastructure without leaking secrets?",
-    "Comment as-tu migré ton site hors de S3?",
-    "Why did your site leave S3 for Cloudflare Pages?",
-    "What did you learn moving your NFS shares to an SSD?",
+    "Why did you move your site away from S3?",
     "Why did you unplug the NAS on purpose?"
   ],
   "written": [
-    "Comment as-tu migré ton site hors de S3?",
-    "Why did your site leave S3 for Cloudflare Pages?"
+    "Why did you move your site away from S3?"
   ]
 }

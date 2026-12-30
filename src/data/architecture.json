@@ -951,7 +951,7 @@
       "to": "app:voix"
     }
   ],
-  "generated": "2026-12-30T10:36:45+00:00",
+  "generated": "2026-12-30T18:44:58+00:00",
   "nodes": [
     {
       "id": "access:cronicle",
@@ -2929,8 +2929,8 @@
       "date": "2026-12-27T03:48:51-05:00"
     },
     "k3s-iac-public": {
-      "commit": "17bc18b",
-      "date": "2026-12-29T12:51:33-05:00"
+      "commit": "6775772",
+      "date": "2026-12-30T06:04:05-05:00"
     },
     "nixos-iac-public": {
       "commit": "fd0972a",

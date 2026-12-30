@@ -254,6 +254,12 @@
           "model": "RTX 3060",
           "passthrough": false,
           "vram": "12 Go"
+        },
+        {
+          "die": "GA106",
+          "model": "RTX 3060",
+          "passthrough": false,
+          "vram": "12 Go"
         }
       ],
       "iacDeclared": true,
@@ -263,7 +269,7 @@
       "network": "vlan10",
       "rackOrder": 1,
       "role": "agent k3s (GPU, non taint)",
-      "spec": "3x RTX 3060 (GA106, 12 Go)"
+      "spec": "4x RTX 3060 (GA106, 12 Go)"
     },
     {
       "class": "server",
@@ -289,15 +295,15 @@
       "gpus": [
         {
           "die": "GA106",
-          "model": "RTX 3050",
+          "model": "RTX 3060",
           "passthrough": true,
-          "vram": "8 Go"
+          "vram": "12 Go"
         },
         {
           "die": "GA106",
-          "model": "RTX 3050",
+          "model": "RTX 3060",
           "passthrough": true,
-          "vram": "8 Go"
+          "vram": "12 Go"
         }
       ],
       "iacDeclared": true,
@@ -307,8 +313,8 @@
       "network": "vlan10",
       "power": "ups-03",
       "rackOrder": 2,
-      "role": "agent k3s (non taint, sans carte à elle) ; hôte libvirt des deux arcades, chacune avec une RTX 3050 en passthrough",
-      "spec": "2x RTX 3050 (GA106, 8 Go, vfio)"
+      "role": "agent k3s (non taint, sans carte à elle) ; hôte libvirt des deux arcades, chacune avec une RTX 3060 en passthrough",
+      "spec": "2x RTX 3060 (GA106, 12 Go, vfio)"
     },
     {
       "class": "server",
@@ -327,7 +333,7 @@
       "network": "vlan10",
       "power": "ups-03",
       "rackOrder": 3,
-      "role": "agent k3s (GPU, non taint) ; Frigate et bge-m3 sur sa RTX 3060 Laptop, la voix en relève",
+      "role": "agent k3s (GPU, non taint) ; relève de Frigate et de bge-m3 sur sa RTX 3060 Laptop, le temps de l'essai sur vega",
       "spec": "RTX 3060 Laptop (GA106M, 6 Go)"
     },
     {
@@ -347,7 +353,7 @@
       "network": "vlan10",
       "power": "ups-03",
       "rackOrder": 4,
-      "role": "agent k3s (la carte sert à l'écran seulement), hôte libvirt, stockage (RAID5 + deux disques de 8 To) — deux graveurs Blu-ray présents, outillage de ripping non rétabli depuis le passage à NixOS",
+      "role": "agent k3s (GPU, non taint) ; Frigate et bge-m3 sur sa GTX 1650, qui sert aussi à l'écran ; hôte libvirt, stockage (RAID5 + deux disques de 8 To) — deux graveurs Blu-ray présents, outillage de ripping non rétabli depuis le passage à NixOS",
       "spec": "GTX 1650 (TU116, 4 Go)"
     },
     {
@@ -411,9 +417,9 @@
       "gpus": [
         {
           "die": "GA106",
-          "model": "RTX 3050",
+          "model": "RTX 3060",
           "passthrough": true,
-          "vram": "8 Go"
+          "vram": "12 Go"
         }
       ],
       "hostedBy": "luna",
@@ -421,7 +427,7 @@
       "name": "arcade1",
       "network": "vlan10",
       "role": "VM de jeu toujours allumée, GPU en passthrough, streamée par Steam Remote Play ; agent k3s (GPU, réservé à la voix : dedicated=voix), vidé en mode jeu",
-      "spec": "RTX 3050 (GA106, 8 Go, vfio)"
+      "spec": "RTX 3060 (GA106, 12 Go, vfio)"
     },
     {
       "class": "vm",
@@ -429,9 +435,9 @@
       "gpus": [
         {
           "die": "GA106",
-          "model": "RTX 3050",
+          "model": "RTX 3060",
           "passthrough": true,
-          "vram": "8 Go"
+          "vram": "12 Go"
         }
       ],
       "hostedBy": "luna",
@@ -439,7 +445,7 @@
       "name": "arcade2",
       "network": "vlan10",
       "role": "VM de jeu toujours allumée, GPU en passthrough, streamée par Steam Remote Play ; agent k3s (GPU, réservé à la voix : dedicated=voix), vidé en mode jeu",
-      "spec": "RTX 3050 (GA106, 8 Go, vfio)"
+      "spec": "RTX 3060 (GA106, 12 Go, vfio)"
     },
     {
       "class": "vm",
@@ -472,7 +478,7 @@
     }
   ],
   "fleetVersion": 1,
-  "generated": "2026-12-28T11:54:58Z",
+  "generated": "2026-12-30T18:19:55Z",
   "racks": {
     "rolling-rack": {
       "kind": "sur roulettes, 2 montants",

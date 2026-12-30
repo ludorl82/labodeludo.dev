@@ -323,8 +323,7 @@ const fleetExtras = fleetDevices.filter(
 // publics ne leur connaît aucun nœud. Ne pas dire de plus : pas « aucun repo
 // ne les nomme ». Ça s'est vérifié dans l'instantané et ça fait tomber la
 // phrase — win11 se lit bel et bien dans nixos-iac-public (guests/win11/libvirt-
-// domain.xml, et les listes labo.vmHost.alwaysOn de hosts/bob comme de
-// hosts/luna), mais sa définition vit sous guests/ et non sous hosts/, là où
+// domain.xml), mais sa définition vit sous guests/ et non sous hosts/, là où
 // emit-topology ne regarde pas : le script ne marche que les
 // nixosConfigurations. Les deux graines peuvent donc avoir raison
 // chacune dans son registre, et « l'inventaire a tort » n'est pas décidable
@@ -360,23 +359,10 @@ const oneOrphan = orphans.length === 1;
 // dans un des quatre dépôts publics sans que emit-topology en fasse un nœud —
 // win11, définie sous guests/ et donc hors des nixosConfigurations que
 // l'émetteur parcourt. On tient alors « le nœud manque, la trace est là », et
-// c'est cité. Absent : ni nœud ni trace. Revérifié ce soir, nom par nom, dans
-// les quatre instantanés : les orphelins du jour sont zéro — nova, robin et
-// les workers portent un nœud dans l'instantané (hosts/nova/, hosts/robin/,
-// hosts/worker*/ sont bien dans les nixosConfigurations du flake), et la
-// graine du parc les dresse déclarés depuis ; rien qui compte encore seul.
-// win11 n'en est plus : la graine du parc a
-// rendu son drapeau à faux, elle le dit donc non déclaré elle-même, et il n'y
-// a plus de désaccord à nuancer entre les deux graines. Sa trace dans le dépôt,
-// elle, est toujours là et revérifiée : guests/win11/libvirt-domain.xml, plus
-// les listes labo.vmHost.alwaysOn de hosts/bob et de hosts/luna. La table la
-// garde donc, inactive — le jour où le drapeau repassera à vrai, le dessin ne
-// devra pas jurer « rien, ni nœud ni trace » sur un fichier que le dépôt
-// contient, et j'ai déjà accusé le réseau une fois dans ma vie, je ne
-// vais pas accuser un guests/. La table garde la place, comme RETIRED
-// et SNAPSHOT_GUEST_HOST : un nom relevé dans un dépôt y entre avec son
-// endroit, la nuance revient toute seule, et personne n'a à corriger la phrase
-// au crayon la semaine prochaine.
+// c'est cité. Absent : ni nœud ni trace. La table garde un nom même quand la
+// graine ne le compte plus déclaré : si le drapeau revient, le dessin ne jurera
+// pas « ni nœud ni trace » sur un fichier que le dépôt contient. Elle dit
+// seulement où le nom se lit ; où la machine roule vient de `hostedBy`.
 const SNAPSHOT_TRACE: Record<string, string> = {
   win11: "guests/win11/libvirt-domain.xml",
 };
@@ -419,23 +405,10 @@ const oneUnpowered = unpowered.length === 1;
 // `role` écrit « sans carte graphique », et pas de `spec` là où l'émetteur
 // l'aurait rendu — donc elle ne se vérifie pas toute seule non plus.
 //
-// L'instantané public, lui, ne se tait pas — et il ne contredit plus la
-// graine : guests/win11/libvirt-domain.xml s'ouvre sur « a Windows 11 Pro
-// desktop VM on `bob` or `stella` », et hosts/bob la tient dans son
-// labo.vmHost.alwaysOn, avec son proxy VNC. La table n'inscrivait win11 que
-// parce que l'instantané la définissait sur une autre bécane que la graine ;
-// depuis, hosts/luna écrit que « win11 left this list » (2026-10-08) et ne lui
-// prête plus de carte. Le désaccord est tombé de lui-même, et la phrase que le
-// dessin posait avec lui. La case reste ; le nom vient de la graine, comme
-// pour les autres invités.
-//
-// Ce qui n'est pas départagé pour autant, et qui dit pourquoi la table reste
-// ouverte au lieu d'être supprimée : les trois fiches du repo ne disent pas la
-// même chose — le domaine et hosts/bob disent bob ou stella, hosts/luna, qui
-// la liste pourtant en alwaysOn, dit bob ou ici. Choisir la bécane n'est pas
-// le travail du dessin ; nommer une contradiction, si. La table ne retient donc
-// que ce qui est dessiné plus haut, et seulement en contradiction ; partout
-// ailleurs le dessin suit la graine.
+// Un invité dont l'instantané place la définition sur une autre bécane que la
+// graine s'inscrit ici, avec cette bécane : le dessin nomme alors les deux et
+// n'en choisit aucune. Vide : partout, le dessin suit la graine. Un commentaire
+// ou une vieille fiche du dépôt ne compte pas comme un désaccord.
 const SNAPSHOT_GUEST_HOST: Record<string, string> = {};
 const virtuals = fleetExtras.filter((d) => /(^|-)vm$/.test(d.class));
 const oneVirtual = virtuals.length === 1;
@@ -655,10 +628,8 @@ const fleetNotes = [
 // « jamais déclarés » serait faux deux fois. D'abord dès qu'un orphelin est
 // dans la bande : lui, le drapeau du parc le dit déclaré, et la topologie
 // publique ne le confirme pas — sans le nier non plus, car un repo peut fort
-// bien le nommer hors des nœuds qu'emit-topology ramasse (win11, encore :
-// hosts/bob et hosts/luna la tiennent tous deux dans labo.vmHost.alwaysOn,
-// mais sa définition est sous guests/, sans nixosConfiguration, donc sans
-// nœud). Ensuite pour les
+// bien le nommer hors des nœuds qu'emit-topology ramasse (un invité défini
+// sous guests/ n'a pas de nixosConfiguration, donc pas de nœud). Ensuite pour les
 // onduleurs, redescendus ici parce qu'aucun nœud de topologie ne les nomme
 // plus, alors que le repo NixOS les pilote toujours, module NUT par module
 // NUT. Le seul fait que la graine garantisse, c'est l'absence de nœud — et

@@ -413,6 +413,22 @@ function cachePut(key, v) {
   writeFileSync(join(CACHE, `${key}.json`), JSON.stringify(v));
 }
 
+/** fetch, tried again when the connection itself breaks: one socket closed by
+ *  the server between two of the night's hundreds of calls lost the whole
+ *  snapshot (2026-12-29). An HTTP error or the timeout is an answer, and is
+ *  not retried. A model that stays down still fails, some 20 seconds later. */
+async function post(url, options, tries = 3) {
+  for (let n = 1; ; n++) {
+    try {
+      return await fetch(url, options);
+    } catch (e) {
+      if (!(e instanceof TypeError) || n === tries) throw e;
+      log(`connection to the model lost (${e.cause?.code ?? e.message}), try ${n + 1} of ${tries}`);
+      await new Promise((r) => setTimeout(r, n * 7000));
+    }
+  }
+}
+
 /** One call to the local model, JSON answer following the `format` schema.
  *
  *  OpenAI API (/v1/chat/completions), which both bob's Ollama and
@@ -422,7 +438,7 @@ function cachePut(key, v) {
  *  enable_thinking=false). No more num_ctx: the context is set by the
  *  server (131072, like every caller of bob). */
 async function ask(what, system, user, format) {
-  const res = await fetch(`${OLLAMA}/v1/chat/completions`, {
+  const res = await post(`${OLLAMA}/v1/chat/completions`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({

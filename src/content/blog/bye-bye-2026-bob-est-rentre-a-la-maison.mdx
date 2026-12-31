@@ -76,15 +76,17 @@ Hors de chez moi, les chiffres vont dans le même sens. Alibaba annonce que le m
 
 Tout n'est pas parfait. À la voix, qwen4 fait quelques fautes de français que Haiku ne faisait pas, et il traduit parfois des titres de films. Pour un modèle qui roule sur des cartes de gamer, je trouve ça correct.
 
-## La course, pour vrai
+## La course
 
-Pour vous montrer la différence, on a enregistré une course dans la console : la même question, posée à qwen4 puis à Qwen3.8-27B, sur les mêmes trois cartes. Ce n'est pas une reconstitution, c'est une vraie prise. Les deux modèles ne tiennent pas ensemble dans mes 36 Go : entre les deux questions, qwen4 est arrêté et le 27B chargé à sa place, hors champ. Le chat a donc été coupé 92 secondes pour vous.
+Pour vous montrer la différence, on a posé la même question à qwen4 puis à Qwen3.8-27B, sur les mêmes trois cartes, et on a enregistré la console pour vrai. Les deux modèles ne tiennent pas ensemble dans mes 36 Go : il a fallu arrêter qwen4 et charger le 27B à sa place, et le chat a été coupé 92 secondes pour vous. [La vraie prise](/casts/la-course-qwen4-qwen38/) les montre donc l'un après l'autre.
+
+Ici, on les fait courir en même temps. Les deux réponses et leur cadence sont celles de la prise ; le départ simultané, les barres et les feux d'artifice sont une mise en scène.
 
 <AsciiCast
-  src="/casts/la-course-qwen4-qwen38.cast"
+  src="/casts/la-course-cote-a-cote.cast"
   frame="none"
-  poster="npt:0:56"
-  caption="La même question aux deux modèles, sur les trois RTX 3060 de bob. Qwen4-35B-A3B écrit à 67,0 jetons/s, Qwen3.8-27B à 18,7 : 3,6 fois moins vite. Les vitesses sont celles que chaque serveur a mesurées. Frappes envoyées par script, commandes et sorties réelles."
+  poster="npt:0:20"
+  caption="Qwen4-35B-A3B finit ses 160 jetons en 2,37 s pendant que Qwen3.8-27B en est à 44 : 67,0 jetons/s contre 18,7, mesurés par llama-server sur les trois RTX 3060 de bob. Réponses et cadence réelles, rejouées côte à côte."
 />
 
 ## À vous d'essayer

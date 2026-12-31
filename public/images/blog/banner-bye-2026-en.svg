@@ -24,7 +24,7 @@
 
   <!-- the house, right: three cards and Bob's prompt -->
   <path d="M620,128 L790,34 L960,128" fill="none" stroke="#5fbf5f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-  <rect x="644" y="128" width="292" height="162" fill="#000" stroke="#5fbf5f" stroke-width="4"/>
+  <rect x="644" y="128" width="292" height="172" fill="#000" stroke="#5fbf5f" stroke-width="4"/>
   <text x="790" y="104" text-anchor="middle" fill="#ffffff" font-size="24" font-weight="700">at home</text>
   <g transform="translate(660,144)">
       <rect width="150" height="34" rx="4" fill="#121212" stroke="#bcbcbc" stroke-width="2"/>
@@ -56,5 +56,5 @@
     <rect x="832" y="214" width="70" height="5" fill="#767676"/>
     <rect x="832" y="228" width="42" height="5" fill="#767676"/>
   </g>
-  <text x="790" y="283" text-anchor="middle" fill="#5fbf5f" font-size="21" font-weight="700">67 tokens/s</text>
+  <text x="790" y="287" text-anchor="middle" fill="#5fbf5f" font-size="21" font-weight="700">67 tokens/s</text>
 </svg>

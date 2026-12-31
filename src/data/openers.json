@@ -1,19 +1,19 @@
 {
   "curated": [
-    "Why did you unplug the NAS on purpose?"
+    "How do your gaming rigs and your cluster share the graphics cards?"
   ],
-  "generated": "2026-12-30T07:41:28Z",
+  "generated": "2026-12-31T07:39:17Z",
   "openers": [
-    "Sur quelle carte graphique tourne Frigate ?",
     "Pourquoi tu as séparé le bastion de la console ?",
+    "Que fait articles.labodeludo.dev ?",
     "Quel est le modèle le plus rapide sur le banc ?",
-    "Quelles cartes graphiques y a-t-il dans bob et dans stella ?",
-    "Which model on the bench is the fastest?",
+    "Comment tes dessins se redessinent tout seuls la nuit ?",
     "How do you publish your infrastructure without leaking secrets?",
-    "Why did you move your site away from S3?",
-    "Why did you unplug the NAS on purpose?"
+    "Which model on the bench is the fastest?",
+    "Why did you move your site to Cloudflare Pages?",
+    "How do your gaming rigs and your cluster share the graphics cards?"
   ],
   "written": [
-    "Why did you move your site away from S3?"
+    "Why did you move your site to Cloudflare Pages?"
   ]
 }

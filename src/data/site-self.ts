@@ -55,7 +55,11 @@ export const SITE_SELF = [
   // Since 2026-12-23 a cloud model relieves it. The Worker says, at the end of
   // this section, which of the two is answering.
   "Le modèle qui répond normalement dans ce chat tourne sur les cartes graphiques du parc, et aucun fournisseur d'IA infonuagique ne voit alors la conversation. Quand il ne répond pas, un modèle infonuagique prend la relève, et la page le dit au-dessus de sa réponse.",
-  "La tâche nocturne qui réécrit le diagramme et l'inventaire, elle, s'appuie sur un modèle infonuagique chez Alibaba Cloud.",
+  // Until 2026-12-07 this said the nightly job leaned on a cloud model at
+  // Alibaba Cloud. The night moved to the lab's own model that day (the
+  // Model Studio key was disabled on 2026-12-10), and the line stayed: Bob
+  // would have contradicted the article that tells the move.
+  "La tâche nocturne qui réécrit le diagramme et l'inventaire roule, depuis le 7 décembre 2026, sur le modèle local du parc, par OpenCode ; avant, elle s'appuyait sur un modèle infonuagique chez Alibaba Cloud, par Qwen Code.",
   "Le diagramme d'architecture et l'inventaire viennent de fichiers JSON réécrits chaque nuit par une tâche qui relit les dépôts d'infrastructure.",
   "Le chat n'a aucun accès en écriture : Bob répond, il ne publie rien.",
   // Scope: THIS CHAT, again. On 2026-09-15, two articles about the voice

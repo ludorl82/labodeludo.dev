@@ -29,6 +29,10 @@ if [ -n "$repo" ]; then
   git clone -q "$repo" "$cwd" && git -C "$cwd" checkout -q master
 fi
 T=(tmux -L console)
+# Window and pane targets are written "cast:" (the session, explicitly): a bare
+# "cast" is also matched against the WINDOW NAMES of the caller's own session,
+# and a caller sitting in a window named "cast-…" got its own window resized
+# and split instead (2026-12-31).
 pane_rows=$((rows - 1))   # the bar takes one line of the recorder's pty
 "${T[@]}" kill-session -t cast 2>/dev/null || true
 # CAST_ENV="VAR=value VAR2=value": variables pushed into the tmux session,
@@ -36,8 +40,8 @@ pane_rows=$((rows - 1))   # the bar takes one line of the recorder's pty
 # a clone that no longer has its sibling repos).
 envargs=(); for kv in ${CAST_ENV:-}; do envargs+=(-e "$kv"); done
 "${T[@]}" new -d -s cast "${envargs[@]}" -x "$cols" -y "$pane_rows" -c "$cwd"
-"${T[@]}" set -t cast window-size manual
-"${T[@]}" resize-window -t cast -x "$cols" -y "$pane_rows"
+"${T[@]}" set -t cast: window-size manual
+"${T[@]}" resize-window -t cast: -x "$cols" -y "$pane_rows"
 # Layout, top to bottom: the COMMANDS, an optional watcher pane
 # (CAST_WATCH=1: a `get pods -w` that shows the effect live), and the
 # NARRATION pane, reserved for text — no prompt, no command, see
@@ -46,16 +50,16 @@ envargs=(); for kv in ${CAST_ENV:-}; do envargs+=(-e "$kv"); done
 if [ "${CAST_WATCH:-0}" = 1 ]; then
   # `-l` gives the size of the NEW pane, and the second split applies to the
   # pane just created: 13 first (8 + 4 + the divider), then 4.
-  "${T[@]}" split-window -v -l 13 -t cast -c "$cwd"
-  "${T[@]}" split-window -v -l 4 -t cast -c "$cwd"
+  "${T[@]}" split-window -v -l 13 -t cast: -c "$cwd"
+  "${T[@]}" split-window -v -l 4 -t cast: -c "$cwd"
 else
-  "${T[@]}" split-window -v -l 5 -t cast -c "$cwd"
+  "${T[@]}" split-window -v -l 5 -t cast: -c "$cwd"
 fi
-win="$("${T[@]}" display -p -t cast '#{window_index}')"
+win="$("${T[@]}" display -p -t cast: '#{window_index}')"
 "${T[@]}" rename-window -t "cast:$win" "$name"
 "${T[@]}" set -t "cast:$win" automatic-rename off
 sl="$("${T[@]}" show -gv status-left)"
-"${T[@]}" set -t cast status-left "$(printf '%s' "$sl" | sed 's/#(whoami)/ludo/')"
+"${T[@]}" set -t cast: status-left "$(printf '%s' "$sl" | sed 's/#(whoami)/ludo/')"
 for p in $("${T[@]}" list-panes -t "cast:$win" -F "#{pane_index}"); do
   "${T[@]}" send-keys -t "cast:$win.$p" " source $here/cast-prompt-ludo.zsh; clear" Enter
 done

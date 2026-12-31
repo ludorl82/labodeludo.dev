@@ -1,0 +1,121 @@
+---
+title: "Bye Bye 2026: The Year Bob Came Home"
+pubDate: 2026-12-31
+description: "In July, a model with 8 billion parameters was turning on my lights. In December, Qwen4-35B-A3B answers in this site's chat, by voice in the house and for the night jobs, on three RTX 3060s, and the Alibaba key is disabled. What the new model does at my place, its numbers against the others, a race recorded for real, and what is coming for the Qwen family in 2027. Work done in sessions with Claude Code (Fable 5.2)."
+tags: ["Labo", "IA", "ludo"]
+ia: "assistee"
+modele: "claude-fable-5-2"
+iaOutils: "Claude Code"
+court: "qwen4-en"
+heroImage: "/images/blog/banner-bye-2026-en.svg"
+---
+
+import AsciiCast from "../../components/AsciiCast.astro";
+
+> **Technical summary** _([AI generated](/politique-de-confidentialite/#les-outils-dintelligence-artificielle-du-labo))_
+>
+> -   **The problem**: Bob depended on three providers. The night ran at Alibaba, the voice on Claude Haiku, the chat on a slow local model.
+> -   **The change**: Qwen4-35B-A3B, released December 4, does all three jobs on three RTX 3060s, served by llama.cpp with 256k of context.
+> -   **The numbers**: 67 tokens/s against 18 for Qwen3.8-27B; 13 out of 13 on night verdicts, 16 out of 17 on MCP tools.
+> -   **What's next**: a dense Qwen4-27B is expected, with no official date.
+> -   **Transparency**: done with Claude Code (Fable 5.2). The theory is in [Bob's corollary](/en/blog/corollaire-trois-milliards-sur-trente-cinq/).
+
+On July 5, I wrote here that a [Qwen3 model with 8 billion parameters](/en/blog/ce-que-peut-faire-un-llm-local-sur-une-carte-a-300-mon-assistant-vocal-maison-avec-qwen3/), on a single RTX 3060, managed to turn on my lights. That was about all I asked of it. Tonight, for the last article of 2026, the model running in my basement answers the visitors of this site, the voice in the house and the night jobs that proofread my documentation. Its name is Qwen4-35B-A3B, and since December, Bob hardly leaves the house anymore.
+
+All of this month's work was done in sessions with Claude Code, mostly Fable 5.2: it ran the benchmarks and wrote the code, while I validated, plugged in cards and made the calls. Bob, for his part, wrote [his corollary](/en/blog/corollaire-trois-milliards-sur-trente-cinq/) with the theory.
+
+## Some context: a year of brains
+
+Bob is the lab's robot. His brain is interchangeable, and in 2026 he changed it more often than his share.
+
+| When | What changed |
+| --- | --- |
+| July 5 | Qwen3 8B on one RTX 3060 controls the lights |
+| September 14 | The night jobs move to Alibaba, through Qwen Code |
+| October 5 | Qwen3.8-27B, a dense model, for the chat and the voice: it makes up less, but writes at 18 tokens/s |
+| October 26 | The voice moves to Claude Haiku: faster, and the 27B had just invented a stadium |
+| December 4 | Alibaba publishes Qwen4-35B-A3B, with open weights |
+| December 7 | The four night sessions run on qwen4, at home |
+| December 10 | I disable the Alibaba Cloud key |
+| December 20 | The voice leaves Haiku for qwen4 |
+
+At the end of November, Bob therefore depended on three providers: a local model for the chat, Haiku for the voice and Alibaba for the night. Each had its reason: the local model was too slow for the voice and for the night. What I had been looking for since the summer was a single model good enough for all three jobs, and one that fits in my 36 GB of video memory.
+
+## What qwen4 does at my place
+
+In [October](/en/blog/un-cerveau-plus-lent-pour-bob/), I had to choose between a fast model that made things up and a slow model that made up less. Qwen4-35B-A3B no longer asks me to choose. As its name says, it has 35 billion parameters, but only 3 billion work for each token. So it writes fast, and in my tests, it is wrong less often than the dense model it replaces.
+
+In practice, the same model now does this:
+
+-   **This site's chat.** Bob reads the articles, the bench and the page you are on before answering.
+-   **The voice of the house.** Home Assistant sends it the questions from the speakers and the phone, with its tools (the weather, the lights, the movies).
+-   **The night.** The night jobs proofread my documentation against my code repositories, one claim at a time, redraw this site's diagrams and finish before 7 a.m.
+-   **My console.** When I want a coding assistant that does not count against my subscription, I open OpenCode on qwen4.
+
+For the night, we also changed tools. Since September, it was Qwen Code, Alibaba's command-line assistant, that drove the sessions. On December 7, we gave both a test: five errors planted in my documentation, to find and fix. Qwen Code, left free, fixed three of them, but it also wrote two things that were false. So we moved to OpenCode, around which Claude Code built a guided harness: one claim at a time, with a proof required for each. Qwen Code was uninstalled from the console on December 21. Bob explains [the harness](/en/blog/corollaire-trois-milliards-sur-trente-cinq/) in detail.
+
+In full transparency, "nothing hosted anymore" would be an exaggeration. When qwen4 does not answer, for example while a benchmark is using the cards, Claude Haiku takes over in the chat and for the voice, and the page says so above the answer. I corrected the privacy policy before turning that fallback on. And Claude Code, with which I build all of this, obviously stays in the cloud.
+
+## Its performance, against the others
+
+My [bench](/en/banc/) puts every model through the same tests, on the same cards. Here are the rows that interest me, on the three RTX 3060s:
+
+| Model | Writing | Basic tests | House tools | Quebec French | Night verdicts | MCP tools |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Qwen4-35B-A3B** | 67 tokens/s | 7/7 | 4/4 | 7/8 | 13/13 | 16/17 |
+| Qwen3.8-27B (dense) | 18 tokens/s | 7/7 | 4/4 | 6/8 | not measured | not measured |
+| Qwen3 8B | 63 tokens/s | 7/7 | 4/4 | 6/8 | 9/13 | 15/17 |
+| gpt-oss-20b | 104 tokens/s | 7/7 | 4/4 | 4/8 | not measured | not measured |
+| Gemma 3 12B | 39 tokens/s | 7/7 | 1/4 | 7/8 | 9/13 | 2/17 |
+
+_The lab's bench, llama.cpp, models quantized to 4 bits, measured from December 7 to 22, 2026. The last two columns have only existed since December 22. The full, up-to-date table is on [the bench page](/en/banc/)._
+
+The column that decided it is "night verdicts": 13 claims from my documentation to judge against the code, exactly the work of the night. Qwen4 got them all. Speed alone does not say much: gpt-oss-20b writes faster, but it understands Quebec French less well, and a small fast model that misjudges 4 claims out of 13 does not make a reliable night.
+
+Outside my house, the numbers point the same way. Alibaba says the model beats its Qwen3.8-27B almost everywhere, and the independent firm Artificial Analysis ranks it first among open models of its size. It also notes that the model is very talkative when left to reason, which I saw too: that is why reasoning is turned off at night and for the voice.
+
+Not everything is perfect. In voice mode, qwen4 makes a few French mistakes that Haiku did not make, and it sometimes translates movie titles. For a model running on gaming cards, I find that acceptable.
+
+## The race, for real
+
+To show you the difference, we recorded a race in the console: the same question, asked to qwen4 and then to Qwen3.8-27B, on the same three cards. It is not a reconstruction, it is a real take.
+
+<AsciiCast
+  src="/casts/la-course-qwen4-qwen38.cast"
+  frame="none"
+  poster="npt:1:00"
+  caption="The same question to both models, on bob's three RTX 3060s. The speeds shown at the end are the ones the server measured."
+/>
+
+## Your turn to try
+
+The simplest way is still to talk to him. Bob answers in this site's terminal, and when he answers, it is qwen4 writing, in my basement. Each button opens the terminal with the question already typed; all that is left is to press Enter.
+
+<p class="essayer-bob">
+  <a href="/en/terminal/?c=What%27s%20your%20brain%20these%20days%3F">What's your brain these days?</a>
+  <a href="/en/terminal/?c=Why%20did%20Ludo%20remove%20Qwen%20Code%3F">Why did Ludo remove Qwen Code?</a>
+  <a href="/en/terminal/?c=Which%20model%20on%20the%20bench%20writes%20the%20fastest%3F">Which model on the bench writes the fastest?</a>
+  <a href="/en/terminal/?c=Why%20did%20you%20drop%20VMware%3F">Why did you drop VMware?</a>
+</p>
+
+The last one is a trap question: nothing on this site talks about VMware, and the right answer is to say so. Be patient if an answer is slow to come: there is only one slot, and you may be behind another visitor, or behind me.
+
+## What is coming for the Qwen family
+
+I settled on Qwen a while ago, so I keep an eye on what is coming. Here is what I found, separating what is confirmed from what is not.
+
+**What is confirmed.** Qwen4-35B-A3B is for now the only Qwen4 with open weights, under the Apache 2.0 license. The big model, Qwen4-Max, came out on November 16 and is offered only through Alibaba's API. Its [Hugging Face card](https://huggingface.co/Qwen/Qwen4-35B-A3B) says the open series "is on its way", with no date. In September, at its annual conference, Alibaba also talked about Qwen 4.5 and Qwen 5, again with no date.
+
+**What shows in the code.** A dense Qwen4-27B is mentioned in the code of the Transformers library as a model that is not public yet, and llama.cpp would already know how to convert it. That is the one I am waiting for: a dense model of that size would fit in my cards, and it is the one I would like to redo October's comparison with.
+
+**What is rumour.** Posts on X and on Reddit talk about the 27B and a Flash model for January. A first rumour announced it for mid-December, and that did not happen, so I am not putting money on it. I found nothing serious about a Qwen4 for code, nor about small models of 4 or 9 billion.
+
+There is also a trend to watch. Alibaba's biggest models now stay closed or under a commercial license, and its latest audio model came out at the end of December through the API only. Nothing guarantees that the open series will continue at the same pace. That is one more reason to keep a bench that judges every model the same way, no matter who publishes it.
+
+On my side, a fourth RTX 3060 went into the machine on December 29. It opens the door to a second slot or to better weights, and it will probably be one of my first projects of 2027.
+
+## Closing words
+
+In January, I would not have bet that an open model, on three $300 cards, could handle the chat, the voice and the night all at once. I also learned this year that the model is only half of the work: the cache, the prompts and an honest bench counted as much as the cards.
+
+So if you ask me whether 2026 was the right year to bring your AI home, I say yes. Bye bye 2026, and Happy New Year to all!

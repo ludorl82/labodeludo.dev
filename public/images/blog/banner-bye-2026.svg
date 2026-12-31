@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 320" font-family="'Hack Nerd Font Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" role="img" aria-label="Illustration en forme de fenêtre tmux : la commande « bye 2026 » affiche les trois cerveaux de Bob en 2026 (Qwen3 8B en juillet à 63 jetons par seconde, Qwen3.8-27B en octobre à 18, Qwen4-35B-A3B en décembre à 67) ; à droite, les trois RTX 3060 de 12 Go de bob, un contexte de 256k, Claude Haiku en relève au besoin">
+  <rect width="1024" height="320" fill="#000000"/>
+  <!-- tmux status line, at the top like the site's -->
+  <rect x="0" y="0" width="1024" height="30" fill="#121212"/>
+  <rect x="0" y="0" width="108" height="30" fill="#5fbf5f"/>
+  <text x="14" y="20" font-size="14" font-weight="bold" fill="#000000">[labo] 0</text>
+  <text x="124" y="20" font-size="14" fill="#767676">1:blog</text>
+  <text x="196" y="20" font-size="14" fill="#767676">2:banc</text>
+  <rect x="262" y="0" width="108" height="30" fill="#444444"/>
+  <text x="274" y="20" font-size="14" font-weight="bold" fill="#ffffff">3:qwen4*</text>
+  <text x="386" y="20" font-size="14" fill="#767676">4:bob</text>
+  <text x="1010" y="20" font-size="14" fill="#bcbcbc" text-anchor="end">bob ● 31 déc. 2026</text>
+
+  <!-- left pane: the command and its output -->
+  <text x="28" y="66" font-size="17" fill="#ffffff">ludo@labo:~$ <tspan fill="#5fbf5f">bye 2026</tspan></text>
+  <text x="28" y="100" font-size="15" fill="#767676">QUAND</text>
+  <text x="200" y="100" font-size="15" fill="#767676">CERVEAU DE BOB</text>
+  <text x="470" y="100" font-size="15" fill="#767676">JETONS/S</text>
+  <g font-size="15" fill="#bcbcbc">
+    <text x="28" y="128">juillet</text><text x="200" y="128">Qwen3 8B</text><text x="470" y="128">63</text>
+    <text x="28" y="154">octobre</text><text x="200" y="154">Qwen3.8-27B</text><text x="470" y="154">18</text>
+  </g>
+  <g font-size="15" fill="#ffffff" font-weight="bold">
+    <text x="28" y="180">décembre</text><text x="200" y="180">Qwen4-35B-A3B</text><text x="470" y="180" fill="#5fbf5f">67</text>
+  </g>
+  <!-- speed bars -->
+  <rect x="520" y="116" width="118" height="14" fill="#585858"/>
+  <rect x="520" y="142" width="34" height="14" fill="#585858"/>
+  <rect x="520" y="168" width="126" height="14" fill="#5fbf5f"/>
+
+  <text x="28" y="226" font-size="15" fill="#bcbcbc">le chat, la voix, la nuit : un seul modèle, à la maison</text>
+  <text x="28" y="252" font-size="15" fill="#bcbcbc">clé Alibaba : désactivée · Qwen Code : désinstallé</text>
+  <text x="28" y="292" font-size="17" fill="#ffffff">ludo@labo:~$ <tspan fill="#5fbf5f">█</tspan></text>
+
+  <!-- pane border and right pane: the three cards -->
+  <rect x="700" y="30" width="1" height="290" fill="#444444"/>
+  <text x="724" y="66" font-size="14" fill="#767676">nvidia-smi · bob</text>
+  <g font-size="14">
+    <rect x="724" y="84" width="276" height="44" fill="none" stroke="#444444"/>
+    <text x="736" y="111" fill="#ffffff">RTX 3060</text><text x="988" y="111" fill="#5fbf5f" text-anchor="end">12 Go</text>
+    <rect x="724" y="138" width="276" height="44" fill="none" stroke="#444444"/>
+    <text x="736" y="165" fill="#ffffff">RTX 3060</text><text x="988" y="165" fill="#5fbf5f" text-anchor="end">12 Go</text>
+    <rect x="724" y="192" width="276" height="44" fill="none" stroke="#444444"/>
+    <text x="736" y="219" fill="#ffffff">RTX 3060</text><text x="988" y="219" fill="#5fbf5f" text-anchor="end">12 Go</text>
+  </g>
+  <text x="724" y="266" font-size="14" fill="#bcbcbc">contexte : 256 000 jetons</text>
+  <text x="724" y="290" font-size="14" fill="#bcbcbc">relève : Haiku, au besoin</text>
+</svg>

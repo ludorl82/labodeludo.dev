@@ -156,6 +156,33 @@ img {
   text-decoration-color: color-mix(in srgb, var(--accent-live) 50%, transparent);
 }
 
+/* Questions for Bob, as buttons: each opens the terminal with the question
+   typed (/terminal/?c=…). Same look as the terminal's own openers. */
+.prose .essayer-bob {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.prose .essayer-bob a {
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--panel-border);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.prose .essayer-bob a::before {
+  content: "❯ ";
+  color: var(--accent-live);
+}
+
+.prose .essayer-bob a:hover,
+.prose .essayer-bob a:focus-visible {
+  border-color: var(--accent-live);
+  color: var(--text);
+}
+
 .prose img {
   margin: 1.5em 0;
   border: 1px solid var(--panel-border);

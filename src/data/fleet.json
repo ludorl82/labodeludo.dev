@@ -318,14 +318,6 @@
     },
     {
       "class": "server",
-      "gpus": [
-        {
-          "die": "GA106M",
-          "model": "RTX 3060 Laptop",
-          "passthrough": false,
-          "vram": "6 Go"
-        }
-      ],
       "iacDeclared": true,
       "location": "rolling-rack",
       "model": "Supermicro X11SRA-RF",
@@ -333,17 +325,16 @@
       "network": "vlan10",
       "power": "ups-03",
       "rackOrder": 3,
-      "role": "agent k3s (GPU, non taint) ; relève de Frigate et de bge-m3 sur sa RTX 3060 Laptop, le temps de l'essai sur vega",
-      "spec": "RTX 3060 Laptop (GA106M, 6 Go)"
+      "role": "agent k3s (non taint), sans carte graphique ; hôte libvirt"
     },
     {
       "class": "server",
       "gpus": [
         {
-          "die": "TU116",
-          "model": "GTX 1650",
+          "die": "GA106",
+          "model": "RTX 3050",
           "passthrough": false,
-          "vram": "4 Go"
+          "vram": "8 Go"
         }
       ],
       "iacDeclared": true,
@@ -353,8 +344,8 @@
       "network": "vlan10",
       "power": "ups-03",
       "rackOrder": 4,
-      "role": "agent k3s (GPU, non taint) ; Frigate et bge-m3 sur sa GTX 1650, qui sert aussi à l'écran ; hôte libvirt, stockage (RAID5 + deux disques de 8 To) — deux graveurs Blu-ray présents, outillage de ripping non rétabli depuis le passage à NixOS",
-      "spec": "GTX 1650 (TU116, 4 Go)"
+      "role": "agent k3s (GPU, non taint) ; Frigate et bge-m3 sur sa RTX 3050, qui sert aussi à l'écran ; hôte libvirt, stockage (RAID5 + deux disques de 8 To) — deux graveurs Blu-ray présents, outillage de ripping non rétabli depuis le passage à NixOS",
+      "spec": "RTX 3050 (GA106, 8 Go)"
     },
     {
       "class": "switch",
@@ -450,7 +441,7 @@
     {
       "class": "vm",
       "gpu": false,
-      "hostedBy": "vega",
+      "hostedBy": "stella",
       "iacDeclared": true,
       "movable": true,
       "name": "coquille",
@@ -469,7 +460,7 @@
     {
       "class": "vm",
       "gpu": false,
-      "hostedBy": "vega",
+      "hostedBy": "stella",
       "iacDeclared": true,
       "movable": true,
       "name": "robin",
@@ -478,7 +469,7 @@
     }
   ],
   "fleetVersion": 1,
-  "generated": "2026-12-30T18:19:55Z",
+  "generated": "2027-01-01T11:45:52Z",
   "racks": {
     "rolling-rack": {
       "kind": "sur roulettes, 2 montants",

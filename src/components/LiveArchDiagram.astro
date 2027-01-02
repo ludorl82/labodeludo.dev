@@ -210,10 +210,12 @@ const originIds = new Set(
 // vient quand même de `byId`, pour qu'un châssis renommé suive tout seul ;
 // si l'origine disparaît ou change de bécane, diagram-delta le signalera.
 const originOnHost: Record<string, string> = {
-  "external:ollama": "host:bob",
-  // Le nom qui le remplace : il n'y a plus d'Ollama derrière (llama-server sur
-  // bob), et le nœud prend le nom du nom public, cerveau.tptpt.net. Les deux
-  // coexistent le temps que l'émetteur de cloudflare-iac change l'identifiant.
+  // Cérémonie terminée : l'émetteur de cloudflare-iac a fait sa passe — la
+  // graine porte `external:cerveau` et le snapshot n'a plus trace d'ollama
+  // nulle part (topology.json, live/access-cerveau.tf). L'entrée `ollama`
+  // d'avant ne matche plus aucun nœud ; elle est partie avec lui. L'exclusion
+  // du pointillé, elle, reste : le cerveau est un service sur bob, pas une
+  // machine, et la légende le dit sur sa ligne à elle.
   "external:cerveau": "host:bob",
 };
 // Les origines de tunnel passent EN TÊTE de la rangée. Le rail vert part de
